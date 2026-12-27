@@ -11,6 +11,8 @@ var saw_entrance := false
 var note_opened := false
 var saw_map := false
 var mail_opened := false
+var cloud_opened := false
+var deleted_seen := false
 var final_sent := false
 var ended := false
 var choice_offered := false
@@ -128,6 +130,10 @@ func clue_lines() -> PackedStringArray:
 		lines.append("위치 기록")
 	if mail_opened:
 		lines.append("잠긴 편지")
+	if deleted_seen:
+		lines.append("삭제된 사진")
+	if cloud_opened:
+		lines.append("클라우드 백업")
 	if call_handled:
 		lines.append("윤재의 전화")
 	if replied.has("yunjae") or replied.has("unknown"):
@@ -156,6 +162,8 @@ func hint_text(unlocked: bool) -> String:
 		return "지도의 위치 기록을 보세요. 마지막 위치와 01:09의 기록이 남아 있습니다."
 	if not mail_opened:
 		return "메일함의 잠긴 편지를 여세요. 암호는 사진과 지도에 같은 시각으로 남아 있습니다."
+	if not cloud_opened:
+		return "클라우드의 잠긴 백업을 보세요. 보안 질문은 지도에 남은, 이 주소에 처음 머문 날입니다."
 	if ending_id == "":
 		return "알 수 없는 번호가 편지를 읽었는지 다시 묻습니다. 그 답에 따라 밤이 갈립니다."
 	return "이 밤의 선택은 기록에 남았습니다. 처음부터 다시 하면 다른 답을 고를 수 있습니다."

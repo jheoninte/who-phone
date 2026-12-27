@@ -18,11 +18,17 @@ var open_photo := ""
 var open_note := ""
 var open_mail := ""
 var open_place := ""
+var open_cloud := ""
+var photo_album := ""
 var home_page := 0
 var notes_unlocked := false
 var note_digits := ""
 var mail_unlocked := false
 var mail_digits := ""
+var cloud_unlocked := false
+var cloud_digits := ""
+var deleted_unlocked := false
+var deleted_digits := ""
 var map_view: MapView
 var found := {"medical": false, "unlock": false, "message": false}
 var threads: Array = []
@@ -584,6 +590,7 @@ func _show_home() -> void:
 		_app_icon("전화", "phone", Vector2(122, 90), Color(0.20, 0.78, 0.35))
 		_app_icon("지도", "map", Vector2(216, 90), Color(0.28, 0.62, 0.46))
 		_app_icon("메일", "mail", Vector2(310, 90), Color(0.18, 0.46, 0.86))
+		_app_icon("클라우드", "cloud", Vector2(28, 190), Color(0.42, 0.62, 0.86))
 	var dots := _label("●  ○" if home_page == 0 else "○  ●", 12, Color(1, 1, 1, 0.8))
 	dots.position = Vector2(0, 700)
 	dots.size = Vector2(W, 18)
@@ -654,6 +661,8 @@ func _open_app(app_id: String) -> void:
 	open_note = ""
 	open_mail = ""
 	open_place = ""
+	open_cloud = ""
+	photo_album = ""
 	screen = Screen.APP
 	_render_app()
 	if app_id == "messages":
@@ -685,6 +694,8 @@ func _render_app() -> void:
 			_render_map()
 		"mail":
 			_render_mail()
+		"cloud":
+			_render_cloud()
 		_:
 			_app_header("앱", false)
 	_set_status_light(not light)
@@ -817,6 +828,9 @@ func _render_phone() -> void:
 
 
 func _render_photos() -> void:
+	if photo_album == "deleted" and open_photo == "":
+		_render_deleted_album()
+		return
 	if open_photo == "":
 		_app_header("사진", false)
 		var photos := CaseData.photos()
@@ -845,6 +859,13 @@ func _render_photos() -> void:
 				_render_app()
 			)
 			stage.add_child(tile)
+		var deleted := _button("최근 삭제된 항목", Vector2(24, 380), Vector2(342, 48))
+		deleted.pressed.connect(func() -> void:
+			photo_album = "deleted"
+			deleted_digits = ""
+			_render_app()
+		)
+		stage.add_child(deleted)
 		return
 	var photo := _photo_by_id(open_photo)
 	_app_header(str(photo["title"]), false)
@@ -860,18 +881,105 @@ func _render_photos() -> void:
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stage.add_child(info)
 	var back := _button("보관함", Vector2(24, 640), Vector2(342, 48))
+	back.text = "삭제된 항목" if photo_album == "deleted" else "보관함"
 	back.pressed.connect(func() -> void:
 		open_photo = ""
 		_render_app()
 	)
 	stage.add_child(back)
+	if photo_album == "deleted":
+		case_run.deleted_seen = true
 
 
 func _photo_by_id(pid: String) -> Dictionary:
 	for photo in CaseData.photos():
 		if photo["id"] == pid:
 			return photo
+	for photo in CaseData.deleted_photos():
+		if photo["id"] == pid:
+			return photo
 	return {}
+
+
+func _render_deleted_album() -> void:
+	var back := _app_header("최근 삭제된 항목", false)
+	back.text = "보관함"
+	for conn in back.pressed.get_connections():
+		back.pressed.disconnect(conn["callable"])
+	back.pressed.connect(func() -> void:
+		photo_album = ""
+		_render_app()
+	)
+	if not deleted_unlocked:
+		var hint := _label("최근 삭제된 항목은 잠겨 있습니다. 휴대폰 암호를 입력하세요.", 16, Color(0.15, 0.15, 0.18))
+		hint.name = "DeletedHint"
+		hint.position = Vector2(20, 108)
+		hint.size = Vector2(350, 48)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		stage.add_child(hint)
+		var dots := _label(_digit_dots(deleted_digits), 20, Color(0.1, 0.1, 0.12))
+		dots.name = "DeletedDots"
+		dots.position = Vector2(0, 158)
+		dots.size = Vector2(W, 28)
+		dots.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		stage.add_child(dots)
+		_add_digit_pad(196, _on_deleted_key)
+		return
+	var photos := CaseData.deleted_photos()
+	if photos.is_empty():
+		var empty := _label("최근 삭제된 항목이 없습니다.", 16, Color(0.3, 0.3, 0.34))
+		empty.position = Vector2(20, 140)
+		empty.size = Vector2(350, 32)
+		stage.add_child(empty)
+		return
+	for i in photos.size():
+		var photo: Dictionary = photos[i]
+		var tile := Button.new()
+		tile.position = Vector2(8 + (i % 3) * 126, 108)
+		tile.size = Vector2(118, 118)
+		tile.add_theme_stylebox_override("normal", _round(Color(0, 0, 0, 0), 8))
+		tile.add_theme_stylebox_override("hover", _round(Color(1, 1, 1, 0.08), 8))
+		tile.add_theme_stylebox_override("pressed", _round(Color(0, 0, 0, 0.12), 8))
+		var thumb := PhotoScene.new()
+		thumb.kind = str(photo["scene"])
+		thumb.font = font
+		thumb.position = Vector2.ZERO
+		thumb.size = Vector2(118, 118)
+		tile.add_child(thumb)
+		var pid: String = photo["id"]
+		tile.pressed.connect(func() -> void:
+			open_photo = pid
+			_render_app()
+		)
+		stage.add_child(tile)
+	var note := _label("30일 안에 복구할 수 있습니다.", 14, Color(0.35, 0.36, 0.4))
+	note.position = Vector2(20, 250)
+	note.size = Vector2(350, 24)
+	stage.add_child(note)
+
+
+func _on_deleted_key(key: String) -> void:
+	_click()
+	if key == "지움":
+		if deleted_digits.length() > 0:
+			deleted_digits = deleted_digits.substr(0, deleted_digits.length() - 1)
+		_set_dots("DeletedDots", deleted_digits)
+		return
+	if deleted_digits.length() >= 4:
+		return
+	deleted_digits += key
+	_set_dots("DeletedDots", deleted_digits)
+	if deleted_digits.length() == 4:
+		if deleted_digits == CaseData.PASSCODE:
+			deleted_unlocked = true
+			deleted_digits = ""
+			_render_app()
+			return
+		deleted_digits = ""
+		_set_dots("DeletedDots", deleted_digits)
+		var hint := stage.get_node_or_null("DeletedHint") as Label
+		if hint:
+			hint.text = "암호가 틀렸습니다. 휴대폰 암호를 다시 입력하세요."
 
 
 func _render_notes() -> void:
@@ -1167,8 +1275,138 @@ func _app_title(app_id: String) -> String:
 			return "지도"
 		"mail":
 			return "메일"
+		"cloud":
+			return "클라우드"
 		_:
 			return "앱"
+
+
+func _render_cloud() -> void:
+	if open_cloud == "":
+		_app_header("클라우드", false)
+		var account := _label("%s의 백업" % CaseData.OWNER_NAME, 15, Color(0.35, 0.36, 0.4))
+		account.position = Vector2(20, 104)
+		account.size = Vector2(350, 24)
+		stage.add_child(account)
+		var y := 140.0
+		for item in CaseData.cloud_files():
+			var row := Button.new()
+			row.position = Vector2(16, y)
+			row.size = Vector2(358, 56)
+			row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			var lock := "잠김 · " if item["locked"] and not cloud_unlocked else ""
+			row.text = "  %s%s" % [lock, item["title"]]
+			row.add_theme_font_override("font", font)
+			row.add_theme_font_size_override("font_size", 16)
+			var ink := Color(0.1, 0.1, 0.12)
+			row.add_theme_color_override("font_color", ink)
+			row.add_theme_color_override("font_hover_color", ink)
+			row.add_theme_color_override("font_pressed_color", ink)
+			row.add_theme_color_override("font_focus_color", ink)
+			row.add_theme_stylebox_override("normal", _round(Color(0.90, 0.91, 0.94), 12))
+			row.add_theme_stylebox_override("hover", _round(Color(0.86, 0.88, 0.92), 12))
+			row.add_theme_stylebox_override("pressed", _round(Color(0.80, 0.83, 0.88), 12))
+			row.add_theme_stylebox_override("focus", _round(Color(0.90, 0.91, 0.94), 12))
+			var cid: String = item["id"]
+			row.pressed.connect(func() -> void:
+				open_cloud = cid
+				cloud_digits = ""
+				_render_app()
+			)
+			stage.add_child(row)
+			y += 66.0
+		return
+	var item := _cloud_by_id(open_cloud)
+	var back := _app_header(str(item["title"]), false)
+	back.text = "목록"
+	for conn in back.pressed.get_connections():
+		back.pressed.disconnect(conn["callable"])
+	back.pressed.connect(func() -> void:
+		open_cloud = ""
+		_render_app()
+	)
+	if item["locked"] and not cloud_unlocked:
+		var hint := _label("보안 질문\n이 주소에 처음 머문 날의 월과 일", 16, Color(0.15, 0.15, 0.18))
+		hint.name = "CloudHint"
+		hint.position = Vector2(20, 108)
+		hint.size = Vector2(350, 52)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		stage.add_child(hint)
+		var dots := _label(_digit_dots(cloud_digits), 20, Color(0.1, 0.1, 0.12))
+		dots.name = "CloudDots"
+		dots.position = Vector2(0, 168)
+		dots.size = Vector2(W, 28)
+		dots.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		stage.add_child(dots)
+		_add_digit_pad(210, _on_cloud_key)
+		return
+	if item["locked"]:
+		case_run.cloud_opened = true
+	var body := _label(str(item["body"]), 16, Color(0.12, 0.12, 0.14))
+	body.position = Vector2(20, 112)
+	body.size = Vector2(350, 480)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stage.add_child(body)
+
+
+func _cloud_by_id(cloud_id: String) -> Dictionary:
+	for item in CaseData.cloud_files():
+		if item["id"] == cloud_id:
+			return item
+	return {}
+
+
+func _on_cloud_key(key: String) -> void:
+	_click()
+	if key == "지움":
+		if cloud_digits.length() > 0:
+			cloud_digits = cloud_digits.substr(0, cloud_digits.length() - 1)
+		_set_dots("CloudDots", cloud_digits)
+		return
+	if cloud_digits.length() >= 4:
+		return
+	cloud_digits += key
+	_set_dots("CloudDots", cloud_digits)
+	if cloud_digits.length() == 4:
+		if cloud_digits == CaseData.CLOUD_PASSCODE:
+			cloud_unlocked = true
+			cloud_digits = ""
+			case_run.cloud_opened = true
+			_render_app()
+			return
+		cloud_digits = ""
+		_set_dots("CloudDots", cloud_digits)
+		var hint := stage.get_node_or_null("CloudHint") as Label
+		if hint:
+			hint.text = "답이 틀렸습니다.\n이 주소에 처음 머문 날의 월과 일"
+
+
+func _digit_dots(digits: String) -> String:
+	var parts: Array[String] = []
+	for i in 4:
+		parts.append("●" if i < digits.length() else "○")
+	return "  ".join(parts)
+
+
+func _set_dots(node_name: String, digits: String) -> void:
+	var dots := stage.get_node_or_null(node_name) as Label
+	if dots:
+		dots.text = _digit_dots(digits)
+
+
+func _add_digit_pad(top: float, handler: Callable) -> void:
+	var keys := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "지움"]
+	for i in keys.size():
+		var key: String = keys[i]
+		if key == "":
+			continue
+		var col := i % 3
+		var row := int(i / 3)
+		var btn := _note_key(key)
+		btn.position = Vector2(72 + col * 86, top + row * 72)
+		var captured := key
+		btn.pressed.connect(func() -> void: handler.call(captured))
+		stage.add_child(btn)
 
 
 func _render_camera() -> void:
@@ -1411,7 +1649,10 @@ func _paint_ending(ending_id: String) -> void:
 	if title:
 		title.text = str(card["title"])
 	if body:
-		body.text = str(card["body"])
+		var text := str(card["body"])
+		if ending_id == "light" and case_run.cloud_opened:
+			text += "\n\n클라우드에서 복구한 기록은, 창만 봤다는 편지와 맞지 않습니다."
+		body.text = text
 
 
 func _show_ending() -> void:

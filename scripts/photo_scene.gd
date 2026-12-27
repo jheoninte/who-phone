@@ -27,6 +27,8 @@ func _draw() -> void:
 			_bus(s)
 		"room":
 			_room(s)
+		"inside":
+			_inside(s)
 		_:
 			draw_rect(Rect2(Vector2.ZERO, s), Color(0.2, 0.2, 0.22))
 
@@ -99,6 +101,16 @@ func _room(s: Vector2) -> void:
 	draw_rect(Rect2(s.x * 0.62, s.y * 0.18, s.x * 0.22, s.y * 0.34), Color(0.1, 0.12, 0.16))
 	draw_rect(Rect2(s.x * 0.64, s.y * 0.2, s.x * 0.18, s.y * 0.14), Color(0.9, 0.74, 0.36))
 	draw_rect(Rect2(s.x * 0.12, s.y * 0.42, s.x * 0.08, s.y * 0.16), Color(0.7, 0.68, 0.62))
+
+
+func _inside(s: Vector2) -> void:
+	draw_rect(Rect2(Vector2.ZERO, s), Color(0.14, 0.13, 0.15))
+	draw_rect(Rect2(0, s.y * 0.72, s.x, s.y * 0.28), Color(0.22, 0.2, 0.18))
+	draw_rect(Rect2(s.x * 0.28, s.y * 0.08, s.x * 0.44, s.y * 0.64), Color(0.32, 0.26, 0.22))
+	draw_rect(Rect2(s.x * 0.34, s.y * 0.14, s.x * 0.32, s.y * 0.22), Color(0.18, 0.22, 0.28))
+	draw_circle(Vector2(s.x * 0.64, s.y * 0.42), s.x * 0.02, Color(0.78, 0.7, 0.42))
+	draw_rect(Rect2(s.x * 0.08, s.y * 0.46, s.x * 0.12, s.y * 0.26), Color(0.55, 0.5, 0.42))
+	_text("302", Vector2(s.x * 0.4, s.y * 0.52), maxi(12, int(s.y * 0.1)), Color(0.92, 0.88, 0.8))
 
 
 func _text(text: String, pos: Vector2, size_px: int, color: Color) -> void:

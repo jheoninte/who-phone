@@ -76,6 +76,12 @@ static func photos() -> Array:
 	]
 
 
+static func deleted_photos() -> Array:
+	return [
+		{"id": "d1", "title": "안에서", "scene": "inside", "taken": "12월 25일 01:14", "place": "위치 없음", "file": "IMG_1799.JPG", "caption": "302호 안에서 찍은 사진. 위치 정보는 지워져 있다."},
+	]
+
+
 static func notes() -> Array:
 	return [
 		{
@@ -110,6 +116,7 @@ static func calls() -> Array:
 
 
 const MAIL_PASSCODE := "0109"
+const CLOUD_PASSCODE := "1225"
 
 
 static func places() -> Array:
@@ -190,6 +197,29 @@ static func mails() -> Array:
 			"time": "12월 27일 22:30",
 			"locked": true,
 			"body": "이 주소의 거주자에게.\n\n폰을 끄지 말아 주세요.\n끄면, 위치를 잃은 사람이 마지막으로 켜져 있던 곳으로 옵니다.\n\n나는 그 집에 들어간 적이 없습니다. 창만 봤습니다.\n윤재에게는 말하지 마세요. 그는 폰을 돌려주러 온 줄 압니다.\n\n문을 열지 마세요.",
+		},
+	]
+
+
+static func cloud_files() -> Array:
+	return [
+		{
+			"id": "note",
+			"title": "백업 메모",
+			"locked": false,
+			"body": "위치 기록은 지우지 말 것.\n보안 질문은 이 주소에 처음 머문 날이다.\n월과 일, 네 자리.",
+		},
+		{
+			"id": "places",
+			"title": "위치 기록 사본",
+			"locked": false,
+			"body": "12월 25일 기록이 남아 있다.\n원본 사진은 최근 삭제된 항목으로 옮겨졌다.\n잠긴 백업을 열기 전에는 복구되지 않는다.",
+		},
+		{
+			"id": "vault",
+			"title": "삭제된 사진",
+			"locked": true,
+			"body": "복구된 기록\n\n12월 25일 01:09. 성미산로 12, 302호.\n불은 켜져 있었고, 안에는 사람이 없었다.\n나는 들어갔다.\n\n편지에는 창만 봤다고 적었다.\n그 사람이 문을 열게 하려면, 들어간 사실은 남겨 두면 안 된다.",
 		},
 	]
 
