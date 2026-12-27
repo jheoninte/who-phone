@@ -32,6 +32,8 @@ godot --headless --path . --export-release "Web" build/web/index.html
 python3 -m http.server 4173 --bind 127.0.0.1 --directory build/web
 ```
 
+`web/`에는 같은 내보내기 결과가 들어 있습니다. 이 폴더를 정적 사이트로 열면 브라우저에서 플레이할 수 있습니다.
+
 ## 아직 아닌 것
 
 첫 사건의 전체 추리, 여러 엔딩, 지도·메일·클라우드, 음성 통화는 다음 단계입니다. 전화번호는 이야기 안에서만 쓰이며 실제로 연결되지 않습니다.
