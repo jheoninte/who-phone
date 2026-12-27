@@ -31,6 +31,7 @@ var ending_layer: Control
 var call_who: Label
 var _ending_armed := false
 var _choice_armed := false
+var _final_seen := false
 
 var _pressing := false
 var _press_pos := Vector2.ZERO
@@ -558,6 +559,9 @@ func _show_medical() -> void:
 
 
 func _show_home() -> void:
+	if _final_seen and case_run and not case_run.ended:
+		_show_ending()
+		return
 	screen = Screen.HOME
 	current_app = ""
 	_close_overlays()
@@ -735,6 +739,9 @@ func _render_messages() -> void:
 		back.pressed.disconnect(conn["callable"])
 	back.pressed.connect(func() -> void:
 		open_thread = ""
+		if _final_seen and not case_run.ended:
+			_show_ending()
+			return
 		_render_app()
 	)
 	var replies: Array = thread["replies"]
@@ -964,32 +971,30 @@ func _render_map() -> void:
 	stage.add_child(map_view)
 	var detail := _label("지점을 누르면 머문 시각이 나옵니다.", 15, Color(0.15, 0.16, 0.18))
 	detail.name = "PlaceDetail"
-	detail.position = Vector2(20, 342)
-	detail.size = Vector2(350, 72)
+	detail.position = Vector2(20, 338)
+	detail.size = Vector2(350, 100)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail.clip_text = true
 	stage.add_child(detail)
-	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(0, 418)
-	scroll.size = Vector2(W, 300)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	stage.add_child(scroll)
-	var list := Control.new()
 	var places := CaseData.places()
-	list.custom_minimum_size = Vector2(W, float(places.size()) * 58.0 + 8.0)
-	list.size = list.custom_minimum_size
-	var y := 4.0
+	var y := 446.0
 	for place in places:
 		var row := Button.new()
 		row.position = Vector2(16, y)
-		row.size = Vector2(358, 52)
+		row.size = Vector2(358, 46)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.text = "  %s\n  %s" % [place["name"], place["when"]]
+		row.text = "  %s    %s" % [place["name"], place["when"]]
 		row.add_theme_font_override("font", font)
 		row.add_theme_font_size_override("font_size", 14)
-		row.add_theme_color_override("font_color", Color(0.1, 0.1, 0.12))
+		var ink := Color(0.1, 0.1, 0.12)
+		row.add_theme_color_override("font_color", ink)
+		row.add_theme_color_override("font_hover_color", ink)
+		row.add_theme_color_override("font_pressed_color", ink)
+		row.add_theme_color_override("font_focus_color", ink)
 		row.add_theme_stylebox_override("normal", _round(Color(0.90, 0.91, 0.94), 12))
 		row.add_theme_stylebox_override("hover", _round(Color(0.86, 0.88, 0.92), 12))
 		row.add_theme_stylebox_override("pressed", _round(Color(0.80, 0.83, 0.88), 12))
+		row.add_theme_stylebox_override("focus", _round(Color(0.90, 0.91, 0.94), 12))
 		var pid: String = place["id"]
 		row.pressed.connect(func() -> void:
 			open_place = pid
@@ -998,9 +1003,8 @@ func _render_map() -> void:
 				map_view.select_place(pid)
 			_refresh_place_detail()
 		)
-		list.add_child(row)
-		y += 58.0
-	scroll.add_child(list)
+		stage.add_child(row)
+		y += 50.0
 	if open_place != "":
 		map_view.select_place(open_place)
 		_refresh_place_detail()
@@ -1366,11 +1370,7 @@ func _schedule_final_if_ready() -> void:
 func _maybe_end_after_read(tid: String) -> void:
 	if case_run.ended or not case_run.thread_has_final(tid):
 		return
-	get_tree().create_timer(1.6).timeout.connect(func() -> void:
-		if case_run.ended or open_thread != "unknown":
-			return
-		_show_ending()
-	)
+	_final_seen = true
 
 
 func _build_ending() -> void:
