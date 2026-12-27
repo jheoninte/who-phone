@@ -18,8 +18,13 @@ var open_photo := ""
 var open_note := ""
 var home_page := 0
 var notes_unlocked := false
+var note_digits := ""
 var found := {"medical": false, "unlock": false, "message": false}
 var threads: Array = []
+var case_run: CaseRuntime
+var ending_layer: Control
+var call_who: Label
+var _ending_armed := false
 
 var _pressing := false
 var _press_pos := Vector2.ZERO
@@ -50,8 +55,10 @@ func _ready() -> void:
 	size = Vector2(W, H)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	font = load("res://assets/fonts/NotoSansKR.ttf")
-	threads = CaseData.threads()
+	case_run = CaseRuntime.new()
+	threads = case_run.threads
 	_build_chrome()
+	_build_ending()
 	_show_lock()
 	StoryClock.minute_changed.connect(_on_minute)
 	_arm_first_contact()
@@ -240,7 +247,8 @@ func _build_call() -> void:
 	bg.color = Color(0.07, 0.08, 0.1)
 	bg.set_anchors_preset(PRESET_FULL_RECT)
 	call_layer.add_child(bg)
-	var who := _label("윤재", 34, Color.WHITE)
+	call_who = _label("윤재", 34, Color.WHITE)
+	var who := call_who
 	who.position = Vector2(0, 180)
 	who.size = Vector2(W, 44)
 	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -283,12 +291,12 @@ func _build_menu() -> void:
 	var clue := _label(_clue_text(), 15, Color(0.8, 0.84, 0.9))
 	clue.name = "ClueLabel"
 	clue.position = Vector2(22, 58)
-	clue.size = Vector2(290, 48)
+	clue.size = Vector2(290, 64)
 	clue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	card.add_child(clue)
 	var hint := _button("힌트 보기", Vector2(22, 130), Vector2(290, 48))
 	hint.pressed.connect(func() -> void:
-		clue.text = CaseData.PASSCODE_HINT if not unlocked else "메시지 앱에서 윤재와 알 수 없는 번호의 대화를 읽어 보세요."
+		clue.text = case_run.hint_text(unlocked)
 	)
 	card.add_child(hint)
 	var restart := _button("처음부터", Vector2(22, 190), Vector2(290, 48))
@@ -664,7 +672,7 @@ func _render_app() -> void:
 	_set_status_light(not light)
 
 
-func _app_header(title: String, light_text: bool) -> void:
+func _app_header(title: String, light_text: bool) -> Button:
 	var back := _text_button("홈", Vector2(12, 58), Vector2(64, 32))
 	back.name = "AppBack"
 	back.add_theme_color_override("font_color", Color.WHITE if light_text else Color(0.0, 0.48, 1.0))
@@ -675,6 +683,7 @@ func _app_header(title: String, light_text: bool) -> void:
 	lab.size = Vector2(230, 32)
 	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stage.add_child(lab)
+	return back
 
 
 func _render_messages() -> void:
@@ -686,7 +695,8 @@ func _render_messages() -> void:
 			row.position = Vector2(0, y)
 			row.size = Vector2(W, 74)
 			row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			row.text = "  %s\n  %s" % [thread["name"], thread["preview"]]
+			var mark := "● " if thread.get("unread", false) else ""
+			row.text = "  %s%s\n  %s" % [mark, thread["name"], thread["preview"]]
 			row.add_theme_font_override("font", font)
 			row.add_theme_font_size_override("font_size", 15)
 			row.add_theme_color_override("font_color", Color(0.1, 0.1, 0.12))
@@ -696,23 +706,31 @@ func _render_messages() -> void:
 			var tid: String = thread["id"]
 			row.pressed.connect(func() -> void:
 				open_thread = tid
+				thread["unread"] = false
 				_render_app()
+				_maybe_end_after_read(tid)
 			)
 			stage.add_child(row)
 			y += 76.0
 		return
 	var thread := _thread_by_id(open_thread)
-	_app_header(str(thread["name"]), false)
-	var back := stage.get_node_or_null("AppBack") as Button
-	if back:
-		back.text = "목록"
-		for conn in back.pressed.get_connections():
-			back.pressed.disconnect(conn["callable"])
-		back.pressed.connect(func() -> void:
-			open_thread = ""
-			_render_app()
-		)
-	var y := 104.0
+	thread["unread"] = false
+	var back := _app_header(str(thread["name"]), false)
+	back.text = "목록"
+	for conn in back.pressed.get_connections():
+		back.pressed.disconnect(conn["callable"])
+	back.pressed.connect(func() -> void:
+		open_thread = ""
+		_render_app()
+	)
+	var replies: Array = thread["replies"]
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(0, 100)
+	scroll.size = Vector2(W, 500 if replies.is_empty() else 430)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	stage.add_child(scroll)
+	var list := Control.new()
+	var y := 8.0
 	for msg in thread["messages"]:
 		var mine: bool = msg["from"] == "me"
 		var text := str(msg["text"])
@@ -723,7 +741,7 @@ func _render_messages() -> void:
 		var col := Color(0.0, 0.48, 1.0) if mine else Color(0.90, 0.90, 0.92)
 		bubble.add_theme_stylebox_override("panel", _round(col, 16))
 		bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		stage.add_child(bubble)
+		list.add_child(bubble)
 		var lab := _label(text, 14, Color.WHITE if mine else Color(0.1, 0.1, 0.12))
 		lab.position = Vector2(12, 6)
 		lab.size = Vector2(244, bubble_h - 12)
@@ -731,26 +749,27 @@ func _render_messages() -> void:
 		lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		bubble.add_child(lab)
 		y += bubble_h + 8.0
-	var replies: Array = thread["replies"]
-	var ry := maxf(y + 8.0, 560.0)
+	list.custom_minimum_size = Vector2(W, y + 12.0)
+	list.size = Vector2(W, y + 12.0)
+	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scroll.add_child(list)
+	var ry := 548.0
 	for reply in replies:
 		var btn := _button(str(reply["label"]), Vector2(16, ry), Vector2(358, 44))
 		var captured: Dictionary = reply
+		var tid := open_thread
 		btn.pressed.connect(func() -> void:
-			thread["messages"].append({"from": "me", "text": captured["label"], "time": StoryClock.clock_text()})
-			thread["messages"].append({"from": "them", "text": captured["answer"], "time": StoryClock.clock_text()})
-			thread["replies"] = []
+			case_run.apply_reply(tid, str(captured["label"]), str(captured["answer"]), StoryClock.clock_text())
 			_render_app()
+			_schedule_final_if_ready()
 		)
 		stage.add_child(btn)
 		ry += 50.0
+	_maybe_end_after_read(open_thread)
 
 
 func _thread_by_id(tid: String) -> Dictionary:
-	for thread in threads:
-		if thread["id"] == tid:
-			return thread
-	return {}
+	return case_run.thread_by_id(tid)
 
 
 func _render_phone() -> void:
@@ -763,7 +782,7 @@ func _render_phone() -> void:
 		stage.add_child(row)
 		y += 40.0
 	var call_btn := _button("윤재에게 전화", Vector2(24, 640), Vector2(342, 48))
-	call_btn.pressed.connect(_show_incoming_call)
+	call_btn.pressed.connect(_call_yunjae)
 	stage.add_child(call_btn)
 
 
@@ -778,26 +797,37 @@ func _render_photos() -> void:
 			var tile := Button.new()
 			tile.position = Vector2(8 + col * 126, 108 + row * 126)
 			tile.size = Vector2(118, 118)
-			tile.add_theme_stylebox_override("normal", _round(photo["tone"], 8))
-			tile.add_theme_stylebox_override("hover", _round(photo["tone"].lightened(0.08), 8))
-			tile.add_theme_stylebox_override("pressed", _round(photo["tone"].darkened(0.08), 8))
+			tile.add_theme_stylebox_override("normal", _round(Color(0, 0, 0, 0), 8))
+			tile.add_theme_stylebox_override("hover", _round(Color(1, 1, 1, 0.08), 8))
+			tile.add_theme_stylebox_override("pressed", _round(Color(0, 0, 0, 0.12), 8))
+			var thumb := PhotoScene.new()
+			thumb.kind = str(photo["scene"])
+			thumb.font = font
+			thumb.position = Vector2.ZERO
+			thumb.size = Vector2(118, 118)
+			tile.add_child(thumb)
 			var pid: String = photo["id"]
 			tile.pressed.connect(func() -> void:
 				open_photo = pid
+				if pid == "p2":
+					case_run.saw_entrance = true
+					_schedule_final_if_ready()
 				_render_app()
 			)
 			stage.add_child(tile)
 		return
 	var photo := _photo_by_id(open_photo)
 	_app_header(str(photo["title"]), false)
-	var tile := ColorRect.new()
-	tile.color = photo["tone"]
-	tile.position = Vector2(16, 110)
-	tile.size = Vector2(358, 280)
-	stage.add_child(tile)
-	var info := _label("%s\n%s\n%s\n%s" % [photo["file"], photo["taken"], photo["place"], photo["title"]], 16, Color(0.12, 0.12, 0.14))
-	info.position = Vector2(20, 410)
-	info.size = Vector2(350, 140)
+	var scene := PhotoScene.new()
+	scene.kind = str(photo["scene"])
+	scene.font = font
+	scene.position = Vector2(16, 110)
+	scene.size = Vector2(358, 280)
+	stage.add_child(scene)
+	var info := _label("%s\n%s\n%s\n%s" % [photo["file"], photo["taken"], photo["place"], photo["caption"]], 16, Color(0.12, 0.12, 0.14))
+	info.position = Vector2(20, 404)
+	info.size = Vector2(350, 180)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stage.add_child(info)
 	var back := _button("보관함", Vector2(24, 640), Vector2(342, 48))
 	back.pressed.connect(func() -> void:
@@ -832,18 +862,32 @@ func _render_notes() -> void:
 	_app_header(str(note["title"]), false)
 	if note["locked"] and not notes_unlocked:
 		var hint := _label("이 메모는 잠겨 있습니다. 휴대폰 암호를 입력하세요.", 16, Color(0.15, 0.15, 0.18))
-		hint.position = Vector2(20, 120)
-		hint.size = Vector2(350, 60)
+		hint.name = "NoteHint"
+		hint.position = Vector2(20, 108)
+		hint.size = Vector2(350, 44)
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		stage.add_child(hint)
-		var unlock := _button("암호 0308 입력됨으로 열기", Vector2(24, 220), Vector2(342, 48))
-		unlock.text = "잠금 해제"
-		unlock.pressed.connect(func() -> void:
-			notes_unlocked = true
-			_render_app()
-		)
-		stage.add_child(unlock)
+		var dots := _label(_note_dot_text(), 20, Color(0.1, 0.1, 0.12))
+		dots.name = "NoteDots"
+		dots.position = Vector2(0, 150)
+		dots.size = Vector2(W, 28)
+		dots.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		stage.add_child(dots)
+		var keys := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "지움"]
+		for i in keys.size():
+			var key: String = keys[i]
+			if key == "":
+				continue
+			var col := i % 3
+			var row := int(i / 3)
+			var btn := _note_key(key)
+			btn.position = Vector2(72 + col * 86, 188 + row * 72)
+			var captured := key
+			btn.pressed.connect(func() -> void: _on_note_key(captured))
+			stage.add_child(btn)
 	else:
+		if note["locked"]:
+			case_run.note_opened = true
 		var body := _label(str(note["body"]), 17, Color(0.12, 0.12, 0.14))
 		body.position = Vector2(20, 120)
 		body.size = Vector2(350, 280)
@@ -941,9 +985,11 @@ func _toggle_notification_center() -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	shade.set_meta("kind", "notify")
 	_shade_label("알림 센터", 28, 70)
-	_shade_label("메시지 · 윤재", 16, 130)
-	_shade_label("서윤아 전화 좀 받아. 집 앞이야?", 15, 154)
-	_shade_label("전화 · 부재중 3통", 16, 200)
+	var ny := 128.0
+	for thread in threads:
+		_shade_label("메시지 · %s" % thread["name"], 16, ny)
+		_shade_label(str(thread["preview"]), 15, ny + 24.0)
+		ny += 72.0
 	var close := _button("닫기", Vector2(24, 700), Vector2(342, 48))
 	close.pressed.connect(_close_overlays)
 	shade.add_child(close)
@@ -1007,11 +1053,12 @@ func _open_menu() -> void:
 
 
 func _clue_text() -> String:
-	var n := 0
-	for key in found.keys():
-		if found[key]:
-			n += 1
-	return "찾은 단서 %d / 3" % n
+	var lines := case_run.clue_lines()
+	if case_run.ended:
+		return "사건 종료\n" + "\n".join(lines)
+	if lines.is_empty():
+		return "아직 맞춘 기록이 없습니다."
+	return "맞춘 기록\n" + "\n".join(lines)
 
 
 func _toggle_flashlight() -> void:
@@ -1029,12 +1076,148 @@ func _show_incoming_call() -> void:
 func _decline_call() -> void:
 	_call_visible = false
 	call_layer.visible = false
+	_finish_call(false)
 
 
 func _accept_call() -> void:
 	_call_visible = false
 	call_layer.visible = false
 	_show_banner("통화", "윤재", "여보세요? 서윤이 맞지. 문 앞에 폰 두고 간다.")
+	_finish_call(true)
+
+
+func _finish_call(accepted: bool) -> void:
+	if case_run.call_handled:
+		return
+	var follow := case_run.call_followup(accepted)
+	get_tree().create_timer(5.0).timeout.connect(func() -> void:
+		_deliver_message(str(follow["thread"]), str(follow["name"]), str(follow["text"]))
+		_schedule_final_if_ready()
+	)
+
+
+func _call_yunjae() -> void:
+	_show_banner("전화", "윤재", "신호만 가고, 받지 않습니다.")
+
+
+func _deliver_message(tid: String, sender: String, text: String) -> void:
+	case_run.deliver(tid, text, StoryClock.clock_text())
+	_show_banner("메시지", sender, text)
+	if screen == Screen.APP and current_app == "messages":
+		_render_app()
+
+
+func _schedule_final_if_ready() -> void:
+	if _ending_armed or not case_run.can_send_final():
+		return
+	_ending_armed = true
+	get_tree().create_timer(4.0).timeout.connect(func() -> void:
+		if case_run.final_sent:
+			return
+		case_run.mark_final(StoryClock.clock_text())
+		_show_banner("메시지", "알 수 없음", CaseRuntime.FINAL_TEXT)
+		if screen == Screen.APP and current_app == "messages":
+			_render_app()
+	)
+
+
+func _maybe_end_after_read(tid: String) -> void:
+	if case_run.ended or not case_run.thread_has_final(tid):
+		return
+	get_tree().create_timer(1.6).timeout.connect(func() -> void:
+		if case_run.ended or open_thread != "unknown":
+			return
+		_show_ending()
+	)
+
+
+func _build_ending() -> void:
+	ending_layer = Control.new()
+	ending_layer.set_anchors_preset(PRESET_FULL_RECT)
+	ending_layer.visible = false
+	ending_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(ending_layer)
+	var bg := ColorRect.new()
+	bg.color = Color(0.04, 0.045, 0.06)
+	bg.set_anchors_preset(PRESET_FULL_RECT)
+	ending_layer.add_child(bg)
+	var title := _label("그날 밤", 28, Color.WHITE)
+	title.position = Vector2(28, 220)
+	title.size = Vector2(334, 40)
+	ending_layer.add_child(title)
+	var body := _label("한서윤의 폰은 아직 켜져 있습니다.\n수신인은 이 주소의 거주자입니다.\n불을 끄지 말라는 말이\n이 집을 가리키고 있습니다.", 17, Color(0.86, 0.88, 0.92))
+	body.position = Vector2(28, 280)
+	body.size = Vector2(334, 140)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ending_layer.add_child(body)
+	var again := _button("기록 다시 보기", Vector2(28, 470), Vector2(334, 48))
+	again.pressed.connect(func() -> void:
+		ending_layer.visible = false
+		_show_home()
+	)
+	ending_layer.add_child(again)
+
+
+func _show_ending() -> void:
+	case_run.ended = true
+	_close_overlays()
+	if call_layer:
+		call_layer.visible = false
+		_call_visible = false
+	ending_layer.visible = true
+	_click()
+
+
+func _note_dot_text() -> String:
+	var parts: Array[String] = []
+	for i in 4:
+		parts.append("●" if i < note_digits.length() else "○")
+	return "  ".join(parts)
+
+
+func _on_note_key(key: String) -> void:
+	_click()
+	if key == "지움":
+		if note_digits.length() > 0:
+			note_digits = note_digits.substr(0, note_digits.length() - 1)
+		_refresh_note_dots()
+		return
+	if note_digits.length() >= 4:
+		return
+	note_digits += key
+	_refresh_note_dots()
+	if note_digits.length() == 4:
+		if note_digits == CaseData.PASSCODE:
+			notes_unlocked = true
+			note_digits = ""
+			case_run.note_opened = true
+			_schedule_final_if_ready()
+			_render_app()
+			return
+		note_digits = ""
+		_refresh_note_dots()
+		var hint := stage.get_node_or_null("NoteHint") as Label
+		if hint:
+			hint.text = "암호가 틀렸습니다. 휴대폰 암호를 다시 입력하세요."
+
+
+func _refresh_note_dots() -> void:
+	var dots := stage.get_node_or_null("NoteDots") as Label
+	if dots:
+		dots.text = _note_dot_text()
+
+
+func _note_key(text: String) -> Button:
+	var btn := Button.new()
+	btn.text = text
+	btn.size = Vector2(64, 64)
+	btn.add_theme_font_override("font", font)
+	btn.add_theme_font_size_override("font_size", 18 if text == "지움" else 24)
+	btn.add_theme_color_override("font_color", Color(0.1, 0.1, 0.12))
+	btn.add_theme_stylebox_override("normal", _round(Color(0.86, 0.87, 0.9), 32))
+	btn.add_theme_stylebox_override("hover", _round(Color(0.8, 0.82, 0.86), 32))
+	btn.add_theme_stylebox_override("pressed", _round(Color(0.74, 0.76, 0.8), 32))
+	return btn
 
 
 func _maybe_incoming() -> void:

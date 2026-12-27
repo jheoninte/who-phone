@@ -67,12 +67,12 @@ static func threads() -> Array:
 
 static func photos() -> Array:
 	return [
-		{"id": "p1", "title": "창밖", "tone": Color(0.16, 0.22, 0.34), "taken": "12월 27일 22:48", "place": "마포구 성미산로", "file": "IMG_1842.JPG"},
-		{"id": "p2", "title": "현관 앞", "tone": Color(0.28, 0.24, 0.20), "taken": "12월 27일 22:51", "place": "성미산로 12", "file": "IMG_1843.JPG"},
-		{"id": "p3", "title": "충전 케이블", "tone": Color(0.20, 0.20, 0.22), "taken": "12월 27일 22:53", "place": "성미산로 12", "file": "IMG_1844.JPG"},
-		{"id": "p4", "title": "메모 사진", "tone": Color(0.42, 0.36, 0.28), "taken": "12월 26일 18:05", "place": "위치 없음", "file": "IMG_1830.JPG"},
-		{"id": "p5", "title": "버스 창", "tone": Color(0.18, 0.28, 0.32), "taken": "12월 26일 23:14", "place": "마포구", "file": "IMG_1822.JPG"},
-		{"id": "p6", "title": "빈 방", "tone": Color(0.24, 0.22, 0.28), "taken": "12월 25일 01:09", "place": "위치 없음", "file": "IMG_1804.JPG"},
+		{"id": "p1", "title": "창밖", "scene": "window", "tone": Color(0.16, 0.22, 0.34), "taken": "12월 27일 22:48", "place": "마포구 성미산로", "file": "IMG_1842.JPG", "caption": "맞은편 건물, 302호 창에만 불이 켜져 있다."},
+		{"id": "p2", "title": "현관 앞", "scene": "door", "tone": Color(0.28, 0.24, 0.20), "taken": "12월 27일 22:51", "place": "성미산로 12", "file": "IMG_1843.JPG", "caption": "302호 문 앞 바닥에 폰이 놓여 있다."},
+		{"id": "p3", "title": "충전 케이블", "scene": "cable", "tone": Color(0.20, 0.20, 0.22), "taken": "12월 27일 22:53", "place": "성미산로 12", "file": "IMG_1844.JPG", "caption": "폰에 케이블이 감겨 있다. 전원은 켜진 채로 보인다."},
+		{"id": "p4", "title": "메모 사진", "scene": "paper", "tone": Color(0.42, 0.36, 0.28), "taken": "12월 26일 18:05", "place": "위치 없음", "file": "IMG_1830.JPG", "caption": "전원을 끄지 말라는 손글씨. 긴급 연락처를 이 주소로 바꾸라는 문장."},
+		{"id": "p5", "title": "버스 창", "scene": "bus", "tone": Color(0.18, 0.28, 0.32), "taken": "12월 26일 23:14", "place": "마포구", "file": "IMG_1822.JPG", "caption": "전날 밤, 마포 쪽 버스 창에 비친 얼굴."},
+		{"id": "p6", "title": "빈 방", "scene": "room", "tone": Color(0.24, 0.22, 0.28), "taken": "12월 25일 01:09", "place": "위치 없음", "file": "IMG_1804.JPG", "caption": "불이 하나 남은 빈 방."},
 	]
 
 
