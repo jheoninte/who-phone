@@ -16,15 +16,21 @@ var current_app := ""
 var open_thread := ""
 var open_photo := ""
 var open_note := ""
+var open_mail := ""
+var open_place := ""
 var home_page := 0
 var notes_unlocked := false
 var note_digits := ""
+var mail_unlocked := false
+var mail_digits := ""
+var map_view: MapView
 var found := {"medical": false, "unlock": false, "message": false}
 var threads: Array = []
 var case_run: CaseRuntime
 var ending_layer: Control
 var call_who: Label
 var _ending_armed := false
+var _choice_armed := false
 
 var _pressing := false
 var _press_pos := Vector2.ZERO
@@ -572,6 +578,8 @@ func _show_home() -> void:
 	else:
 		_app_icon("카메라", "camera", Vector2(28, 90), Color(0.35, 0.38, 0.44))
 		_app_icon("전화", "phone", Vector2(122, 90), Color(0.20, 0.78, 0.35))
+		_app_icon("지도", "map", Vector2(216, 90), Color(0.28, 0.62, 0.46))
+		_app_icon("메일", "mail", Vector2(310, 90), Color(0.18, 0.46, 0.86))
 	var dots := _label("●  ○" if home_page == 0 else "○  ●", 12, Color(1, 1, 1, 0.8))
 	dots.position = Vector2(0, 700)
 	dots.size = Vector2(W, 18)
@@ -640,6 +648,8 @@ func _open_app(app_id: String) -> void:
 	open_thread = ""
 	open_photo = ""
 	open_note = ""
+	open_mail = ""
+	open_place = ""
 	screen = Screen.APP
 	_render_app()
 	if app_id == "messages":
@@ -667,6 +677,10 @@ func _render_app() -> void:
 			_render_settings()
 		"camera":
 			_render_camera()
+		"map":
+			_render_map()
+		"mail":
+			_render_mail()
 		_:
 			_app_header("앱", false)
 	_set_status_light(not light)
@@ -759,7 +773,16 @@ func _render_messages() -> void:
 		var captured: Dictionary = reply
 		var tid := open_thread
 		btn.pressed.connect(func() -> void:
+			var ending := str(captured.get("ending", ""))
 			case_run.apply_reply(tid, str(captured["label"]), str(captured["answer"]), StoryClock.clock_text())
+			if ending != "":
+				case_run.choose_ending(ending, StoryClock.clock_text())
+				_render_app()
+				get_tree().create_timer(1.4).timeout.connect(func() -> void:
+					if case_run.ending_id == ending:
+						_show_branch_ending()
+				)
+				return
 			_render_app()
 			_schedule_final_if_ready()
 		)
@@ -915,6 +938,7 @@ func _render_settings() -> void:
 		"Wi-Fi  성미산로-302",
 		"마지막 연결  오늘 22:51",
 		"배터리  46%",
+		"위치 서비스  켬",
 	]
 	var y := 120.0
 	for line in lines:
@@ -923,6 +947,224 @@ func _render_settings() -> void:
 		lab.size = Vector2(350, 28)
 		stage.add_child(lab)
 		y += 40.0
+
+
+func _render_map() -> void:
+	_app_header("지도", false)
+	map_view = MapView.new()
+	map_view.font = font
+	map_view.places = CaseData.places()
+	map_view.position = Vector2(16, 104)
+	map_view.size = Vector2(358, 230)
+	map_view.place_selected.connect(func(place_id: String) -> void:
+		open_place = place_id
+		case_run.mark_place(place_id)
+		_refresh_place_detail()
+	)
+	stage.add_child(map_view)
+	var detail := _label("지점을 누르면 머문 시각이 나옵니다.", 15, Color(0.15, 0.16, 0.18))
+	detail.name = "PlaceDetail"
+	detail.position = Vector2(20, 342)
+	detail.size = Vector2(350, 72)
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stage.add_child(detail)
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(0, 418)
+	scroll.size = Vector2(W, 300)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	stage.add_child(scroll)
+	var list := Control.new()
+	var places := CaseData.places()
+	list.custom_minimum_size = Vector2(W, float(places.size()) * 58.0 + 8.0)
+	list.size = list.custom_minimum_size
+	var y := 4.0
+	for place in places:
+		var row := Button.new()
+		row.position = Vector2(16, y)
+		row.size = Vector2(358, 52)
+		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.text = "  %s\n  %s" % [place["name"], place["when"]]
+		row.add_theme_font_override("font", font)
+		row.add_theme_font_size_override("font_size", 14)
+		row.add_theme_color_override("font_color", Color(0.1, 0.1, 0.12))
+		row.add_theme_stylebox_override("normal", _round(Color(0.90, 0.91, 0.94), 12))
+		row.add_theme_stylebox_override("hover", _round(Color(0.86, 0.88, 0.92), 12))
+		row.add_theme_stylebox_override("pressed", _round(Color(0.80, 0.83, 0.88), 12))
+		var pid: String = place["id"]
+		row.pressed.connect(func() -> void:
+			open_place = pid
+			case_run.mark_place(pid)
+			if map_view:
+				map_view.select_place(pid)
+			_refresh_place_detail()
+		)
+		list.add_child(row)
+		y += 58.0
+	scroll.add_child(list)
+	if open_place != "":
+		map_view.select_place(open_place)
+		_refresh_place_detail()
+
+
+func _refresh_place_detail() -> void:
+	var detail := stage.get_node_or_null("PlaceDetail") as Label
+	if detail == null:
+		return
+	var place := _place_by_id(open_place)
+	if place.is_empty():
+		detail.text = "지점을 누르면 머문 시각이 나옵니다."
+		return
+	detail.text = "%s\n%s\n%s" % [place["name"], place["when"], place["detail"]]
+
+
+func _place_by_id(place_id: String) -> Dictionary:
+	for place in CaseData.places():
+		if place["id"] == place_id:
+			return place
+	return {}
+
+
+func _render_mail() -> void:
+	if open_mail == "":
+		_app_header("메일", false)
+		var y := 108.0
+		for mail in CaseData.mails():
+			var row := Button.new()
+			row.position = Vector2(0, y)
+			row.size = Vector2(W, 68)
+			row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			var lock := "잠김 · " if mail["locked"] and not mail_unlocked else ""
+			row.text = "  %s%s\n  %s" % [lock, mail["from"], mail["subject"]]
+			row.add_theme_font_override("font", font)
+			row.add_theme_font_size_override("font_size", 15)
+			row.add_theme_color_override("font_color", Color(0.1, 0.1, 0.12))
+			row.add_theme_stylebox_override("normal", _flat(Color(0.95, 0.95, 0.97)))
+			row.add_theme_stylebox_override("hover", _flat(Color(0.90, 0.91, 0.94)))
+			row.add_theme_stylebox_override("pressed", _flat(Color(0.86, 0.88, 0.92)))
+			var mid: String = mail["id"]
+			row.pressed.connect(func() -> void:
+				open_mail = mid
+				mail_digits = ""
+				_render_app()
+			)
+			stage.add_child(row)
+			y += 70.0
+		return
+	var mail := _mail_by_id(open_mail)
+	var back := _app_header(str(mail["subject"]), false)
+	back.text = "목록"
+	for conn in back.pressed.get_connections():
+		back.pressed.disconnect(conn["callable"])
+	back.pressed.connect(func() -> void:
+		open_mail = ""
+		_render_app()
+	)
+	if mail["locked"] and not mail_unlocked:
+		var hint := _label("이 편지함은 잠겨 있습니다. 네 자리 암호를 입력하세요.", 16, Color(0.15, 0.15, 0.18))
+		hint.name = "MailHint"
+		hint.position = Vector2(20, 108)
+		hint.size = Vector2(350, 48)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		stage.add_child(hint)
+		var dots := _label(_mail_dot_text(), 20, Color(0.1, 0.1, 0.12))
+		dots.name = "MailDots"
+		dots.position = Vector2(0, 158)
+		dots.size = Vector2(W, 28)
+		dots.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		stage.add_child(dots)
+		var keys := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "지움"]
+		for i in keys.size():
+			var key: String = keys[i]
+			if key == "":
+				continue
+			var col := i % 3
+			var row := int(i / 3)
+			var btn := _note_key(key)
+			btn.position = Vector2(72 + col * 86, 196 + row * 72)
+			var captured := key
+			btn.pressed.connect(func() -> void: _on_mail_key(captured))
+			stage.add_child(btn)
+		return
+	if mail["locked"]:
+		case_run.mail_opened = true
+	var meta := _label("%s\n%s" % [mail["from"], mail["time"]], 14, Color(0.35, 0.36, 0.4))
+	meta.position = Vector2(20, 108)
+	meta.size = Vector2(350, 44)
+	stage.add_child(meta)
+	var body := _label(str(mail["body"]), 16, Color(0.12, 0.12, 0.14))
+	body.position = Vector2(20, 160)
+	body.size = Vector2(350, 420)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stage.add_child(body)
+	if mail["locked"]:
+		_schedule_choice_if_ready()
+
+
+func _mail_by_id(mail_id: String) -> Dictionary:
+	for mail in CaseData.mails():
+		if mail["id"] == mail_id:
+			return mail
+	return {}
+
+
+func _mail_dot_text() -> String:
+	var parts: Array[String] = []
+	for i in 4:
+		parts.append("●" if i < mail_digits.length() else "○")
+	return "  ".join(parts)
+
+
+func _on_mail_key(key: String) -> void:
+	_click()
+	if key == "지움":
+		if mail_digits.length() > 0:
+			mail_digits = mail_digits.substr(0, mail_digits.length() - 1)
+		_refresh_mail_dots()
+		return
+	if mail_digits.length() >= 4:
+		return
+	mail_digits += key
+	_refresh_mail_dots()
+	if mail_digits.length() == 4:
+		if mail_digits == CaseData.MAIL_PASSCODE:
+			mail_unlocked = true
+			mail_digits = ""
+			case_run.mail_opened = true
+			_render_app()
+			return
+		mail_digits = ""
+		_refresh_mail_dots()
+		var hint := stage.get_node_or_null("MailHint") as Label
+		if hint:
+			hint.text = "암호가 틀렸습니다. 네 자리를 다시 입력하세요."
+
+
+func _refresh_mail_dots() -> void:
+	var dots := stage.get_node_or_null("MailDots") as Label
+	if dots:
+		dots.text = _mail_dot_text()
+
+
+func _app_title(app_id: String) -> String:
+	match app_id:
+		"messages":
+			return "메시지"
+		"phone":
+			return "전화"
+		"photos":
+			return "사진"
+		"notes":
+			return "메모"
+		"settings":
+			return "설정"
+		"camera":
+			return "카메라"
+		"map":
+			return "지도"
+		"mail":
+			return "메일"
+		_:
+			return "앱"
 
 
 func _render_camera() -> void:
@@ -953,7 +1195,7 @@ func _show_switcher() -> void:
 	title.size = Vector2(W, 28)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stage.add_child(title)
-	var card := _button(current_app if current_app != "" else "홈", Vector2(70, 180), Vector2(250, 420))
+	var card := _button(_app_title(current_app) if current_app != "" else "홈", Vector2(70, 180), Vector2(250, 420))
 	card.pressed.connect(func() -> void:
 		if current_app != "":
 			screen = Screen.APP
@@ -1142,30 +1384,71 @@ func _build_ending() -> void:
 	bg.set_anchors_preset(PRESET_FULL_RECT)
 	ending_layer.add_child(bg)
 	var title := _label("그날 밤", 28, Color.WHITE)
-	title.position = Vector2(28, 220)
+	title.name = "EndingTitle"
+	title.position = Vector2(28, 180)
 	title.size = Vector2(334, 40)
 	ending_layer.add_child(title)
-	var body := _label("한서윤의 폰은 아직 켜져 있습니다.\n수신인은 이 주소의 거주자입니다.\n불을 끄지 말라는 말이\n이 집을 가리키고 있습니다.", 17, Color(0.86, 0.88, 0.92))
-	body.position = Vector2(28, 280)
-	body.size = Vector2(334, 140)
+	var body := _label("", 17, Color(0.86, 0.88, 0.92))
+	body.name = "EndingBody"
+	body.position = Vector2(28, 236)
+	body.size = Vector2(334, 220)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ending_layer.add_child(body)
-	var again := _button("기록 다시 보기", Vector2(28, 470), Vector2(334, 48))
+	var again := _button("기록 다시 보기", Vector2(28, 490), Vector2(334, 48))
 	again.pressed.connect(func() -> void:
 		ending_layer.visible = false
 		_show_home()
+		_schedule_choice_if_ready()
 	)
 	ending_layer.add_child(again)
+	_paint_ending("")
+
+
+func _paint_ending(ending_id: String) -> void:
+	var card := CaseData.ending(ending_id)
+	var title := ending_layer.get_node_or_null("EndingTitle") as Label
+	var body := ending_layer.get_node_or_null("EndingBody") as Label
+	if title:
+		title.text = str(card["title"])
+	if body:
+		body.text = str(card["body"])
 
 
 func _show_ending() -> void:
 	case_run.ended = true
+	_present_ending("")
+
+
+func _show_branch_ending() -> void:
+	_present_ending(case_run.ending_id)
+
+
+func _present_ending(ending_id: String) -> void:
 	_close_overlays()
 	if call_layer:
 		call_layer.visible = false
 		_call_visible = false
+	_paint_ending(ending_id)
 	ending_layer.visible = true
 	_click()
+
+
+func _schedule_choice_if_ready() -> void:
+	if _choice_armed or not case_run.can_offer_choice():
+		return
+	_choice_armed = true
+	get_tree().create_timer(3.0).timeout.connect(func() -> void:
+		_choice_armed = false
+		if not case_run.can_offer_choice():
+			return
+		if ending_layer and ending_layer.visible:
+			_schedule_choice_if_ready()
+			return
+		case_run.offer_choice(StoryClock.clock_text())
+		_show_banner("메시지", "알 수 없음", "편지를 읽었구나. 문을 열 거야?")
+		if screen == Screen.APP and current_app == "messages":
+			_render_app()
+	)
 
 
 func _note_dot_text() -> String:

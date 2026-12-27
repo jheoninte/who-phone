@@ -9,8 +9,12 @@ var call_handled := false
 var call_accepted := false
 var saw_entrance := false
 var note_opened := false
+var saw_map := false
+var mail_opened := false
 var final_sent := false
 var ended := false
+var choice_offered := false
+var ending_id := ""
 
 
 func _init() -> void:
@@ -86,18 +90,52 @@ func thread_has_final(tid: String) -> bool:
 	return str(messages[messages.size() - 1]["text"]) == FINAL_TEXT
 
 
+func mark_place(place_id: String) -> void:
+	if place_id == "last" or place_id == "night":
+		saw_map = true
+
+
+func can_offer_choice() -> bool:
+	return ended and mail_opened and not choice_offered and ending_id == ""
+
+
+func offer_choice(clock: String) -> void:
+	choice_offered = true
+	var thread := thread_by_id("unknown")
+	if thread.is_empty():
+		return
+	thread["replies"] = [
+		{"label": "문을 열게요.", "answer": "현관 앞에 있을게. 문은 네가 열어.", "ending": "door"},
+		{"label": "경찰에 알릴게요.", "answer": "그럼 그 폰은 네 손에서 떠난다. 기록도 같이.", "ending": "police"},
+		{"label": "불은 켜 둘게요.", "answer": "문은 열지 마. 불만 남겨 둬.", "ending": "light"},
+	]
+	deliver("unknown", "편지를 읽었구나. 문을 열 거야?", clock)
+
+
+func choose_ending(ending: String, clock: String) -> void:
+	ending_id = ending
+	if ending == "light":
+		deliver("unknown", "아직 켜져 있네. 그 집에 있는 사람은 그대로 두자.", clock)
+
+
 func clue_lines() -> PackedStringArray:
 	var lines: PackedStringArray = []
 	if saw_entrance:
 		lines.append("현관 앞 사진")
 	if note_opened:
 		lines.append("잠긴 메모")
+	if saw_map:
+		lines.append("위치 기록")
+	if mail_opened:
+		lines.append("잠긴 편지")
 	if call_handled:
 		lines.append("윤재의 전화")
 	if replied.has("yunjae") or replied.has("unknown"):
 		lines.append("답장")
 	if final_sent:
 		lines.append("마지막 문자")
+	if ending_id != "":
+		lines.append(str(CaseData.ending(ending_id)["title"]))
 	return lines
 
 
@@ -114,4 +152,10 @@ func hint_text(unlocked: bool) -> String:
 		return "전화와 답장, 기록을 확인하면 알 수 없는 번호가 다시 연락합니다."
 	if not ended:
 		return "알 수 없는 번호의 마지막 문자를 열어 보세요."
-	return "그날 밤은 여기서 닫힙니다. 기록은 다시 읽을 수 있습니다."
+	if not saw_map:
+		return "지도의 위치 기록을 보세요. 마지막 위치와 01:09의 기록이 남아 있습니다."
+	if not mail_opened:
+		return "메일함의 잠긴 편지를 여세요. 암호는 사진과 지도에 같은 시각으로 남아 있습니다."
+	if ending_id == "":
+		return "알 수 없는 번호가 편지를 읽었는지 다시 묻습니다. 그 답에 따라 밤이 갈립니다."
+	return "이 밤의 선택은 기록에 남았습니다. 처음부터 다시 하면 다른 답을 고를 수 있습니다."
