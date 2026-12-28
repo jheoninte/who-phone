@@ -1,6 +1,6 @@
 class_name ShelfScreen
 extends Control
-## The list of cases. Two phones side by side on a wide window, stacked on a tall one.
+## The list of cases. Phones side by side on a wide window, stacked on a tall one.
 
 signal chosen(case: CaseFile)
 
@@ -28,12 +28,21 @@ func _build() -> void:
 	Ui.label(_board, "수신인", Rect2(left, 40, 300, 48), 34, Color.WHITE, 700)
 	Ui.label(_board, "주인이 없는 폰을 열고, 무슨 일이 있었는지 맞춥니다.", Rect2(left, 88, space.x - left * 2.0, 26), 15, Color(1, 1, 1, 0.6))
 	var cases := CaseShelf.cases()
+	var many := cases.size() > 2
 	for i in cases.size():
-		var spot := Rect2(left + i * 456.0, 148, 444, 400) if _wide else Rect2(left, 134 + i * 326.0, space.x - left * 2.0, 312)
+		var spot: Rect2
+		if _wide:
+			var width := 292.0 if many else 444.0
+			spot = Rect2(28.0 + i * (width + 14.0), 148, width, 400)
+		elif many:
+			spot = Rect2(left, 122 + i * 214.0, space.x - left * 2.0, 204)
+		else:
+			spot = Rect2(left, 134 + i * 326.0, space.x - left * 2.0, 312)
 		_card(cases[i], spot)
-	Ui.label(_board, "다음 폰은 아직 도착하지 않았습니다.", Rect2(left, 572 if _wide else 790, space.x - left * 2.0, 26), 14, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
+	var foot := 572.0 if _wide else (768.0 if many else 790.0)
+	Ui.label(_board, "다음 폰은 아직 도착하지 않았습니다.", Rect2(left, foot, space.x - left * 2.0, 26), 14, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
 	if Analytics.collecting:
-		Ui.label(_board, "Google Analytics로 이용 통계를 수집합니다.", Rect2(left, 598 if _wide else 814, space.x - left * 2.0, 20), 12, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
+		Ui.label(_board, "Google Analytics로 이용 통계를 수집합니다.", Rect2(left, foot + 25.0, space.x - left * 2.0, 20), 12, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
 	_fit()
 
 
@@ -50,25 +59,33 @@ func _fit() -> void:
 func _card(case: CaseFile, spot: Rect2) -> void:
 	var saved := AutoSave.read(case)
 	var paper := Ui.panel(_board, spot, Color("171a21"), 24)
-	var tall := spot.size.y - 40.0
-	var phone := Rect2(20, 20, roundf(tall * Ui.W / Ui.H), tall)
+	var compact := spot.size.y < 240.0 or spot.size.x < 340.0
+	var tall := spot.size.y - (24.0 if compact else 40.0)
+	var inset := 12.0 if compact else 20.0
+	var phone_w := roundf(tall * Ui.W / Ui.H)
+	if phone_w > spot.size.x * 0.36:
+		phone_w = roundf(spot.size.x * 0.36)
+		tall = phone_w * Ui.H / Ui.W
+	var phone := Rect2(inset, inset, phone_w, tall)
 	_phone(paper, case, phone, saved)
-	var x := phone.end.x + 20.0
-	var width := spot.size.x - x - 20.0
-	var y := 22.0
-	Ui.label(paper, case.title, Rect2(x, y, width, 34), 24, Color.WHITE, 700)
-	y += 40.0
-	var blurb := Ui.para(paper, case.blurb, Vector2(x, y), width, 15 if _wide else 14, Color(1, 1, 1, 0.74), 400, HORIZONTAL_ALIGNMENT_LEFT, 3)
-	y += blurb.size.y + 10.0
-	if case.notice != "":
+	var x := phone.end.x + (12.0 if compact else 20.0)
+	var width := spot.size.x - x - inset
+	var y := 14.0 if compact else 22.0
+	Ui.label(paper, case.title, Rect2(x, y, width, 28 if compact else 34), 20 if compact else 24, Color.WHITE, 700)
+	y += 30.0 if compact else 40.0
+	var blurb := Ui.para(paper, case.blurb, Vector2(x, y), width, 13 if compact else (15 if _wide else 14), Color(1, 1, 1, 0.74), 400, HORIZONTAL_ALIGNMENT_LEFT, 2 if compact else 3)
+	y += blurb.size.y + 6.0
+	if case.notice != "" and not compact:
 		Ui.para(paper, case.notice, Vector2(x, y), width, 13, Color("e0a880"))
-	var low := spot.size.y - 20.0
+	elif case.notice != "":
+		Ui.label(paper, case.notice, Rect2(x, y, width, 18), 11, Color("e0a880"))
+	var low := spot.size.y - (12.0 if compact else 20.0)
 	var facts: Array[String] = [case.price]
 	var seen := EndingRecord.seen_in(case).size()
 	if seen > 0:
 		facts.append("결말 %d/%d" % [seen, case.ending_ids().size()])
-	Ui.label(paper, " · ".join(facts), Rect2(x, low - 76, width, 22), 13, Color(1, 1, 1, 0.55))
-	_open_button(paper, "이어하기" if not saved.is_empty() else "폰 열기", Rect2(x, low - 46, width, 46), case)
+	Ui.label(paper, " · ".join(facts), Rect2(x, low - (58.0 if compact else 76.0), width, 20), 12 if compact else 13, Color(1, 1, 1, 0.55))
+	_open_button(paper, "이어하기" if not saved.is_empty() else "폰 열기", Rect2(x, low - (36.0 if compact else 46.0), width, 36 if compact else 46), case)
 
 
 ## The lock screen as it was left, so a started case shows its own time.

@@ -1,6 +1,6 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . res://tests/playthrough.tscn -- [--shots=/dir] [--fast=6] [--only=edges|tour|switcher|endings|album|sender|saves|rewind|shelf|lost|lost_endings|lost_records|lost_silence|lost_replies|records|pressure|addressee_records]
+## godot --path . res://tests/playthrough.tscn -- [--shots=/dir] [--fast=6] [--only=edges|tour|switcher|endings|album|sender|saves|rewind|shelf|lost|lost_endings|lost_records|lost_silence|lost_replies|records|pressure|addressee_records|room]
 
 var phone: PhoneShell
 var shots := ""
@@ -27,7 +27,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(AutoSave.folder)
 	clean_up()
 	if only != "shelf":
-		CaseShelf.remember("lost" if only.begins_with("lost") or only == "records" else "addressee")
+		CaseShelf.remember("room" if only.begins_with("room") else ("lost" if only.begins_with("lost") or only == "records" else "addressee"))
 	var tree := get_tree()
 	await tree.process_frame
 	tree.current_scene = null
@@ -47,8 +47,8 @@ func _ready() -> void:
 
 ## Nothing the player reads or types may leave the page: ids and counts have no Korean and no spaces.
 func check_events_are_ids() -> void:
-	var plain := RegEx.create_from_string("^[a-z_]+:(addressee|lost):[a-z0-9_:]*$")
-	var codes := [AddresseeCase.new().passcode, LostCase.new().passcode]
+	var plain := RegEx.create_from_string("^[a-z_]+:(addressee|lost|room):[a-z0-9_:]*$")
+	var codes := [AddresseeCase.new().passcode, LostCase.new().passcode, RoomCase.new().passcode]
 	for event in events:
 		if plain.search(event) == null or codes.any(func(code: String) -> bool: return event.contains(code)):
 			check("analytics sends only ids: " + event, false)
@@ -1353,7 +1353,7 @@ func shelf() -> void:
 	check("time stands still on the list", not StoryClock.running)
 	await wait(0.4)
 	await snap("list_started")
-	check("a started case can be continued", find_open_buttons().map(func(button: Button) -> String: return button.text) == ["폰 열기", "이어하기"])
+	check("a started case can be continued", find_open_buttons().map(func(button: Button) -> String: return button.text) == ["폰 열기", "이어하기", "폰 열기"])
 	await open_from_list(0)
 	check("a fresh case 1 starts with the prologue", get_tree().current_scene._prologue != null)
 	check("the first case prologue names the address", find_label(get_tree().current_scene, "이 주소로 온 폰") != null)
@@ -1601,6 +1601,110 @@ func addressee_records() -> void:
 	await send_record("이 주소의 거주자에게")
 	await until("mother reads the letter", func() -> bool: return phone.run.thread_by_id("mom")["messages"].back()["text"].begins_with("서윤이가 이런 편지"))
 	await snap("letter_to_mom")
+	finished = true
+
+
+## Case 3 from the front desk to the morning where the finder gives the phone to the police.
+func room() -> void:
+	await until("first contact arrives", func() -> bool: return not phone.lock.asleep)
+	await wait(0.8)
+	await snap("room_lock")
+	await swipe(Vector2(195, 740), Vector2(195, 300), 0.2)
+	await wait(0.5)
+	await tap_text("긴급")
+	await tap_text("의료 정보")
+	await wait(0.4)
+	await snap("room_medical")
+	await tap_text("완료")
+	await digits("2214")
+	await wait(1.0)
+	check("unlocked with the bar time", not phone.locked)
+	await until("wife calls", func() -> bool: return phone.phone_call.visible)
+	await tap_text("응답")
+	await until("call ends", func() -> bool: return not phone.phone_call.visible, 40)
+	await until("wife follow-up", func() -> bool: return phone.run.thread_by_id("wife")["preview"].begins_with("통화 고마워요"))
+	phone.open_app("messages", {"thread": "wife"})
+	await wait(0.8)
+	check("wife thread opens", phone.is_reading("wife"))
+	await say("wife", "남편분 폰을 보관 중입니다.")
+	await go_home()
+	phone.open_app("photos")
+	await wait(0.8)
+	await tap(Vector2(65, 219))
+	await wait(0.8)
+	await snap("room_bar")
+	check("bar receipt seen", phone.run.saw_bar)
+	await tap_text("뒤로")
+	await wait(0.5)
+	await tap_text("최근 삭제된 항목")
+	await wait(0.5)
+	await digits("2214")
+	await wait(0.6)
+	await tap(Vector2(65, 220))
+	await wait(0.8)
+	await snap("room_612")
+	check("612 door seen", phone.run.saw_612)
+	await go_home()
+	phone.open_app("notes")
+	await wait(0.7)
+	await tap_text("오늘")
+	await wait(0.5)
+	await digits("2214")
+	await wait(0.6)
+	check("note opened", phone.run.note_opened)
+	await go_home()
+	phone.open_app("mail")
+	await wait(0.7)
+	await tap_text("나가기 전에")
+	await wait(0.5)
+	await digits("2214")
+	await wait(0.6)
+	check("the phone code does not open the mail", not phone.run.mail_opened)
+	await digits("2310")
+	await wait(0.8)
+	check("sealed mail open", phone.run.mail_opened)
+	await snap("room_mail")
+	await go_home()
+	await until("she comes down", func() -> bool: return phone.run.arrived, 80)
+	await until("night question", func() -> bool: return banner_up() and phone.run.choice_offered, 40)
+	await reply_unknown("아침까지 보관하겠습니다.", "room_night", "wife")
+	await until("keep ending", func() -> bool: return phone.ending.visible, 40)
+	await wait(5.0)
+	await snap("room_keep")
+	await tap_text("아침까지 보관하기")
+	await wait(3.2)
+	check("morning of the next day", StoryClock.day == 19 and phone.locked)
+	await swipe(Vector2(195, 740), Vector2(195, 300), 0.2)
+	await wait(0.5)
+	await digits("2214")
+	await wait(1.0)
+	phone.open_app("photos")
+	await wait(0.7)
+	await phone_open_last_photo()
+	await wait(0.8)
+	check("morning door seen", phone.run.morning_photo_seen)
+	await go_home()
+	phone.open_app("mail")
+	await wait(0.6)
+	await tap_text("612호 체크아웃")
+	await wait(0.6)
+	await go_home()
+	phone.open_app("cloud")
+	await wait(0.7)
+	await tap_text("서하가 한 말")
+	await wait(0.5)
+	await digits("0612")
+	await wait(0.8)
+	check("vault open", phone.run.cloud_opened)
+	await until("morning question", func() -> bool: return banner_up() and phone.run.morning_asked, 40)
+	await reply_unknown("경찰에 직접 낼게요.", "room_morning", "unknown")
+	await until("morning ending", func() -> bool: return phone.ending.visible, 40)
+	await wait(5.0)
+	await snap("room_police_morning")
+	check_events("analytics follows case 3 once", [
+		"prologue_skip:room:1", "unlock_ok:room:", "call_done:room:accepted", "reply_sent:room:wife", "night_question:room:",
+		"ending_chosen:room:room_keep", "morning_start:room:", "case_complete:room:room_morning_police",
+	])
 	finished = true
 
 
