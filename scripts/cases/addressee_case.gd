@@ -1,19 +1,113 @@
-class_name CaseData
-extends RefCounted
+class_name AddresseeCase
+extends CaseFile
+## Case 1, "수신인": a stranger's phone arrives, and its emergency contact is this address.
 
-const OWNER_NAME := "한서윤"
-const OWNER_SHORT := "서윤"
-const PASSCODE := "0308"
-const BIRTHDAY_LABEL := "2001년 3월 8일"
-const ADDRESS := "서울 마포구 성미산로 12, 302호"
 const FIRST_CONTACT := "그 주소, 불이 아직 켜져 있더라."
 const CABLE_TEXT := "충전선은 같이 묶어 뒀어. 꺼지면 안 되니까."
-const EMERGENCY_NAME := "이 주소의 거주자"
+const LIGHT_TEXT := "아직 켜져 있네. 그 집에 있는 사람은 그대로 두자."
+const FINAL_TEXT := "불을 끄지 마. 그 집에 있는 사람이 너라는 걸, 이제 알겠어."
 
-const PASSCODE_HINT := "의료 정보에 적힌 생일의 월과 일을 네 자리로 넣으면 됩니다."
+
+func _init() -> void:
+	id = "addressee"
+	save_name = "case.save"
+	title = "수신인"
+	blurb = "모르는 사람의 아이폰이 도착했습니다. 긴급 연락처에는 당신의 주소가 적혀 있습니다."
+	price = "무료"
+	clock = [27, 23, 17, 46]
+	morning_clock = [28, 7, 12, 24]
+	wallpaper = "wallpaper"
+
+	owner = "한서윤"
+	owner_short = "서윤"
+	age = "만 25세"
+	birthday = "2001년 3월 8일"
+	passcode = "0308"
+	passcode_hint = "의료 정보에 적힌 생일의 월과 일을 네 자리로 넣으면 됩니다."
+	medical_memo = "이 폰을 열었다면 기록부터 봐 주세요.\n생일은 잠금에 씁니다."
+	emergency_name = "이 주소의 거주자"
+	emergency_detail = "서울 마포구 성미산로 12, 302호"
+	strangers = ["알 수 없음", emergency_name]
+	contacts = [
+		{"name": "엄마", "thread": "mom"},
+		{"name": "윤재", "thread": "yunjae"},
+		{"name": emergency_name, "rows": [{"title": "집", "sub": emergency_detail}, {"title": "추가한 날", "value": "12월 26일"}], "footer": "의료 정보의 긴급 연락처로 지정됨. 저장된 전화번호가 없습니다."},
+	]
+
+	first_thread = "unknown"
+	first_text = FIRST_CONTACT
+	caller = "윤재"
+	call_lines = ["여보세요? 서윤이 맞지.", "…왜 말이 없어.", "문 앞에 있던 폰, 누가 가져갔어?", "누구한테도 말하지 마."]
+	followup = {"thread": "yunjae", "accepted": "문 앞에 폰이 없어. 가져갔으면 답해. 누구한테도 말하지 마.", "declined": "왜 안 받아. 아직 집 앞이야."}
+	missed = 4
+	read_mail = ["studio", "keep"]
+
+	moments = {
+		"night": {"thread": "unknown", "question": "편지를 읽었구나. 문을 열 거야?", "replies": [
+			{"label": "문을 열게요.", "answer": "현관 앞에 있을게. 문은 네가 열어.", "ending": "door"},
+			{"label": "경찰에 알릴게요.", "answer": "그럼 그 폰은 네 손에서 떠난다. 기록도 같이.", "ending": "police"},
+			{"label": "불은 켜 둘게요.", "answer": "문은 열지 마. 불만 남겨 둬.", "ending": "light", "last_word": LIGHT_TEXT},
+		]},
+		"morning": {"thread": "unknown", "question": "아침 사진을 봤지. 문을 열 거야?", "replies": [
+			{"label": "문을 열게요.", "answer": "그럼 창밖은 보지 마.", "morning": "open"},
+			{"label": "들어갔다는 기록을 봤어요.", "answer": "그럼 이제, 누가 그 방에 있었는지 알겠지.", "morning": "truth"},
+			{"label": "불은 그대로 둘게요.", "answer": "그래. 꺼질 때까지 보고 있을게.", "morning": "stay"},
+		]},
+	}
+	continues = "light"
+	morning_photo_id = "p7"
+	morning_messages = [
+		{"thread": "yunjae", "text": "서윤이 아침에도 연락이 안 돼. 폰은 아직 거기 있어?"},
+		{"thread": "unknown", "text": "아침이 됐네. 불은 아직 켜져 있지."},
+	]
+
+	mail_passcode = "0109"
+	mail_home = "편지함"
+	mail_sealed = "암호로 보호된 편지"
+	mail_prompt = "이 편지는 잠겨 있습니다.\n네 자리 암호를 입력하세요."
+	cloud_passcode = "1225"
+	cloud_question = "이 주소에 처음 머문 날의 월과 일"
+	cloud_status = "5GB 중 4.8GB 사용 · 마지막 백업 12월 27일 22:49"
+
+	map = {
+		"image": "city_map", "focus": "window", "route": ["hapjeong", "window", "last"], "status": "위치 서비스 꺼짐",
+		"names": [["망원동", Vector2(0.10, 0.60)], ["합정동", Vector2(0.20, 0.13)], ["성산동", Vector2(0.80, 0.42)], ["성미산", Vector2(0.75, 0.2)], ["한강", Vector2(0.62, 0.93), Color("6b7f92")], ["성미산로", Vector2(0.655, 0.30), Color("9a7420"), 12]],
+	}
+	weather = {
+		"place": "마포구", "now": "2°", "sky": "비 그친 뒤 흐림", "range": "최고 6°  최저 -1°", "note": "비는 22시 50분경 그쳤습니다.",
+		"hours": [2, 2, 1, 1, 0, 0, -1, -1, 0, 1, 3, 4, 5, 6], "lows": [-1, -3, -5, -4, -2, 0], "highs": [6, 3, 2, 3, 5, 7], "clear_days": [2, 3],
+	}
+	memory = {"scene": "window", "over": "어젯밤까지", "title": "성미산로"}
+	note_widget = {"title": "보내기 전에", "body": "전원을 끄지 말 것.\n긴급 연락처를 이 주소로 바꿔 두었다."}
+	agenda = "오늘은 더 이상 일정 없음"
+	camera = {"scene": "hall", "title": "현관", "caption": "방금 이 폰으로 찍은 현관."}
+	first_shot = 1843
+	wifi = {
+		"name": "성미산로-302",
+		"rows": [{"title": "성미산로-302", "sub": "마지막 연결 12월 27일 22:51"}, {"title": "자동 연결", "value": "켬"}, {"title": "처음 연결한 날", "value": "12월 25일"}],
+		"footer": "이 네트워크의 암호가 이 iPhone에 저장되어 있습니다.",
+	}
+	charged = "12월 27일 22:30까지"
+	location = {"on": false, "rows": [{"title": "위치 서비스"}], "footer": "12월 27일 22:51 이후 꺼져 있습니다. 이전 기록은 지도에 남아 있습니다."}
 
 
-static func threads() -> Array:
+func new_run() -> CaseRuntime:
+	return AddresseeRun.new()
+
+
+func new_story() -> StoryDirector:
+	return AddresseeStory.new()
+
+
+func notices() -> Array:
+	return [
+		{"app": "messages", "title": "윤재", "body": "서윤아 전화 좀 받아. 집 앞이야?", "thread": "yunjae", "time": "23:16"},
+		{"app": "phone", "title": "윤재", "body": "부재중 전화 (3)", "time": "23:16"},
+		{"app": "messages", "title": "알 수 없음", "body": CABLE_TEXT, "thread": "unknown", "time": "22:54"},
+	]
+
+
+func threads() -> Array:
 	return [
 		{
 			"id": "yunjae",
@@ -69,7 +163,7 @@ static func threads() -> Array:
 	]
 
 
-static func photos() -> Array:
+func photos() -> Array:
 	return [
 		{"id": "p1", "title": "창밖", "scene": "window", "tone": Color(0.16, 0.22, 0.34), "taken": "12월 27일 22:48", "place": "마포구 성미산로", "file": "IMG_1842.JPG", "caption": "맞은편 건물, 302호 창에만 불이 켜져 있다."},
 		{"id": "p4", "title": "메모 사진", "scene": "paper", "tone": Color(0.42, 0.36, 0.28), "taken": "12월 26일 18:05", "place": "위치 없음", "file": "IMG_1830.JPG", "caption": "전원을 끄지 말라는 손글씨. 긴급 연락처를 이 주소로 바꾸라는 문장."},
@@ -80,20 +174,20 @@ static func photos() -> Array:
 
 ## Sent by the unknown number. The first was taken in the minute this phone reached the door,
 ## and the cable only appears in the second, so whoever took them also handled the phone.
-static func received_photos() -> Array:
+func received_photos() -> Array:
 	return [
 		{"id": "p2", "title": "문 앞", "scene": "door", "taken": "12월 27일 22:51", "place": "성미산로 12", "file": "IMG_0417.JPG", "camera": "iPhone 12", "caption": "302호 문 앞에 놓인 이 폰. 찍은 건 다른 폰이다."},
 		{"id": "p3", "title": "케이블", "scene": "cable", "taken": "12월 27일 22:53", "place": "성미산로 12", "file": "IMG_0418.JPG", "camera": "iPhone 12", "caption": "2분 뒤. 앞 사진에는 없던 케이블이 감겨 있다."},
 	]
 
 
-static func deleted_photos() -> Array:
+func deleted_photos() -> Array:
 	return [
-		{"id": "d1", "title": "안에서", "scene": "inside", "taken": "12월 25일 01:14", "place": "위치 없음", "file": "IMG_1805.JPG", "caption": "302호 안에서 찍은 사진. 위치 정보는 지워져 있다."},
+		{"id": "d1", "title": "안에서", "scene": "inside", "taken": "12월 25일 01:14", "place": "위치 없음", "file": "IMG_1805.JPG", "left": "27일", "caption": "302호 안에서 찍은 사진. 위치 정보는 지워져 있다."},
 	]
 
 
-static func notes() -> Array:
+func notes() -> Array:
 	return [
 		{
 			"id": "n1",
@@ -119,7 +213,7 @@ static func notes() -> Array:
 	]
 
 
-static func calls() -> Array:
+func calls() -> Array:
 	return [
 		{"name": "윤재", "kind": "부재중", "time": "23:16", "day": 27, "count": 3},
 		{"name": "알 수 없음", "kind": "부재중", "time": "22:58", "day": 27, "count": 1},
@@ -128,11 +222,7 @@ static func calls() -> Array:
 	]
 
 
-const MAIL_PASSCODE := "0109"
-const CLOUD_PASSCODE := "1225"
-
-
-static func places() -> Array:
+func places() -> Array:
 	return [
 		{
 			"id": "studio",
@@ -177,7 +267,7 @@ static func places() -> Array:
 	]
 
 
-static func mails() -> Array:
+func mails() -> Array:
 	return [
 		{
 			"id": "parcel",
@@ -205,6 +295,7 @@ static func mails() -> Array:
 		},
 		{
 			"id": "draft",
+			"to": "이 주소의 거주자",
 			"from": "임시 보관",
 			"subject": "이 주소의 거주자에게",
 			"time": "12월 27일 22:30",
@@ -214,35 +305,36 @@ static func mails() -> Array:
 	]
 
 
-static func cloud_files() -> Array:
+func cloud_files() -> Array:
 	return [
 		{
 			"id": "note",
+			"size": "텍스트 · 1KB",
 			"title": "백업 메모",
 			"locked": false,
 			"body": "위치 기록은 지우지 말 것.\n보안 질문은 이 주소에 처음 머문 날이다.\n월과 일, 네 자리.",
 		},
 		{
 			"id": "places",
+			"size": "텍스트 · 4KB",
 			"title": "위치 기록 사본",
 			"locked": false,
 			"body": "12월 25일 기록이 남아 있다.\n원본 사진은 최근 삭제된 항목으로 옮겨졌다.\n잠긴 백업을 열기 전에는 복구되지 않는다.",
 		},
 		{
 			"id": "vault",
+			"size": "잠긴 백업 · 3.1MB",
 			"title": "삭제된 사진",
 			"locked": true,
+			"photo": "inside",
+			"photo_name": "IMG_1805.JPG",
+			"photo_facts": "12월 25일 01:14\n원본에서 삭제됨",
 			"body": "복구된 기록\n\n12월 25일 01:09. 성미산로 12, 302호.\n불은 켜져 있었고, 안에는 사람이 없었다.\n나는 들어갔다.\n\n편지에는 창만 봤다고 적었다.\n그 사람이 문을 열게 하려면, 들어간 사실은 남겨 두면 안 된다.",
 		},
 	]
 
 
-## Yunjae's side of the call, shown as live captions because the game has no voice acting.
-static func call_lines() -> Array:
-	return ["여보세요? 서윤이 맞지.", "…왜 말이 없어.", "문 앞에 있던 폰, 누가 가져갔어?", "누구한테도 말하지 마."]
-
-
-static func morning_photo() -> Dictionary:
+func morning_photo() -> Dictionary:
 	return {
 		"id": "p7",
 		"title": "아침 창밖",
@@ -254,7 +346,7 @@ static func morning_photo() -> Dictionary:
 	}
 
 
-static func morning_mail() -> Dictionary:
+func morning_mail() -> Dictionary:
 	return {
 		"id": "morning",
 		"from": "서윤",
@@ -265,26 +357,7 @@ static func morning_mail() -> Dictionary:
 	}
 
 
-static func morning_ending(ending_id: String) -> Dictionary:
-	match ending_id:
-		"open":
-			return {
-				"title": "아침의 문",
-				"body": "문을 열자 윤재가 서 있습니다. 그는 폰을 받아 들고, 창밖은 보지 않습니다.\n\n맞은편에 서 있던 사람은 그사이 자리를 비웠습니다.",
-			}
-		"truth":
-			return {
-				"title": "다음 날",
-				"body": "한서윤은 12월 25일 새벽에 302호에 들어갔습니다. 창만 봤다는 편지는, 그 사실을 숨기려고 쓰였습니다.\n\n수신인을 이 주소의 거주자로 적은 이유는, 그 방에 남은 사람이 먼저 폰을 열게 하기 위해서였습니다.",
-			}
-		_:
-			return {
-				"title": "켜 둔 아침",
-				"body": "문은 열리지 않았습니다. 302호의 불은 아침에도 켜져 있습니다.\n\n맞은편의 사람은, 불이 꺼질 때까지 자리를 뜨지 않았습니다.",
-			}
-
-
-static func ending(ending_id: String) -> Dictionary:
+func ending(ending_id: String) -> Dictionary:
 	match ending_id:
 		"door":
 			return {
@@ -300,6 +373,21 @@ static func ending(ending_id: String) -> Dictionary:
 			return {
 				"title": "켜 둔 불",
 				"body": "문은 열리지 않았습니다. 새벽, 알 수 없는 번호가 한 줄을 남깁니다.\n\n아직 켜져 있네. 그 집에 있는 사람은 그대로 두자.\n\n01:09의 위치 기록은 지워지지 않은 채 남아 있습니다.",
+			}
+		"open":
+			return {
+				"title": "아침의 문",
+				"body": "문을 열자 윤재가 서 있습니다. 그는 폰을 받아 들고, 창밖은 보지 않습니다.\n\n맞은편에 서 있던 사람은 그사이 자리를 비웠습니다.",
+			}
+		"truth":
+			return {
+				"title": "다음 날",
+				"body": "한서윤은 12월 25일 새벽에 302호에 들어갔습니다. 창만 봤다는 편지는, 그 사실을 숨기려고 쓰였습니다.\n\n수신인을 이 주소의 거주자로 적은 이유는, 그 방에 남은 사람이 먼저 폰을 열게 하기 위해서였습니다.",
+			}
+		"stay":
+			return {
+				"title": "켜 둔 아침",
+				"body": "문은 열리지 않았습니다. 302호의 불은 아침에도 켜져 있습니다.\n\n맞은편의 사람은, 불이 꺼질 때까지 자리를 뜨지 않았습니다.",
 			}
 		_:
 			return {

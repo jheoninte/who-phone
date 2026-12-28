@@ -1,42 +1,22 @@
 class_name CaseRuntime
 extends RefCounted
-
-const LIGHT_TEXT := "아직 켜져 있네. 그 집에 있는 사람은 그대로 두자."
-const CHOICE_QUESTION := "편지를 읽었구나. 문을 열 거야?"
-const MORNING_QUESTION := "아침 사진을 봤지. 문을 열 거야?"
-const CHOICE_REPLIES := [
-	{"label": "문을 열게요.", "answer": "현관 앞에 있을게. 문은 네가 열어.", "ending": "door"},
-	{"label": "경찰에 알릴게요.", "answer": "그럼 그 폰은 네 손에서 떠난다. 기록도 같이.", "ending": "police"},
-	{"label": "불은 켜 둘게요.", "answer": "문은 열지 마. 불만 남겨 둬.", "ending": "light"},
-]
-const MORNING_REPLIES := [
-	{"label": "문을 열게요.", "answer": "그럼 창밖은 보지 마.", "morning": "open"},
-	{"label": "들어갔다는 기록을 봤어요.", "answer": "그럼 이제, 누가 그 방에 있었는지 알겠지.", "morning": "truth"},
-	{"label": "불은 그대로 둘게요.", "answer": "그래. 꺼질 때까지 보고 있을게.", "morning": "stay"},
-]
-const FINAL_TEXT := "불을 끄지 마. 그 집에 있는 사람이 너라는 걸, 이제 알겠어."
+## What has happened on the open phone so far. A case adds its own facts, hints and closing lines.
 
 var threads: Array = []
 var calls: Array = []
-var missed := 4
+var missed := 0
 var captures: Array = []
-var read_mail := {"studio": true, "keep": true}
+var read_mail := {}
 var replied: Dictionary = {}
 var call_handled := false
 var call_accepted := false
 var saw_medical := false
-var saw_entrance := false
-var saw_cable := false
-var sender_asked := false
 var note_opened := false
 var saw_map := false
 var mail_opened := false
 var cloud_opened := false
 var deleted_seen := false
 var deleted_unlocked := false
-var final_sent := false
-var final_seen := false
-var ended := false
 var choice_offered := false
 var ending_id := ""
 var morning := false
@@ -53,8 +33,11 @@ var checkpoints := {}
 
 
 func _init() -> void:
-	threads = CaseData.threads()
-	calls = CaseData.calls()
+	threads = CaseFile.current.threads()
+	calls = CaseFile.current.calls()
+	missed = CaseFile.current.missed
+	for mail in CaseFile.current.read_mail:
+		read_mail[mail] = true
 
 
 ## Every variable above is plain data, so new ones are saved without being listed here.
@@ -92,12 +75,16 @@ func send_reply(tid: String, label: String, clock: String) -> void:
 	replied[tid] = label
 
 
-func deliver(tid: String, text: String, clock: String) -> void:
+## photo is an index into the case's received photos.
+func deliver(tid: String, text: String, clock: String, photo := -1) -> void:
 	var thread := thread_by_id(tid)
 	if thread.is_empty():
 		return
-	thread["messages"].append({"from": "them", "text": text, "time": clock, "day": StoryClock.day})
-	thread["preview"] = text
+	var entry := {"from": "them", "text": text, "time": clock, "day": StoryClock.day}
+	if photo >= 0:
+		entry["photo"] = photo
+	thread["messages"].append(entry)
+	thread["preview"] = text if photo < 0 else "사진 1장"
 	thread["time"] = clock
 	thread["day"] = StoryClock.day
 	thread["unread"] = true
@@ -115,7 +102,12 @@ func threads_by_time() -> Array:
 
 static func stamp(entry: Dictionary) -> int:
 	var parts := str(entry["time"]).split(":")
-	return int(entry.get("day", 27)) * 1440 + int(parts[0]) * 60 + int(parts[1])
+	return day_of(entry) * 1440 + int(parts[0]) * 60 + int(parts[1])
+
+
+## Records without a day belong to the day the case opens on.
+static func day_of(entry: Dictionary) -> int:
+	return entry.get("day", CaseFile.current.clock[0])
 
 
 func log_call(who: String, kind: String) -> void:
@@ -125,32 +117,41 @@ func log_call(who: String, kind: String) -> void:
 
 
 func add_capture() -> Dictionary:
-	var number := 1843 + captures.size()
-	if number >= 1850:
+	var number: int = CaseFile.current.first_shot + captures.size()
+	var reserved := str(CaseFile.current.morning_photo().get("file", "")).to_int()
+	if reserved > 0 and number >= reserved:
 		number += 1
+	var view: Dictionary = CaseFile.current.camera
 	var photo := {
-		"id": "shot%d" % number, "title": "현관", "scene": "hall", "taken": "12월 %d일 %s" % [StoryClock.day, StoryClock.clock_text()],
-		"place": "위치 없음", "file": "IMG_%d.JPG" % number, "caption": "방금 이 폰으로 찍은 현관.",
+		"id": "shot%d" % number, "title": view["title"], "scene": view["scene"], "taken": "%s %s" % [StoryClock.date_of(StoryClock.day), StoryClock.clock_text()],
+		"place": "위치 없음", "file": "IMG_%d.JPG" % number, "caption": view["caption"],
 	}
 	captures.append(photo)
 	return photo
 
 
 func library() -> Array:
-	var photos := CaseData.photos()
+	var photos := CaseFile.current.photos()
 	photos.append_array(captures)
-	if morning:
-		photos.append(CaseData.morning_photo())
+	var late := CaseFile.current.morning_photo()
+	if morning and not late.is_empty():
+		photos.append(late)
 	photos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["file"]) < str(b["file"]))
 	return photos
 
 
 func inbox() -> Array:
-	var mails := CaseData.mails()
+	var mails := CaseFile.current.mails()
 	if morning:
-		mails.append(CaseData.morning_mail())
-	mails.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["time"]) > str(b["time"]))
+		mails.append(CaseFile.current.morning_mail())
+	mails.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _written(a["time"]) > _written(b["time"]))
 	return mails
+
+
+## "12월 9일 09:00" as a number that sorts by date.
+static func _written(when: String) -> int:
+	var parts := when.split(" ")
+	return (parts[0].to_int() * 100 + parts[1].to_int()) * 10000 + parts[2].replace(":", "").to_int()
 
 
 func unread_mail() -> int:
@@ -160,75 +161,21 @@ func unread_mail() -> int:
 func call_followup(accepted: bool) -> Dictionary:
 	call_handled = true
 	call_accepted = accepted
-	if accepted:
-		return {
-			"thread": "yunjae",
-			"name": "윤재",
-			"text": "문 앞에 폰이 없어. 가져갔으면 답해. 누구한테도 말하지 마.",
-		}
-	return {
-		"thread": "yunjae",
-		"name": "윤재",
-		"text": "왜 안 받아. 아직 집 앞이야.",
-	}
+	var follow: Dictionary = CaseFile.current.followup
+	return {"thread": follow["thread"], "text": follow["accepted" if accepted else "declined"]}
 
 
-## Once both photos have been looked at, the player can ask who took them.
-func offer_sender_question() -> bool:
-	if sender_asked or choice_offered or morning or not (saw_entrance and saw_cable):
-		return false
-	sender_asked = true
-	thread_by_id("unknown")["replies"].push_front({"label": "사진은 누가 찍었어요?", "answer": "폰이 놓이는 걸 본 사람. 25일에도 여기 있었어."})
-	return true
-
-
-## Extra closing lines for players who noticed the photos came from another phone.
-func closing_note(card_id: String) -> String:
-	if not (saw_entrance and saw_cable):
-		return ""
-	match card_id:
-		"police":
-			return "\n\n받은 사진 두 장도 함께 넘어갑니다. 찍은 폰의 기종과 시각이 남아 있어, 그 시각 문 앞에 있던 사람을 찾기 시작합니다."
-		"door":
-			return "\n\n윤재는 문 앞 사진을 처음 본다고 합니다. 22:51에 거기 있던 사람은 따로 있습니다."
-		"truth":
-			return "\n\n문 앞의 폰을 찍은 사람은 그 새벽에도 맞은편에서 보고 있었습니다. 아침에 서 있던 사람도 그 사람입니다."
-	return ""
-
-
-func can_send_final() -> bool:
-	var spoke := replied.has("yunjae") or replied.has("unknown")
-	var saw_record := saw_entrance or note_opened
-	return call_handled and spoke and saw_record and not final_sent
-
-
-func thread_has_final(tid: String) -> bool:
-	if tid != "unknown" or not final_sent:
-		return false
-	var thread := thread_by_id(tid)
-	if thread.is_empty():
-		return false
-	var messages: Array = thread["messages"]
-	if messages.is_empty():
-		return false
-	return str(messages[messages.size() - 1]["text"]) == FINAL_TEXT
-
-
-func mark_place(place_id: String) -> void:
-	if place_id == "last" or place_id == "night":
-		saw_map = true
+func mark_place(_place_id: String) -> void:
+	pass
 
 
 func can_offer_choice() -> bool:
-	return ended and mail_opened and not choice_offered and ending_id == ""
+	return false
 
 
 func offer_choice() -> void:
 	choice_offered = true
-	var thread := thread_by_id("unknown")
-	if thread.is_empty():
-		return
-	thread["replies"] = CHOICE_REPLIES.duplicate(true)
+	_ask("night")
 
 
 func choose_ending(ending: String) -> void:
@@ -237,8 +184,8 @@ func choose_ending(ending: String) -> void:
 
 func begin_morning(clock: String) -> void:
 	morning = true
-	deliver("yunjae", "서윤이 아침에도 연락이 안 돼. 폰은 아직 거기 있어?", clock)
-	deliver("unknown", "아침이 됐네. 불은 아직 켜져 있지.", clock)
+	for entry in CaseFile.current.morning_messages:
+		deliver(entry["thread"], entry.get("text", ""), clock, entry.get("photo", -1))
 
 
 func can_offer_morning() -> bool:
@@ -247,80 +194,26 @@ func can_offer_morning() -> bool:
 
 func offer_morning() -> void:
 	morning_asked = true
-	var thread := thread_by_id("unknown")
-	if thread.is_empty():
-		return
-	thread["replies"] = MORNING_REPLIES.duplicate(true)
+	_ask("morning")
 
 
 func choose_morning(ending: String) -> void:
 	morning_ending = ending
 
 
+func _ask(moment: String) -> void:
+	var asked: Dictionary = CaseFile.current.moments[moment]
+	thread_by_id(asked["thread"])["replies"] = asked["replies"].duplicate(true)
+
+
+## Extra closing lines earned by what the player noticed.
+func closing_note(_ending: String) -> String:
+	return ""
+
+
 func clue_lines() -> PackedStringArray:
-	var lines: PackedStringArray = []
-	if saw_entrance:
-		lines.append("문 앞 사진")
-	if saw_cable:
-		lines.append("2분 뒤의 케이블")
-	if note_opened:
-		lines.append("잠긴 메모")
-	if saw_map:
-		lines.append("위치 기록")
-	if mail_opened:
-		lines.append("잠긴 편지")
-	if deleted_seen:
-		lines.append("삭제된 사진")
-	if cloud_opened:
-		lines.append("클라우드 백업")
-	if call_handled:
-		lines.append("윤재의 전화")
-	if replied.has("yunjae") or replied.has("unknown"):
-		lines.append("답장")
-	if final_sent:
-		lines.append("마지막 문자")
-	if ending_id != "":
-		lines.append(str(CaseData.ending(ending_id)["title"]))
-	if morning_photo_seen:
-		lines.append("아침 창밖")
-	if morning_mail_read:
-		lines.append("아침 메일")
-	if morning_ending != "":
-		lines.append(str(CaseData.morning_ending(morning_ending)["title"]))
-	return lines
+	return PackedStringArray()
 
 
-func hint_text(unlocked: bool) -> String:
-	if not unlocked:
-		return CaseData.PASSCODE_HINT
-	if not call_handled:
-		return "잠금을 풀고 잠시 기다리면 윤재의 전화가 옵니다. 받거나 거절한 뒤의 문자를 보세요."
-	if not saw_entrance and not note_opened:
-		return "알 수 없는 번호가 보낸 문 앞 사진, 또는 잠긴 메모를 열어 기록을 맞춰 보세요."
-	if not replied.has("yunjae") and not replied.has("unknown"):
-		return "윤재나 알 수 없는 번호에 답장하면 다음 연락이 옵니다."
-	if not final_sent:
-		return "전화와 답장, 기록을 확인하면 알 수 없는 번호가 다시 연락합니다."
-	if not ended:
-		return "알 수 없는 번호의 마지막 문자를 열어 보세요."
-	if not saw_map:
-		return "지도의 위치 기록을 보세요. 마지막 위치와 01:09의 기록이 남아 있습니다."
-	if not mail_opened:
-		return "메일함의 잠긴 편지를 여세요. 암호는 사진과 지도에 같은 시각으로 남아 있습니다."
-	if morning and not morning_photo_seen:
-		return "사진에 아침 창밖이 추가됐습니다. 촬영 시각은 12월 28일 06:40입니다."
-	if morning and not morning_mail_read:
-		return "메일함에 아침에 온 편지가 있습니다."
-	if morning and not cloud_opened:
-		return "클라우드의 잠긴 백업을 보세요. 아침의 물음에 답하려면 그 기록이 필요합니다."
-	if morning and morning_ending == "":
-		return "알 수 없는 번호가 아침에 다시 묻습니다."
-	if morning_ending != "":
-		return "이 아침의 선택은 기록에 남았습니다. 시계를 길게 눌러 결말 기록을 열면 물음으로 돌아가 다른 답을 고를 수 있습니다."
-	if not cloud_opened:
-		return "클라우드의 잠긴 백업을 보세요. 보안 질문은 지도에 남은, 이 주소에 처음 머문 날입니다."
-	if ending_id == "":
-		return "알 수 없는 번호가 편지를 읽었는지 다시 묻습니다. 그 답에 따라 밤이 갈립니다."
-	if ending_id == "light" and not morning:
-		return "켜 둔 불 다음에, 다음 날 아침으로 넘어갈 수 있습니다."
-	return "이 밤의 선택은 기록에 남았습니다. 시계를 길게 눌러 결말 기록을 열면 물음으로 돌아가 다른 답을 고를 수 있습니다."
+func hint_text(_unlocked: bool) -> String:
+	return ""

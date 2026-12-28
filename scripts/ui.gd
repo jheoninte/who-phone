@@ -91,7 +91,7 @@ static func panel(parent: Node, rect: Rect2, color: Color, radius := 0.0) -> Pan
 
 
 static func wallpaper(parent: Node) -> TextureRect:
-	return picture(parent, preload("res://assets/photos/wallpaper.jpg"), Rect2(0, 0, W, H))
+	return picture(parent, load("res://assets/photos/%s.jpg" % CaseFile.current.wallpaper), Rect2(0, 0, W, H))
 
 
 static func image(parent: Node, path: String, rect: Rect2, tint := Color.WHITE) -> TextureRect:
@@ -153,7 +153,7 @@ static func frost(parent: Node, tint: Color, amount := 1.0) -> ColorRect:
 ## Same look as frost over the wallpaper, without reading the screen back.
 static func blurred_wall(parent: Node, dim: float) -> void:
 	var node := TextureRect.new()
-	node.texture = preload("res://assets/photos/wallpaper_blur.png")
+	node.texture = load("res://assets/photos/%s_blur.png" % CaseFile.current.wallpaper)
 	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -205,7 +205,7 @@ static func fill_button(parent: Node, text: String, rect: Rect2, color: Color, a
 
 static func avatar(parent: Node, who: String, center: Vector2, diameter: float) -> Control:
 	var node := blank(parent, Rect2(center - Vector2.ONE * diameter * 0.5, Vector2.ONE * diameter))
-	var known := who != "알 수 없음" and who != CaseData.EMERGENCY_NAME
+	var known := not CaseFile.current.strangers.has(who)
 	var tone := Color("a5aab8") if not known else (Color("e58a6b") if who == "엄마" else Color("6d8fd6"))
 	panel(node, Rect2(Vector2.ZERO, node.size), tone, diameter * 0.5)
 	if known:

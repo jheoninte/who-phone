@@ -65,8 +65,9 @@ func _recents() -> void:
 func _contacts() -> void:
 	var pan := _titled("연락처")
 	var y := 150.0
-	for who in ["엄마", "윤재", CaseData.EMERGENCY_NAME]:
-		var row := Ui.touch(pan.content, Rect2(0, y, Ui.W, 60), _open_contact.bind(who), TouchArea.Feedback.SHADE)
+	for contact in CaseFile.current.contacts:
+		var who: String = contact["name"]
+		var row := Ui.touch(pan.content, Rect2(0, y, Ui.W, 60), _open_contact.bind(contact), TouchArea.Feedback.SHADE)
 		Ui.avatar(row, who, Vector2(38, 30), 40)
 		Ui.label(row, who, Rect2(72, 0, 280, 60), 17, Ui.INK, 500)
 		Ui.panel(row, Rect2(72, 59.3, Ui.W - 72, 0.7), Ui.LINE)
@@ -74,19 +75,20 @@ func _contacts() -> void:
 	pan.set_extent(maxf(y + 100.0, pan.size.y + 1.0))
 
 
-func _open_contact(who: String) -> void:
+func _open_contact(contact: Dictionary) -> void:
+	var who: String = contact["name"]
 	var node := page(Ui.PAPER)
 	back_button(node, "연락처")
 	Ui.avatar(node, who, Vector2(Ui.W * 0.5, 160), 96)
 	Ui.label(node, who, Rect2(20, 216, Ui.W - 40, 40), 26, Ui.INK, 600, HORIZONTAL_ALIGNMENT_CENTER)
-	if who == CaseData.EMERGENCY_NAME:
-		var y := group(node, 284, [{"title": "집", "sub": CaseData.ADDRESS}, {"title": "추가한 날", "value": "12월 26일"}], "의료 정보의 긴급 연락처로 지정됨. 저장된 전화번호가 없습니다.")
+	if contact.has("rows"):
+		var y := group(node, 284, contact["rows"], contact["footer"])
 		Ui.text_button(node, "전화번호 없음", Rect2(16, y, Ui.W - 32, 44), Ui.GRAY, func() -> void: os.sound.play("error", -16.0))
 	else:
 		group(node, 284, [
 			{"icon": "phone", "tint": Ui.GREEN, "title": "전화", "value": "휴대전화", "action": func() -> void: os.call_out(who)},
 			{"icon": "send", "tint": Ui.BLUE, "title": "메시지", "action": func() -> void:
-				os.open_app("messages", {"thread": "mom" if who == "엄마" else "yunjae"})},
+				os.open_app("messages", {"thread": contact["thread"]})},
 		])
 	push(node)
 

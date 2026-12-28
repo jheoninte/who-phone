@@ -1,15 +1,42 @@
 extends Control
-## Desk and phone body. On a real phone screen the body disappears and the OS fills the display.
+## The case list, or the open phone in its body. On a real phone screen the body disappears and the OS fills the display.
 
 const BODY := Color("050506")
 
 var _phone: PhoneShell
+var _shelf: ShelfScreen
 var _body: Control
 
 
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	resized.connect(_fit)
+	var case := CaseShelf.open_case()
+	if case:
+		_pick_up(case)
+		return
+	StoryClock.running = false
+	_shelf = ShelfScreen.new()
+	add_child(_shelf)
+	_shelf.chosen.connect(func(picked: CaseFile) -> void:
+		if CaseShelf.can_open(picked):
+			_leave_shelf(picked), CONNECT_ONE_SHOT)
+
+
+func _leave_shelf(case: CaseFile) -> void:
+	CaseShelf.remember(case.id)
+	var fade := create_tween()
+	fade.tween_property(_shelf, "modulate:a", 0.0, 0.25)
+	fade.tween_callback(func() -> void:
+		_shelf.queue_free()
+		_pick_up(case)
+		_body.modulate.a = 0.0
+		create_tween().tween_property(_body, "modulate:a", 1.0, 0.35))
+
+
+func _pick_up(case: CaseFile) -> void:
+	CaseFile.current = case
 	_body = Ui.blank(self, Rect2(0, 0, Ui.W, Ui.H))
 	_side_key(Rect2(Ui.W + 11, 236, 5, 92), func() -> void: _phone.side_button())
 	_side_key(Rect2(-16, 214, 5, 56), func() -> void: _phone.nudge_volume(0.1))
@@ -26,10 +53,11 @@ func _ready() -> void:
 		corner.flip_h = i % 2 == 1
 		corner.flip_v = i >= 2
 	_fit()
-	resized.connect(_fit)
 
 
 func _fit() -> void:
+	if _body == null:
+		return
 	var room := get_viewport_rect().size
 	var full := room.x / room.y < 0.62 and DisplayServer.is_touchscreen_available()
 	var edge := 0.0 if full else 22.0

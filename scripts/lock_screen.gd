@@ -189,7 +189,7 @@ func _build_pass() -> void:
 	Ui.blurred_wall(_pass, 0.5)
 	pad = LockPad.new()
 	_pass.add_child(pad)
-	pad.build("암호 입력", CaseData.PASSCODE, "암호가 틀렸습니다", true, os.sound)
+	pad.build("암호 입력", CaseFile.current.passcode, "암호가 틀렸습니다", true, os.sound)
 	pad.position.y = 150
 	pad.accepted.connect(os.unlock)
 	pad.rejected.connect(func(count: int) -> void:

@@ -38,22 +38,24 @@ func present(card: Dictionary, action_text: String, action: Callable, last := fa
 	var go := Ui.fill_button(_stack, action_text, Rect2(32, 676, Ui.W - 64, 52), Color(1, 1, 1, 0.16), func() -> void: _dismiss(action))
 	_reveal(show, go)
 	if last:
-		_reveal(show, Ui.text_button(_stack, "다른 결말 보기", Rect2(32, 738, Ui.W - 64, 44), Color(1, 1, 1, 0.7), open_record, 16))
+		var half := (Ui.W - 64) * 0.5
+		_reveal(show, Ui.text_button(_stack, "다른 결말 보기", Rect2(32, 738, half, 44), Color(1, 1, 1, 0.7), open_record, 16))
+		_reveal(show, Ui.text_button(_stack, "사건 목록", Rect2(32 + half, 738, half, 44), Color(1, 1, 1, 0.7), os.put_down, 16))
 
 
 func open_record() -> void:
 	_over_card = visible
 	_stack.visible = false
 	Ui.clear(_record)
-	var ids := EndingRecord.seen()
+	var ids := EndingRecord.seen_in(CaseFile.current)
 	Ui.label(_record, "결말 기록", Rect2(28, 72, Ui.W - 56, 46), 32, Color.WHITE, 600)
-	Ui.label(_record, "%d개 중 %d개를 봤습니다." % [EndingRecord.total(), ids.size()], Rect2(28, 118, Ui.W - 56, 24), 15, Color(1, 1, 1, 0.6))
-	_branch(168, "그날 밤의 물음", "night", CaseRuntime.CHOICE_REPLIES.map(func(reply: Dictionary) -> Array:
-		return [reply["ending"], reply["label"], CaseData.ending(reply["ending"])["title"]]), ids)
-	_branch(432, "아침의 물음", "morning", CaseRuntime.MORNING_REPLIES.map(func(reply: Dictionary) -> Array:
-		return [reply["morning"], reply["label"], CaseData.morning_ending(reply["morning"])["title"]]), ids)
-	Ui.fill_button(_record, "닫기", Rect2(28, 704, Ui.W - 56, 48), Color(1, 1, 1, 0.16), _close_record)
-	Ui.text_button(_record, "처음부터 다시", Rect2(28, 758, Ui.W - 56, 40), Color(1, 1, 1, 0.6), os.ask_restart, 15)
+	Ui.label(_record, "%d개 중 %d개를 봤습니다." % [CaseFile.current.ending_ids().size(), ids.size()], Rect2(28, 118, Ui.W - 56, 24), 15, Color(1, 1, 1, 0.6))
+	_branch(162, "그날 밤의 물음", "night", ids)
+	_branch(420, "아침의 물음", "morning", ids)
+	Ui.fill_button(_record, "닫기", Rect2(28, 692, Ui.W - 56, 48), Color(1, 1, 1, 0.16), _close_record)
+	var half := (Ui.W - 56) * 0.5
+	Ui.text_button(_record, "처음부터 다시", Rect2(28, 750, half, 44), Color(1, 1, 1, 0.6), os.ask_restart, 15)
+	Ui.text_button(_record, "사건 목록", Rect2(28 + half, 750, half, 44), Color(1, 1, 1, 0.6), os.put_down, 15)
 	_record.modulate.a = 0.0
 	create_tween().tween_property(_record, "modulate:a", 1.0, 0.25)
 	if not _over_card:
@@ -62,16 +64,18 @@ func open_record() -> void:
 		create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
 
 
-## rows: [ending id, the answer that leads there, title]. Unseen endings give nothing away.
-func _branch(y: float, title: String, moment: String, rows: Array, ids: PackedStringArray) -> void:
+## Unseen endings give nothing away.
+func _branch(y: float, title: String, moment: String, ids: PackedStringArray) -> void:
+	var replies: Array = CaseFile.current.moments[moment]["replies"]
 	Ui.label(_record, title, Rect2(28, y, Ui.W - 56, 28), 17, Color.WHITE, 600)
-	var card := Ui.panel(_record, Rect2(28, y + 36, Ui.W - 56, rows.size() * 46.0), Color(1, 1, 1, 0.07), 14)
-	for i in rows.size():
-		var known: bool = ids.has(rows[i][0])
+	var card := Ui.panel(_record, Rect2(28, y + 36, Ui.W - 56, replies.size() * 46.0), Color(1, 1, 1, 0.07), 14)
+	for i in replies.size():
+		var ending_id := CaseFile.ending_of(replies[i])
+		var known := ids.has(ending_id)
 		var top := i * 46.0
-		Ui.label(card, rows[i][2] if known else "아직 보지 못한 결말", Rect2(16, top, 190, 46), 16, Color.WHITE if known else Color(1, 1, 1, 0.38), 500 if known else 400)
+		Ui.label(card, CaseFile.current.ending(ending_id)["title"] if known else "아직 보지 못한 결말", Rect2(16, top, 190, 46), 16, Color.WHITE if known else Color(1, 1, 1, 0.38), 500 if known else 400)
 		if known:
-			Ui.label(card, rows[i][1], Rect2(120, top, card.size.x - 136, 46), 13, Color(1, 1, 1, 0.55), 400, HORIZONTAL_ALIGNMENT_RIGHT)
+			Ui.label(card, replies[i]["label"], Rect2(120, top, card.size.x - 136, 46), 13, Color(1, 1, 1, 0.55), 400, HORIZONTAL_ALIGNMENT_RIGHT)
 		if i > 0:
 			Ui.panel(card, Rect2(16, top, card.size.x - 16, 0.7), Color(1, 1, 1, 0.1))
 	var low := y + 36.0 + card.size.y + 10.0

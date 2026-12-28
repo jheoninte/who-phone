@@ -1,6 +1,6 @@
 class_name StoryDirector
 extends Node
-## Turns what the player has seen into the next call, message or ending.
+## Turns what the player has seen into the next call, message or ending. A case adds its own turns.
 
 var os: PhoneShell
 var run: CaseRuntime
@@ -27,7 +27,7 @@ func is_coming(beat: Callable) -> bool:
 
 
 func start() -> void:
-	later(3.0, message.bind("unknown", CaseData.FIRST_CONTACT))
+	later(3.0, message.bind(CaseFile.current.first_thread, CaseFile.current.first_text))
 
 
 func resume() -> void:
@@ -60,16 +60,21 @@ func message(tid: String, text: String) -> void:
 	thread_seen(tid)
 
 
-func thread_seen(tid: String) -> void:
-	if os.is_reading(tid) and not run.ended and run.thread_has_final(tid):
-		run.final_seen = true
+# --- What the player does ---------------------------------------------------
+
+## Called after anything that may have completed the picture. Cases decide what comes next.
+func progressed() -> void:
+	check_choice()
+	check_morning()
 
 
-## The night card waits until the player steps away from the last message.
+func thread_seen(_tid: String) -> void:
+	pass
+
+
+## The player went home or left a conversation.
 func stepped_away() -> void:
-	if run.final_seen and not run.ended:
-		run.ended = true
-		_show_card("night")
+	pass
 
 
 func call_finished(accepted: bool) -> void:
@@ -81,49 +86,40 @@ func call_finished(accepted: bool) -> void:
 
 func _follow_up(tid: String, text: String) -> void:
 	message(tid, text)
-	check_final()
+	progressed()
 
 
 func photo_seen(pid: String) -> void:
-	match pid:
-		"p2":
-			run.saw_entrance = true
-			check_final()
-			_offer_sender_question()
-		"p3":
-			run.saw_cable = true
-			_offer_sender_question()
-		"p7":
-			run.morning_photo_seen = true
-			check_morning()
-		"d1":
+	if pid == CaseFile.current.morning_photo_id:
+		run.morning_photo_seen = true
+	for photo in CaseFile.current.deleted_photos():
+		if photo["id"] == pid:
 			run.deleted_seen = true
+	progressed()
 
 
-func _offer_sender_question() -> void:
-	if run.offer_sender_question():
-		os.refresh_app("messages")
+func place_seen(place_id: String) -> void:
+	run.mark_place(place_id)
 
 
 func note_opened() -> void:
 	run.note_opened = true
-	check_final()
+	progressed()
 
 
 func mail_seen(mail: Dictionary) -> void:
 	run.read_mail[mail["id"]] = true
 	if mail["locked"]:
 		run.mail_opened = true
-		check_choice()
 	if mail["id"] == "morning":
 		run.morning_mail_read = true
-		check_morning()
+	progressed()
 	os.home.refresh()
 
 
 func cloud_opened() -> void:
 	run.cloud_opened = true
-	check_morning()
+	progressed()
 
 
 func reply_sent(tid: String, reply: Dictionary) -> void:
@@ -131,25 +127,35 @@ func reply_sent(tid: String, reply: Dictionary) -> void:
 	os.sound.play("sent", -9.0)
 	os.refresh_app("messages")
 	var answer := str(reply["answer"])
+	if answer == "":
+		_after_answer(reply)
+		return
 	after(1.1, func() -> void: os.show_typing(tid, true))
 	later(2.4 + minf(answer.length() * 0.05, 1.8), _answer.bind(tid, reply))
 
 
 func _answer(tid: String, reply: Dictionary) -> void:
 	os.show_typing(tid, false)
+	if reply.has("next"):
+		run.thread_by_id(tid)["replies"].append_array(reply["next"].duplicate(true))
 	message(tid, reply["answer"])
 	_after_answer(reply)
 
 
-func check_final() -> void:
-	if run.can_send_final() and not is_coming(_send_final):
-		later(5.0, _send_final)
+func _after_answer(reply: Dictionary) -> void:
+	if reply.has("morning"):
+		run.choose_morning(reply["morning"])
+		later(3.0, _show_card.bind("morning"))
+	elif reply.has("ending"):
+		run.choose_ending(reply["ending"])
+		if reply.has("last_word"):
+			later(2.4, message.bind(CaseFile.current.moments["night"]["thread"], reply["last_word"]))
+		later(5.4 if reply.has("last_word") else 3.0, _show_card.bind("branch"))
+	else:
+		progressed()
 
 
-func _send_final() -> void:
-	run.final_sent = true
-	message("unknown", CaseRuntime.FINAL_TEXT)
-
+# --- The two questions ------------------------------------------------------
 
 func check_choice() -> void:
 	if run.can_offer_choice() and not is_coming(_offer_choice):
@@ -161,22 +167,22 @@ func check_morning() -> void:
 		later(6.0, _ask_morning)
 
 
-func _ask_morning() -> void:
-	run.offer_morning()
-	message("unknown", CaseRuntime.MORNING_QUESTION)
-	_keep_moment("morning")
-
-
 func _offer_choice() -> void:
 	if os.ending.visible:
 		later(2.0, _offer_choice)
 		return
 	run.offer_choice()
-	message("unknown", CaseRuntime.CHOICE_QUESTION)
-	_keep_moment("night")
+	_put_question("night")
 
 
-func _keep_moment(moment: String) -> void:
+func _ask_morning() -> void:
+	run.offer_morning()
+	_put_question("morning")
+
+
+func _put_question(moment: String) -> void:
+	var asked: Dictionary = CaseFile.current.moments[moment]
+	message(asked["thread"], asked["question"])
 	var saved := AutoSave.snapshot(os).duplicate(true)
 	saved["run"].erase("checkpoints")
 	run.checkpoints[moment] = saved
@@ -188,57 +194,40 @@ func _try_call() -> void:
 	if not os.can_ring():
 		later(2.0, _try_call)
 		return
-	os.ring("윤재", func(accepted: bool) -> void:
-		run.log_call("윤재", "수신" if accepted else "부재중")
+	var who := CaseFile.current.caller
+	os.ring(who, func(accepted: bool) -> void:
+		run.log_call(who, "수신" if accepted else "부재중")
 		os.home.refresh()
 		os.refresh_app("phone")
 		if accepted:
 			os.phone_call.closed.connect(func() -> void: call_finished(true), CONNECT_ONE_SHOT)
-			os.phone_call.talk(CaseData.call_lines())
+			os.phone_call.talk(CaseFile.current.call_lines)
 		else:
 			call_finished(false))
 
 
-func _after_answer(reply: Dictionary) -> void:
-	if reply.has("morning"):
-		run.choose_morning(reply["morning"])
-		later(3.0, _show_card.bind("morning"))
-	elif reply.has("ending"):
-		run.choose_ending(reply["ending"])
-		if run.ending_id == "light":
-			later(2.4, message.bind("unknown", CaseRuntime.LIGHT_TEXT))
-		later(5.4 if run.ending_id == "light" else 3.0, _show_card.bind("branch"))
-	else:
-		check_final()
-
+# --- Story cards ------------------------------------------------------------
 
 ## The card is remembered until it is dismissed, so it is still there after a reload.
 func _show_card(kind: String) -> void:
 	run.card = kind
-	if kind != "night":
-		EndingRecord.add(run.ending_id if kind == "branch" else run.morning_ending)
 	match kind:
 		"night":
-			os.ending.present(CaseData.ending(""), "계속 보기", _after_night_card)
+			os.ending.present(CaseFile.current.ending(""), "계속 보기", _after_night_card)
 		"branch":
-			_show_branch()
+			_show_ending(run.ending_id)
 		"morning":
-			_finish(CaseData.morning_ending(run.morning_ending), run.morning_ending)
+			_show_ending(run.morning_ending)
 
 
-func _show_branch() -> void:
-	var card := CaseData.ending(run.ending_id)
-	if run.ending_id != "light":
-		_finish(card, run.ending_id)
-		return
-	if run.cloud_opened:
-		card["body"] += "\n\n클라우드에서 복구한 기록은, 창만 봤다는 편지와 맞지 않습니다."
-	os.ending.present(card, "다음 날 아침", _begin_morning)
-
-
-func _finish(card: Dictionary, card_id: String) -> void:
-	card["body"] += run.closing_note(card_id)
-	os.ending.present(card, "기록 다시 보기", _after_last_card, true)
+func _show_ending(ending_id: String) -> void:
+	EndingRecord.add(ending_id)
+	var card := CaseFile.current.ending(ending_id)
+	card["body"] += run.closing_note(ending_id)
+	if ending_id == CaseFile.current.continues:
+		os.ending.present(card, CaseFile.current.continue_label, _begin_morning)
+	else:
+		os.ending.present(card, "기록 다시 보기", _after_last_card, true)
 
 
 func _after_last_card() -> void:
@@ -257,8 +246,12 @@ func _begin_morning() -> void:
 	StoryClock.begin_morning()
 	os.notices.clear()
 	run.begin_morning(StoryClock.clock_text())
-	for tid in ["yunjae", "unknown"]:
+	var told := {}
+	for entry in CaseFile.current.morning_messages:
+		told[entry["thread"]] = true
+	for tid in told:
 		var thread := run.thread_by_id(tid)
 		os.notices.push_front({"app": "messages", "title": thread["name"], "body": thread["preview"], "thread": tid, "time": StoryClock.clock_text()})
-	os.notices.push_front({"app": "mail", "title": "서윤", "body": "아침에", "mail": "morning", "time": "6:52"})
+	var mail := CaseFile.current.morning_mail()
+	os.notices.push_front({"app": "mail", "title": mail["from"], "body": mail["subject"], "mail": mail["id"], "time": str(mail["time"]).get_slice(" ", 2).trim_prefix("0")})
 	os.start_morning()

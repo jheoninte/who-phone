@@ -9,22 +9,14 @@ var hour: int
 var minute: int
 var day: int
 var battery: int
-var running := true
+var running := false
 
 var _accum := 0.0
 
 
-func _init() -> void:
-	reset()
-
-
-## The autoload outlives a scene reload, so "처음부터" has to rewind it explicitly.
+## The autoload outlives a scene reload, so every case has to set its own start.
 func reset() -> void:
-	day = 27
-	hour = 23
-	minute = 17
-	battery = 46
-	_accum = 0.0
+	_set_to(CaseFile.current.clock)
 
 
 func state() -> Dictionary:
@@ -66,16 +58,27 @@ func clock_text() -> String:
 
 
 func begin_morning() -> void:
-	day = 28
-	hour = 7
-	minute = 12
-	battery = mini(battery, 24)
-	_accum = 0.0
+	var left := battery
+	_set_to(CaseFile.current.morning_clock)
+	battery = mini(battery, left)
 	minute_changed.emit(hour, minute)
 
 
+func _set_to(start: Array) -> void:
+	day = start[0]
+	hour = start[1]
+	minute = start[2]
+	battery = start[3]
+	_accum = 0.0
+
+
 func date_text() -> String:
-	return "12월 %d일 %s요일" % [day, weekday()]
+	return "%s %s요일" % [date_of(day), weekday()]
+
+
+## Days count from 1 December 2026, so 0 is 30 November.
+static func date_of(which: int) -> String:
+	return "12월 %d일" % which if which > 0 else "11월 %d일" % (which + 30)
 
 
 ## 27 December 2026 is a Sunday.
@@ -88,4 +91,4 @@ func day_name(other: int) -> String:
 		return "오늘"
 	if other == day - 1:
 		return "어제"
-	return "12월 %d일" % other
+	return date_of(other)

@@ -4,13 +4,17 @@ extends TouchArea
 
 signal place_selected(place_id: String)
 
-const MAP := preload("res://assets/photos/city_map.svg")
 const EXTENT := Vector2(936, 832)
-const NAMES := [["망원동", Vector2(0.10, 0.60)], ["합정동", Vector2(0.20, 0.13)], ["성산동", Vector2(0.80, 0.42)], ["성미산", Vector2(0.75, 0.2)], ["한강", Vector2(0.62, 0.93)]]
 
 var places: Array = []
+## From the case: image, names as [text, spot, color, size], and the ids the route passes through.
+var plan := {}:
+	set(value):
+		plan = value
+		_image = load("res://assets/photos/%s.svg" % plan["image"])
 var selected := ""
 
+var _image: Texture2D
 var _at := Vector2.ZERO
 var _velocity := Vector2.ZERO
 var _glide: Tween
@@ -87,14 +91,14 @@ func _pick(pos: Vector2) -> void:
 
 
 func _draw() -> void:
-	draw_texture_rect(MAP, Rect2(_at, EXTENT), false)
-	for entry in NAMES:
-		_outlined(entry[0], _at + entry[1] * EXTENT, 14, Color("6b7f92") if entry[0] == "한강" else Color("77746c"))
-	_outlined("성미산로", _at + Vector2(0.655, 0.30) * EXTENT, 12, Color("9a7420"))
+	draw_texture_rect(_image, Rect2(_at, EXTENT), false)
+	for entry in plan["names"]:
+		_outlined(entry[0], _at + entry[1] * EXTENT, entry[3] if entry.size() > 3 else 14, entry[2] if entry.size() > 2 else Color("77746c"))
 	var route := PackedVector2Array()
-	for place in places:
-		if place["id"] in ["hapjeong", "window", "last"]:
-			route.append(_spot(place) + _at)
+	for id in plan["route"]:
+		for place in places:
+			if place["id"] == id:
+				route.append(_spot(place) + _at)
 	for i in route.size() - 1:
 		draw_dashed_line(route[i], route[i + 1], Color(Ui.BLUE, 0.75), 4.0, 9.0, true, true)
 	for place in places:

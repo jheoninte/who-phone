@@ -130,6 +130,7 @@ def symbols():
     sym("bell_off", path("M12 3 Q17 3 17 9 L17 13 L19 16.6 L5 16.6 L7 13 L7 9 Q7 3 12 3 Z", "#fff")
         + path("M9.6 18.4 L14.4 18.4 Q14 20.8 12 20.8 Q10 20.8 9.6 18.4 Z", "#fff")
         + stroke("M4 3.6 L20 20.4", "#fff", 1.8))
+    sym("moon", path("M19.6 14.6 A8 8 0 1 1 9.4 4.4 A6.4 6.4 0 0 0 19.6 14.6 Z", "#fff"))
     sym("sun", circ(12, 12, 4.4, "#fff")
         + "".join(stroke(f"M{12 + 7 * math.cos(a):.2f} {12 + 7 * math.sin(a):.2f} L{12 + 9.6 * math.cos(a):.2f} {12 + 9.6 * math.sin(a):.2f}", w=1.8)
                   for a in [i * math.pi / 4 for i in range(8)]))
@@ -158,15 +159,20 @@ def symbols():
     sym("heart", path("M12 20.4 C5 15.6 3 12 3 8.8 C3 6 5 4.2 7.4 4.2 C9.4 4.2 11 5.2 12 7 C13 5.2 14.6 4.2 16.6 4.2 C19 4.2 21 6 21 8.8 C21 12 19 15.6 12 20.4 Z", "#fff"))
 
 
-def city_map():
+def blocks(seed):
     body = rect(0, 0, 720, 640, "#f2efe9")
-    rnd = random.Random(12)
+    rnd = random.Random(seed)
     for gx in range(12):
         for gy in range(8):
             x, y = gx * 62 + 6, gy * 62 + 6
             if rnd.random() < 0.82:
                 w, h = rnd.uniform(26, 48), rnd.uniform(26, 46)
                 body += rect(x + rnd.uniform(0, 8), y + rnd.uniform(0, 8), w, h, rnd.choice(["#e6e1d8", "#e2ddd3", "#eae5dc"]), 3)
+    return body
+
+
+def city_map():
+    body = blocks(12)
     body += path("M470 60 Q560 30 620 90 Q650 160 580 190 Q500 200 474 140 Z", "#c5e3b4")
     body += path("M40 250 L120 240 L130 320 L50 330 Z", "#cfe8c0")
     body += path("M-10 540 Q200 490 380 530 T730 510 L730 650 L-10 650 Z", "#a6d3f2")
@@ -180,7 +186,23 @@ def city_map():
     save("photos/city_map.svg", (720, 640), (1440, 1280), body)
 
 
+def lost_map():
+    body = blocks(31)
+    body += path("M560 40 Q640 10 700 70 Q730 150 660 190 Q590 210 552 150 Q530 90 560 40 Z", "#c5e3b4")
+    body += path("M-10 520 Q60 470 90 540 Q110 610 40 650 L-10 650 Z", "#c5e3b4")
+    body += stroke("M424 -10 Q400 160 440 300 T410 650", "#a6d3f2", 34)
+    for d, w in (("M-10 90 L730 120", 7), ("M-10 250 L730 230", 7), ("M-10 560 L730 540", 7), ("M70 -10 L96 650", 7),
+                 ("M300 -10 L286 650", 7), ("M520 -10 L548 650", 6), ("M650 -10 L668 650", 7)):
+        body += stroke(d, "#d8d2c6", w + 3) + stroke(d, "#ffffff", w)
+    for d, w in (("M-10 420 L730 352", 13), ("M190 -10 L176 650", 13)):
+        body += stroke(d, "#e8b84a", w + 3) + stroke(d, "#ffdf8e", w)
+    line = "M-10 500 L110 474 Q190 452 250 380 L470 210 Q520 172 600 160 L730 148"
+    body += stroke(line, "#ffffff", 9) + stroke(line, "#b5651d", 5)
+    save("photos/lost_map.svg", (720, 640), (1440, 1280), body)
+
+
 if __name__ == "__main__":
     app_icons()
     symbols()
     city_map()
+    lost_map()

@@ -98,7 +98,7 @@ func _fill_list() -> void:
 			Ui.panel(row, Rect2(10, 34, 11, 11), Ui.BLUE, 6)
 		Ui.avatar(row, thread["name"], Vector2(54, 40), 50)
 		Ui.label(row, thread["name"], Rect2(92, 10, 180, 24), 17, Ui.INK, 600)
-		var day: int = thread.get("day", 27)
+		var day: int = CaseRuntime.day_of(thread)
 		var stamp: String = thread["time"] if day == StoryClock.day else StoryClock.day_name(day)
 		Ui.label(row, stamp, Rect2(Ui.W - 126, 10, 92, 24), 15, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
 		Ui.symbol(row, "forward", Rect2(Ui.W - 30, 15, 15, 15), Color("c4c4c8"))
@@ -231,7 +231,7 @@ func _fill_thread(animated: bool) -> void:
 	for i in messages.size():
 		var message: Dictionary = messages[i]
 		if i == 0 or CaseRuntime.stamp(message) - CaseRuntime.stamp(messages[i - 1]) > 15:
-			Ui.label(content, "%s %s" % [StoryClock.day_name(message.get("day", 27)), message["time"]], Rect2(0, y + 4, Ui.W, 22), 12, Ui.GRAY, 500, HORIZONTAL_ALIGNMENT_CENTER)
+			Ui.label(content, "%s %s" % [StoryClock.day_name(CaseRuntime.day_of(message)), message["time"]], Rect2(0, y + 4, Ui.W, 22), 12, Ui.GRAY, 500, HORIZONTAL_ALIGNMENT_CENTER)
 			y += 32.0
 		var mine: bool = message["from"] == "me"
 		var ends: bool = i == messages.size() - 1 or messages[i + 1]["from"] != message["from"] or CaseRuntime.stamp(messages[i + 1]) - CaseRuntime.stamp(message) > 15
@@ -255,7 +255,7 @@ func _fill_thread(animated: bool) -> void:
 
 
 func _photo(parent: Node, index: int, y: float) -> Control:
-	var photos := CaseData.received_photos()
+	var photos := CaseFile.current.received_photos()
 	var spot := Rect2(16, y, 186, 248)
 	var node := Ui.touch(parent, spot, func() -> void:
 		PhotoViewer.open(self, photos, index, Rect2(spot.position + Vector2(0, THREAD_TOP - _thread_pan.offset), spot.size)))

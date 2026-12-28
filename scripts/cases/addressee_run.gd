@@ -1,0 +1,131 @@
+class_name AddresseeRun
+extends CaseRuntime
+
+var saw_entrance := false
+var saw_cable := false
+var sender_asked := false
+var final_sent := false
+var final_seen := false
+## The first night has closed. Only then does the unknown number ask its question.
+var ended := false
+
+
+## Once both photos have been looked at, the player can ask who took them.
+func offer_sender_question() -> bool:
+	if sender_asked or choice_offered or morning or not (saw_entrance and saw_cable):
+		return false
+	sender_asked = true
+	thread_by_id("unknown")["replies"].push_front({"label": "사진은 누가 찍었어요?", "answer": "폰이 놓이는 걸 본 사람. 25일에도 여기 있었어."})
+	return true
+
+
+## Extra closing lines for players who noticed the photos came from another phone.
+func closing_note(card_id: String) -> String:
+	if card_id == "light":
+		return "\n\n클라우드에서 복구한 기록은, 창만 봤다는 편지와 맞지 않습니다." if cloud_opened else ""
+	if not (saw_entrance and saw_cable):
+		return ""
+	match card_id:
+		"police":
+			return "\n\n받은 사진 두 장도 함께 넘어갑니다. 찍은 폰의 기종과 시각이 남아 있어, 그 시각 문 앞에 있던 사람을 찾기 시작합니다."
+		"door":
+			return "\n\n윤재는 문 앞 사진을 처음 본다고 합니다. 22:51에 거기 있던 사람은 따로 있습니다."
+		"truth":
+			return "\n\n문 앞의 폰을 찍은 사람은 그 새벽에도 맞은편에서 보고 있었습니다. 아침에 서 있던 사람도 그 사람입니다."
+	return ""
+
+
+func can_send_final() -> bool:
+	var spoke := replied.has("yunjae") or replied.has("unknown")
+	var saw_record := saw_entrance or note_opened
+	return call_handled and spoke and saw_record and not final_sent
+
+
+func thread_has_final(tid: String) -> bool:
+	if tid != "unknown" or not final_sent:
+		return false
+	var thread := thread_by_id(tid)
+	if thread.is_empty():
+		return false
+	var messages: Array = thread["messages"]
+	if messages.is_empty():
+		return false
+	return str(messages[messages.size() - 1]["text"]) == AddresseeCase.FINAL_TEXT
+
+
+func mark_place(place_id: String) -> void:
+	if place_id == "last" or place_id == "night":
+		saw_map = true
+
+
+func can_offer_choice() -> bool:
+	return ended and mail_opened and not choice_offered and ending_id == ""
+
+
+func clue_lines() -> PackedStringArray:
+	var lines: PackedStringArray = []
+	if saw_entrance:
+		lines.append("문 앞 사진")
+	if saw_cable:
+		lines.append("2분 뒤의 케이블")
+	if note_opened:
+		lines.append("잠긴 메모")
+	if saw_map:
+		lines.append("위치 기록")
+	if mail_opened:
+		lines.append("잠긴 편지")
+	if deleted_seen:
+		lines.append("삭제된 사진")
+	if cloud_opened:
+		lines.append("클라우드 백업")
+	if call_handled:
+		lines.append("윤재의 전화")
+	if replied.has("yunjae") or replied.has("unknown"):
+		lines.append("답장")
+	if final_sent:
+		lines.append("마지막 문자")
+	if ending_id != "":
+		lines.append(str(CaseFile.current.ending(ending_id)["title"]))
+	if morning_photo_seen:
+		lines.append("아침 창밖")
+	if morning_mail_read:
+		lines.append("아침 메일")
+	if morning_ending != "":
+		lines.append(str(CaseFile.current.ending(morning_ending)["title"]))
+	return lines
+
+
+func hint_text(unlocked: bool) -> String:
+	if not unlocked:
+		return CaseFile.current.passcode_hint
+	if not call_handled:
+		return "잠금을 풀고 잠시 기다리면 윤재의 전화가 옵니다. 받거나 거절한 뒤의 문자를 보세요."
+	if not saw_entrance and not note_opened:
+		return "알 수 없는 번호가 보낸 문 앞 사진, 또는 잠긴 메모를 열어 기록을 맞춰 보세요."
+	if not replied.has("yunjae") and not replied.has("unknown"):
+		return "윤재나 알 수 없는 번호에 답장하면 다음 연락이 옵니다."
+	if not final_sent:
+		return "전화와 답장, 기록을 확인하면 알 수 없는 번호가 다시 연락합니다."
+	if not ended:
+		return "알 수 없는 번호의 마지막 문자를 열어 보세요."
+	if not saw_map:
+		return "지도의 위치 기록을 보세요. 마지막 위치와 01:09의 기록이 남아 있습니다."
+	if not mail_opened:
+		return "메일함의 잠긴 편지를 여세요. 암호는 사진과 지도에 같은 시각으로 남아 있습니다."
+	if morning and not morning_photo_seen:
+		return "사진에 아침 창밖이 추가됐습니다. 촬영 시각은 12월 28일 06:40입니다."
+	if morning and not morning_mail_read:
+		return "메일함에 아침에 온 편지가 있습니다."
+	if morning and not cloud_opened:
+		return "클라우드의 잠긴 백업을 보세요. 아침의 물음에 답하려면 그 기록이 필요합니다."
+	if morning and morning_ending == "":
+		return "알 수 없는 번호가 아침에 다시 묻습니다."
+	if morning_ending != "":
+		return "이 아침의 선택은 기록에 남았습니다. 시계를 길게 눌러 결말 기록을 열면 물음으로 돌아가 다른 답을 고를 수 있습니다."
+	if not cloud_opened:
+		return "클라우드의 잠긴 백업을 보세요. 보안 질문은 지도에 남은, 이 주소에 처음 머문 날입니다."
+	if ending_id == "":
+		return "알 수 없는 번호가 편지를 읽었는지 다시 묻습니다. 그 답에 따라 밤이 갈립니다."
+	if ending_id == "light" and not morning:
+		return "켜 둔 불 다음에, 다음 날 아침으로 넘어갈 수 있습니다."
+	return "이 밤의 선택은 기록에 남았습니다. 시계를 길게 눌러 결말 기록을 열면 물음으로 돌아가 다른 답을 고를 수 있습니다."

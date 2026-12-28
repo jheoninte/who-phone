@@ -35,14 +35,14 @@ func refresh() -> void:
 			Ui.panel(row, Rect2(10, 18, 10, 10), Ui.BLUE, 5)
 		Ui.label(row, mail["from"], Rect2(28, 10, 200, 24), 17, Ui.INK, 600)
 		var stamp := str(mail["time"])
-		var today := "12월 %d일 " % StoryClock.day
+		var today := StoryClock.date_of(StoryClock.day) + " "
 		Ui.label(row, stamp.trim_prefix(today), Rect2(Ui.W - 166, 10, 134, 24), 14, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
 		Ui.symbol(row, "forward", Rect2(Ui.W - 30, 15, 15, 15), Color("c4c4c8"))
 		Ui.label(row, mail["subject"], Rect2(28, 34, Ui.W - 60, 22), 15, Ui.INK)
 		var sealed_mail: bool = mail["locked"] and not os.run.mail_opened
 		if sealed_mail:
 			Ui.symbol(row, "lock", Rect2(27, 59, 16, 16), Ui.GRAY)
-		Ui.label(row, "암호로 보호된 편지" if sealed_mail else str(mail["body"]).replace("\n", " "), Rect2(48 if sealed_mail else 28, 56, Ui.W - 70, 22), 15, Ui.GRAY)
+		Ui.label(row, CaseFile.current.mail_sealed if sealed_mail else str(mail["body"]).replace("\n", " "), Rect2(48 if sealed_mail else 28, 56, Ui.W - 70, 22), 15, Ui.GRAY)
 		Ui.panel(row, Rect2(28, 89.3, Ui.W - 28, 0.7), Ui.LINE)
 		y += 90.0
 	_list.set_extent(maxf(y + 60.0, Ui.H + 1.0))
@@ -50,7 +50,7 @@ func refresh() -> void:
 
 func _show(mail: Dictionary) -> void:
 	if mail["locked"] and not os.run.mail_opened:
-		push(lock_page(mail["subject"], "이 편지는 잠겨 있습니다.\n네 자리 암호를 입력하세요.", CaseData.MAIL_PASSCODE, "암호가 틀렸습니다.\n네 자리를 다시 입력하세요.", "편지함", Ui.BLUE, func() -> void:
+		push(lock_page(mail["subject"], CaseFile.current.mail_prompt, CaseFile.current.mail_passcode, "암호가 틀렸습니다.\n네 자리를 다시 입력하세요.", CaseFile.current.mail_home, Ui.BLUE, func() -> void:
 			replace_top(_mail_page(mail))))
 		return
 	push(_mail_page(mail))
@@ -59,10 +59,10 @@ func _show(mail: Dictionary) -> void:
 func _mail_page(mail: Dictionary) -> TouchArea:
 	var node := page(Color.WHITE)
 	var pan := Pan.make(node, Rect2(0, 98, Ui.W, Ui.H - 98))
-	back_button(node, "편지함")
+	back_button(node, CaseFile.current.mail_home)
 	Ui.avatar(pan.content, mail["from"], Vector2(40, 34), 44)
 	Ui.label(pan.content, mail["from"], Rect2(74, 10, 220, 24), 17, Ui.INK, 600)
-	Ui.label(pan.content, "받는 사람: %s" % ("이 주소의 거주자" if mail["locked"] else CaseData.OWNER_NAME), Rect2(74, 33, 240, 20), 13, Ui.GRAY)
+	Ui.label(pan.content, "받는 사람: %s" % mail.get("to", CaseFile.current.owner), Rect2(74, 33, 240, 20), 13, Ui.GRAY)
 	Ui.label(pan.content, mail["time"], Rect2(Ui.W - 156, 10, 140, 24), 13, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
 	Ui.panel(pan.content, Rect2(18, 68, Ui.W - 18, 0.7), Ui.LINE)
 	Ui.label(pan.content, mail["subject"], Rect2(18, 82, Ui.W - 36, 40), 23, Ui.INK, 700)

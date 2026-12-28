@@ -6,10 +6,10 @@ func build() -> void:
 	var made := list_page("메모", "", Ui.PAPER, Ui.YELLOW)
 	var content: Control = made["pan"].content
 	var rows := []
-	for note in CaseData.notes():
+	for note in CaseFile.current.notes():
 		rows.append({
 			"title": note["title"],
-			"sub": "12월 27일   잠김" if note["locked"] else "%s   %s" % [note["when"], str(note["body"]).get_slice("\n", 0)],
+			"sub": " ".join(str(note["when"]).split(" ").slice(0, 2)) + "   잠김" if note["locked"] else "%s   %s" % [note["when"], str(note["body"]).get_slice("\n", 0)],
 			"action": _show.bind(note),
 		})
 	Ui.label(content, "이전 7일", Rect2(30, 156, 200, 28), 17, Ui.INK, 700)
@@ -20,7 +20,7 @@ func build() -> void:
 
 func _show(note: Dictionary) -> void:
 	if note["locked"] and not os.run.note_opened:
-		push(lock_page(note["title"], "이 메모는 잠겨 있습니다.\n휴대폰 암호를 입력하세요.", CaseData.PASSCODE, "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "메모", Ui.YELLOW, func() -> void:
+		push(lock_page(note["title"], "이 메모는 잠겨 있습니다.\n휴대폰 암호를 입력하세요.", CaseFile.current.passcode, "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "메모", Ui.YELLOW, func() -> void:
 			replace_top(_note_page(note))))
 		return
 	push(_note_page(note))

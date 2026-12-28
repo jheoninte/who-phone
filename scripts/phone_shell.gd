@@ -67,8 +67,7 @@ var _shade_control := false
 
 static func restart(tree: SceneTree) -> void:
 	tree.call_group("autosave", "stop")
-	AutoSave.erase()
-	StoryClock.reset()
+	AutoSave.erase(CaseFile.current)
 	tree.reload_current_scene()
 
 
@@ -84,9 +83,17 @@ func ask_rewind(moment: String) -> void:
 func _rewind(moment: String) -> void:
 	var saved: Dictionary = run.checkpoints[moment].duplicate(true)
 	saved["run"]["checkpoints"] = run.checkpoints
-	saved["phone"] = state().merged({"locked": false, "notices": saved["phone"]["notices"], "open": "unknown"}, true)
+	saved["phone"] = state().merged({"locked": false, "notices": saved["phone"]["notices"], "open": CaseFile.current.moments[moment]["thread"]}, true)
 	get_tree().call_group("autosave", "stop")
-	AutoSave.store(AutoSave.path, var_to_bytes(saved))
+	AutoSave.store(AutoSave.file_of(CaseFile.current), var_to_bytes(saved))
+	get_tree().reload_current_scene()
+
+
+## Leaves this phone where it is and goes back to the case list.
+func put_down() -> void:
+	get_tree().call_group("autosave", "save")
+	get_tree().call_group("autosave", "stop")
+	CaseShelf.remember("")
 	get_tree().reload_current_scene()
 
 
@@ -94,25 +101,24 @@ func _ready() -> void:
 	size = Vector2(Ui.W, Ui.H)
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var saved := AutoSave.read()
-	run = CaseRuntime.new()
+	var saved := AutoSave.read(CaseFile.current)
+	run = CaseFile.current.new_run()
+	StoryClock.reset()
+	StoryClock.running = true
 	if not saved.is_empty():
 		run.restore(saved["run"])
 		StoryClock.restore(saved["clock"])
 	sound = PhoneSound.new()
 	add_child(sound)
-	director = StoryDirector.new()
+	director = CaseFile.current.new_story()
 	director.os = self
 	director.run = run
 	add_child(director)
-	notices = [
-		{"app": "messages", "title": "윤재", "body": "서윤아 전화 좀 받아. 집 앞이야?", "thread": "yunjae", "time": "23:16"},
-		{"app": "phone", "title": "윤재", "body": "부재중 전화 (3)", "time": "23:16"},
-		{"app": "messages", "title": "알 수 없음", "body": CaseData.CABLE_TEXT, "thread": "unknown", "time": "22:54"},
-	]
+	notices = CaseFile.current.notices()
 	status = StatusBar.new()
 	_wall = Ui.wallpaper(self)
 	_wall.pivot_offset = size * 0.5
+	_wall.modulate = Color.WHITE.darkened(CaseFile.current.home_dim)
 	home = HomeScreen.new()
 	add_child(home)
 	home.setup(self)
@@ -356,6 +362,7 @@ func ring(who: String, on_answer: Callable) -> void:
 func call_out(who: String, label := "", result := "응답 없음") -> void:
 	if label == "":
 		run.log_call(who, "발신")
+		result = CaseFile.current.call_results.get(who, result)
 	phone_call.dial(who, label, result)
 	refresh_app("phone")
 
@@ -367,6 +374,7 @@ func open_menu() -> void:
 	var choices := [
 		["힌트 보기", func() -> void: alert.present("힌트", run.hint_text(not locked), [["확인", Callable()]])],
 		["조작 방법", func() -> void: alert.present("조작 방법", "아래 가장자리를 위로 쓸면 홈.\n천천히 끌다 멈추면 앱 전환.\n왼쪽 가장자리를 밀면 뒤로.\n위 왼쪽을 내리면 알림, 오른쪽을 내리면 제어 센터.\n키보드에서는 Esc가 홈입니다.", [["확인", Callable()]])],
+		["사건 목록", put_down],
 		["처음부터", ask_restart],
 		["닫기", Callable()],
 	]
@@ -376,6 +384,8 @@ func open_menu() -> void:
 
 
 func _on_minute(_hour: int, _minute: int) -> void:
+	if director.is_coming(director._show_card):
+		return
 	if StoryClock.battery == 20 and StoryClock.minute % 4 == 0 and not status.low_power and can_ring() and not locked:
 		sound.alert("low")
 		alert.present("배터리 부족", "배터리 잔량이 20%입니다.", [

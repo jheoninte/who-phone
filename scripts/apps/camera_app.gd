@@ -14,7 +14,7 @@ func build() -> void:
 	var node := page(Color.BLACK, true)
 	var finder := Ui.blank(node, FINDER)
 	finder.clip_contents = true
-	_scene = PhotoScene.make(finder, "hall", Rect2(-24, -32, 438, 584))
+	_scene = PhotoScene.make(finder, CaseFile.current.camera["scene"], Rect2(-24, -32, 438, 584))
 	(_scene.material as ShaderMaterial).set_shader_parameter("grain", 0.08)
 	for i in 2:
 		Ui.panel(finder, Rect2(130 * (i + 1), 0, 0.7, 520), Color(1, 1, 1, 0.22))

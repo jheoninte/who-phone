@@ -24,11 +24,11 @@ func refresh() -> void:
 	for child in content.get_children().slice(1):
 		child.queue_free()
 	var profile := Ui.panel(content, Rect2(16, 156, Ui.W - 32, 80), Color.WHITE, 12)
-	Ui.avatar(profile, CaseData.OWNER_SHORT, Vector2(46, 40), 56)
-	Ui.label(profile, CaseData.OWNER_NAME, Rect2(86, 14, 240, 30), 20, Ui.INK, 600)
+	Ui.avatar(profile, CaseFile.current.owner_short, Vector2(46, 40), 56)
+	Ui.label(profile, CaseFile.current.owner, Rect2(86, 14, 240, 30), 20, Ui.INK, 600)
 	Ui.label(profile, "Apple 계정, iCloud", Rect2(86, 42, 240, 22), 13, Ui.GRAY)
 	var y := group(content, 262, [
-		{"icon": "wifi", "tint": Ui.BLUE, "title": "Wi-Fi", "value": "성미산로-302" if os.status.wifi_on else "끔", "action": _wifi},
+		{"icon": "wifi", "tint": Ui.BLUE, "title": "Wi-Fi", "value": CaseFile.current.wifi["name"] if os.status.wifi_on else "끔", "action": _wifi},
 		{"icon": "bluetooth", "tint": Ui.BLUE, "title": "Bluetooth", "toggle": os.bluetooth_on, "change": func(on: bool) -> bool:
 			os.bluetooth_on = on
 			return true},
@@ -40,7 +40,7 @@ func refresh() -> void:
 		{"icon": "battery", "tint": Ui.GREEN, "title": "배터리", "value": "%d%%" % StoryClock.battery, "action": _battery},
 	])
 	y = group(content, y, [
-		{"icon": "location", "tint": Ui.BLUE, "title": "위치 서비스", "value": "끔", "action": _location},
+		{"icon": "location", "tint": Ui.BLUE, "title": "위치 서비스", "value": "켬" if CaseFile.current.location["on"] else "끔", "action": _location},
 		{"icon": "heart", "tint": Ui.RED, "title": "의료 정보", "action": _medical},
 		{"icon": "info", "tint": Color("8e8e93"), "title": "이 iPhone에 관하여", "action": _about},
 	])
@@ -54,7 +54,7 @@ func _wifi() -> void:
 		os.status.wifi_on = on
 		os.status.queue_redraw()
 		return true}])
-	group(content, y, [{"title": "성미산로-302", "sub": "마지막 연결 12월 27일 22:51"}, {"title": "자동 연결", "value": "켬"}, {"title": "처음 연결한 날", "value": "12월 25일"}], "이 네트워크의 암호가 이 iPhone에 저장되어 있습니다.")
+	group(content, y, CaseFile.current.wifi["rows"], CaseFile.current.wifi["footer"])
 	made["pan"].set_extent(Ui.H + 1.0)
 	push(made["page"])
 
@@ -69,17 +69,19 @@ func _battery() -> void:
 			os.status.queue_redraw()
 			return true},
 	])
-	group(content, y, [{"title": "마지막 충전", "value": "12월 27일 22:30까지"}], "이 iPhone은 충전 중이 아닙니다.")
+	group(content, y, [{"title": "마지막 충전", "value": CaseFile.current.charged}], "이 iPhone은 충전 중이 아닙니다.")
 	made["pan"].set_extent(Ui.H + 1.0)
 	push(made["page"])
 
 
 func _location() -> void:
 	var made := list_page("위치 서비스", "설정", Ui.PAPER)
-	group(made["pan"].content, 160, [{"title": "위치 서비스", "toggle": false, "change": func(_on: bool) -> bool:
+	var rows: Array = CaseFile.current.location["rows"].duplicate(true)
+	rows[0].merge({"toggle": CaseFile.current.location["on"], "change": func(_on: bool) -> bool:
 		os.sound.play("error", -14.0)
 		os.alert.present("변경할 수 없음", "화면 시간 암호로 잠겨 있습니다.", [["확인", Callable()]])
-		return false}], "12월 27일 22:51 이후 꺼져 있습니다. 이전 기록은 지도에 남아 있습니다.")
+		return false})
+	group(made["pan"].content, 160, rows, CaseFile.current.location["footer"])
 	made["pan"].set_extent(Ui.H + 1.0)
 	push(made["page"])
 
@@ -95,7 +97,7 @@ func _medical() -> void:
 func _about() -> void:
 	var made := list_page("정보", "설정", Ui.PAPER)
 	group(made["pan"].content, 160, [
-		{"title": "이름", "value": "%s의 iPhone" % CaseData.OWNER_NAME},
+		{"title": "이름", "value": "%s의 iPhone" % CaseFile.current.owner},
 		{"title": "모델명", "value": "iPhone 15"},
 		{"title": "사진", "value": "%d" % os.run.library().size()},
 		{"title": "저장 공간", "value": "128GB 중 101GB 사용"},

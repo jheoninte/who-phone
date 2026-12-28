@@ -1,0 +1,147 @@
+class_name CaseFile
+extends RefCounted
+## One stranger's phone: who owns it, what is on it, and how it can end. Cases live in scripts/cases/.
+
+## The case whose phone is open. Screens read everything about the owner from here.
+static var current: CaseFile
+
+var id := ""
+var save_name := ""
+var title := ""
+var blurb := ""
+## Shown before opening, for subjects some players would rather avoid.
+var notice := ""
+var price := ""
+
+## Day, hour, minute, battery. Days count from 1 December 2026, so 0 and below fall in November.
+var clock: Array = [1, 0, 0, 50]
+var morning_clock: Array = [2, 7, 0, 20]
+var wallpaper := ""
+## Darkens the wallpaper behind the home screen so icon names stay readable on a bright photo.
+var home_dim := 0.0
+
+var owner := ""
+var owner_short := ""
+var age := ""
+var birthday := ""
+var passcode := ""
+var passcode_hint := ""
+var medical_memo := ""
+var emergency_name := ""
+var emergency_detail := ""
+## Names without a saved contact, drawn as a blank portrait.
+var strangers: Array = []
+## Each opens either a message thread or its own rows.
+var contacts: Array = []
+## What the screen says when nobody answers, by name. Anyone else simply does not pick up.
+var call_results := {}
+
+var first_thread := ""
+var first_text := ""
+var caller := ""
+var call_lines: Array = []
+## thread, accepted, declined
+var followup := {}
+var missed := 0
+var read_mail: Array = []
+
+## "night" and "morning": thread, question and replies. Replies carry the ending they lead to.
+var moments := {}
+## The night ending that goes on to the morning.
+var continues := ""
+var continue_label := "다음 날 아침"
+var morning_photo_id := ""
+var morning_messages: Array = []
+
+var mail_passcode := ""
+var mail_home := ""
+var mail_sealed := ""
+var mail_prompt := ""
+var cloud_passcode := ""
+var cloud_question := ""
+var cloud_status := ""
+
+var map := {}
+var weather := {}
+var memory := {}
+var note_widget := {}
+var agenda := ""
+var camera := {}
+var first_shot := 0
+var wifi := {}
+var charged := ""
+var location := {}
+
+
+func new_run() -> CaseRuntime:
+	return CaseRuntime.new()
+
+
+func new_story() -> StoryDirector:
+	return StoryDirector.new()
+
+
+## Notifications already waiting on the lock screen.
+func notices() -> Array:
+	return []
+
+
+func threads() -> Array:
+	return []
+
+
+func calls() -> Array:
+	return []
+
+
+func photos() -> Array:
+	return []
+
+
+func received_photos() -> Array:
+	return []
+
+
+func deleted_photos() -> Array:
+	return []
+
+
+func notes() -> Array:
+	return []
+
+
+func places() -> Array:
+	return []
+
+
+func mails() -> Array:
+	return []
+
+
+func cloud_files() -> Array:
+	return []
+
+
+## Empty when the morning adds nothing to the library.
+func morning_photo() -> Dictionary:
+	return {}
+
+
+func morning_mail() -> Dictionary:
+	return {}
+
+
+func ending(_ending_id: String) -> Dictionary:
+	return {}
+
+
+func ending_ids() -> PackedStringArray:
+	var ids := PackedStringArray()
+	for moment in ["night", "morning"]:
+		for reply in moments[moment]["replies"]:
+			ids.append(ending_of(reply))
+	return ids
+
+
+static func ending_of(reply: Dictionary) -> String:
+	return reply.get("ending", reply.get("morning", ""))

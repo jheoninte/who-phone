@@ -5,7 +5,8 @@ extends Node
 ## Raise this when saved cases stop matching the story data. Older files then start over.
 const VERSION := 1
 
-static var path := "user://case.save"
+## Tests point this elsewhere so they never touch a real game.
+static var folder := "user://"
 
 var os: PhoneShell
 
@@ -32,7 +33,7 @@ func save() -> void:
 	if not _active:
 		return
 	var bytes := var_to_bytes(snapshot(os))
-	if bytes != _last and store(path, bytes):
+	if bytes != _last and store(file_of(CaseFile.current), bytes):
 		_last = bytes
 
 
@@ -40,12 +41,17 @@ func stop() -> void:
 	_active = false
 
 
+static func file_of(case: CaseFile) -> String:
+	return folder + case.save_name
+
+
 static func snapshot(shell: PhoneShell) -> Dictionary:
 	return {"version": VERSION, "run": shell.run.state(), "clock": StoryClock.state(), "phone": shell.state()}
 
 
 ## Empty when there is nothing to continue, including a damaged or outdated file.
-static func read() -> Dictionary:
+static func read(case: CaseFile) -> Dictionary:
+	var path := file_of(case)
 	if not FileAccess.file_exists(path):
 		return {}
 	var bytes := FileAccess.get_file_as_bytes(path)
@@ -58,8 +64,8 @@ static func read() -> Dictionary:
 
 
 ## Writes an empty file instead of deleting: the browser only syncs its storage when a file is written.
-static func erase() -> void:
-	store(path, PackedByteArray())
+static func erase(case: CaseFile) -> void:
+	store(file_of(case), PackedByteArray())
 
 
 static func store(target: String, bytes: PackedByteArray) -> bool:

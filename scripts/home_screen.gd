@@ -17,6 +17,7 @@ var _dots: Control
 var _day: Label
 var _weekday: Label
 var _battery: Label
+var _sky: TextureRect
 
 
 func setup(shell: PhoneShell) -> void:
@@ -50,6 +51,7 @@ func refresh() -> void:
 	_day.text = str(StoryClock.day)
 	_weekday.text = StoryClock.weekday() + "요일"
 	_battery.text = "%d%%" % StoryClock.battery
+	_sky.texture = load("res://assets/symbols/%s.svg" % WeatherApp.icon_at(StoryClock.hour))
 
 
 ## Where the icon sits on screen, or an empty rect when it is on the other page.
@@ -96,17 +98,20 @@ func _widget(pos: Vector2, extent: Vector2, app_id: String) -> TouchArea:
 
 
 func _first_page() -> void:
+	var sky := CaseFile.current.weather
 	var weather := _widget(Vector2(27, 78), Vector2(158, 158), "weather")
 	Ui.gradient(weather, Rect2(0, 0, 158, 158), Color("22345f"), Color("4a5f8f"), 22)
-	Ui.label(weather, "마포구", Rect2(16, 12, 120, 22), 15, Color.WHITE, 600)
-	Ui.label(weather, "2°", Rect2(15, 30, 120, 56), 42, Color.WHITE, 300)
-	Ui.symbol(weather, "cloud", Rect2(15, 90, 24, 24))
-	Ui.label(weather, "비 그친 뒤 흐림", Rect2(16, 111, 130, 20), 13, Color.WHITE, 500)
-	Ui.label(weather, "최고 6°  최저 -1°", Rect2(16, 129, 130, 20), 13, Color.WHITE, 500)
+	Ui.label(weather, sky["place"], Rect2(16, 12, 120, 22), 15, Color.WHITE, 600)
+	Ui.label(weather, sky["now"], Rect2(15, 30, 120, 56), 42, Color.WHITE, 300)
+	_sky = Ui.symbol(weather, "cloud", Rect2(15, 90, 24, 24))
+	Ui.label(weather, sky["sky"], Rect2(16, 111, 130, 20), 13, Color.WHITE, 500)
+	Ui.label(weather, sky["range"], Rect2(16, 129, 130, 20), 13, Color.WHITE, 500)
 	var memory := _widget(Vector2(205, 78), Vector2(158, 158), "photos")
-	PhotoScene.make(memory, "window", Rect2(0, 0, 158, 158)).radius = 22.0
-	Ui.label(memory, "어젯밤까지", Rect2(14, 112, 130, 20), 13, Color(1, 1, 1, 0.85), 600)
-	Ui.label(memory, "성미산로", Rect2(14, 128, 130, 22), 15, Color.WHITE, 700)
+	var kept := CaseFile.current.memory
+	PhotoScene.make(memory, kept["scene"], Rect2(0, 0, 158, 158)).radius = 22.0
+	Ui.gradient(memory, Rect2(0, 78, 158, 80), Color(0, 0, 0, 0), Color(0, 0, 0, 0.62), 22)
+	Ui.label(memory, kept["over"], Rect2(14, 112, 130, 20), 13, Color(1, 1, 1, 0.85), 600)
+	Ui.label(memory, kept["title"], Rect2(14, 128, 130, 22), 15, Color.WHITE, 700)
 
 
 func _second_page() -> void:
@@ -114,12 +119,12 @@ func _second_page() -> void:
 	Ui.panel(calendar, Rect2(0, 0, 336, 158), Color(1, 1, 1, 0.95), 22)
 	_weekday = Ui.label(calendar, "", Rect2(18, 14, 120, 20), 13, Ui.RED, 700)
 	_day = Ui.label(calendar, "", Rect2(17, 30, 100, 52), 40, Ui.INK, 400)
-	Ui.label(calendar, "오늘은 더 이상 일정 없음", Rect2(18, 118, 280, 24), 14, Ui.GRAY)
+	Ui.label(calendar, CaseFile.current.agenda, Rect2(18, 118, 280, 24), 14, Ui.GRAY)
 	var note := _widget(Vector2(Ui.W + 27, 268), Vector2(158, 158), "notes")
 	Ui.panel(note, Rect2(0, 0, 158, 158), Color.WHITE, 22)
 	Ui.label(note, "메모", Rect2(16, 12, 120, 22), 13, Ui.YELLOW, 700)
-	Ui.label(note, "보내기 전에", Rect2(16, 36, 130, 24), 16, Ui.INK, 700)
-	Ui.para(note, "전원을 끄지 말 것.\n긴급 연락처를 이 주소로 바꿔 두었다.", Vector2(16, 62), 128, 13, Ui.GRAY)
+	Ui.label(note, CaseFile.current.note_widget["title"], Rect2(16, 36, 130, 24), 16, Ui.INK, 700)
+	Ui.para(note, CaseFile.current.note_widget["body"], Vector2(16, 62), 128, 13, Ui.GRAY)
 	var power := _widget(Vector2(Ui.W + 205, 268), Vector2(158, 158), "settings")
 	Ui.panel(power, Rect2(0, 0, 158, 158), Color(0.12, 0.12, 0.15, 0.92), 22)
 	var ring := Ui.blank(power, Rect2(47, 28, 64, 64))

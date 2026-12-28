@@ -45,7 +45,7 @@ func _open_deleted() -> void:
 	if os.run.deleted_unlocked:
 		push(_deleted_page())
 		return
-	push(lock_page("최근 삭제된 항목", "휴대폰 암호를 입력하여\n앨범을 여십시오.", CaseData.PASSCODE, "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "보관함", Ui.BLUE, func() -> void:
+	push(lock_page("최근 삭제된 항목", "휴대폰 암호를 입력하여\n앨범을 여십시오.", CaseFile.current.passcode, "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "보관함", Ui.BLUE, func() -> void:
 		os.run.deleted_unlocked = true
 		replace_top(_deleted_page())))
 
@@ -55,7 +55,8 @@ func _deleted_page() -> TouchArea:
 	back_button(node, "보관함")
 	Ui.label(node, "최근 삭제된 항목", Rect2(100, 58, Ui.W - 200, 32), 17, Ui.INK, 600, HORIZONTAL_ALIGNMENT_CENTER)
 	Ui.para(node, "사진은 삭제 후 30일 동안 보관됩니다. 그 이후에는 영구적으로 삭제됩니다.", Vector2(24, 104), Ui.W - 48, 13, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
-	_tiles(node, 156.0, CaseData.deleted_photos())
+	var photos := CaseFile.current.deleted_photos()
+	_tiles(node, 156.0, photos)
 	Ui.panel(node, Rect2(6, 262, 40, 20), Color(0, 0, 0, 0.55), 10)
-	Ui.label(node, "27일", Rect2(6, 262, 40, 20), 12, Color.WHITE, 600, HORIZONTAL_ALIGNMENT_CENTER)
+	Ui.label(node, photos[0]["left"], Rect2(6, 262, 40, 20), 12, Color.WHITE, 600, HORIZONTAL_ALIGNMENT_CENTER)
 	return node
