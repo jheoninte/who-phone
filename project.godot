@@ -7,8 +7,12 @@ config/name="수신인"
 config/description="모르는 사람의 아이폰이 도착했다. 긴급 연락처에는 당신의 주소가 적혀 있다."
 run/main_scene="res://scenes/main.tscn"
 run/low_processor_mode=true
+run/low_processor_mode.ios=false
 boot_splash/bg_color=Color(0.05, 0.055, 0.07, 1)
 boot_splash/show_image=false
+boot_splash/show_image.ios=true
+boot_splash/image="res://assets/boot.png"
+boot_splash/stretch_mode=0
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [autoload]
@@ -34,6 +38,7 @@ pointing/emulate_mouse_from_touch=true
 environment/defaults/default_clear_color=Color(0.05, 0.055, 0.07, 1)
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
 
 [internationalization]
 
