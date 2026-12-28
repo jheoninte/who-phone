@@ -92,6 +92,18 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory build/web
 
 `web/`에는 같은 내보내기 결과가 들어 있습니다. 이 폴더를 정적 사이트로 열면 브라우저에서 플레이할 수 있습니다.
 
+## 아이폰 빌드
+
+맥에 Xcode 26 이상, Godot 4.8, 같은 버전의 내보내기 템플릿이 필요합니다. `export_presets.cfg`의 iOS 프리셋에서 `application/app_store_team_id`에 Apple 팀 ID를 넣은 뒤 실행합니다.
+
+```bash
+mkdir -p build/ios
+godot --headless --path . --export-release "iOS" build/ios/who-phone.ipa
+open build/ios/who-phone.xcodeproj
+```
+
+프리셋은 Xcode 프로젝트까지만 만듭니다. 서명과 업로드는 Xcode에서 합니다. 아이폰 전용, 세로 고정, iOS 15 이상입니다. 앱 아이콘은 `ios/icon_1024.png`이고, 모서리는 iOS가 깎으므로 네모로 채워 둡니다.
+
 ## 구조
 
 - `scripts/phone_shell.gd`: 터치 판정, 시스템 제스처, 앱 창
