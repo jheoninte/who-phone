@@ -117,6 +117,8 @@ open build/ios/who-phone.xcodeproj
 
 프리셋은 Xcode 프로젝트까지만 만듭니다. 서명과 업로드는 Xcode에서 합니다. 아이폰 전용, 세로 고정, iOS 15 이상입니다. 앱 아이콘은 `ios/icon_1024.png`이고, 모서리는 iOS가 깎으므로 네모로 채워 둡니다.
 
+업로드 순서, App Store Connect 상태, 출시 전에 남은 일은 `docs/ios-handoff.md`에 있습니다.
+
 ## 구조
 
 - `scripts/phone_shell.gd`: 터치 판정, 시스템 제스처, 앱 창
