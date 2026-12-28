@@ -41,7 +41,7 @@ func _build() -> void:
 
 func _copy(page: Dictionary, x: float, y: float, width: float, last: bool) -> void:
 	Ui.label(_board, "%s  ·  %d / %d" % [heading, _index + 1, pages.size()], Rect2(x, y, width - 88, 24), 14, Color(1, 1, 1, 0.5), 600)
-	var skip := _button("건너뛰기", Rect2(x + width - 88, y - 6, 88, 32), Color(1, 1, 1, 0.12), _finish)
+	var skip := _button("건너뛰기", Rect2(x + width - 88, y - 6, 88, 32), Color(1, 1, 1, 0.12), _skip)
 	skip.add_theme_font_size_override("font_size", 13)
 	Ui.label(_board, page["title"], Rect2(x, y + 36, width, 40), 26, Color.WHITE, 700)
 	Ui.para(_board, page["body"], Vector2(x, y + 88), width, 16, Color(1, 1, 1, 0.82), 400, HORIZONTAL_ALIGNMENT_LEFT, 4)
@@ -49,7 +49,7 @@ func _copy(page: Dictionary, x: float, y: float, width: float, last: bool) -> vo
 	for i in pages.size():
 		dots += "●  " if i == _index else "○  "
 	Ui.label(_board, dots.strip_edges(), Rect2(x, (_board.size.y - 118), width, 24), 12, Color(1, 1, 1, 0.45), 500, HORIZONTAL_ALIGNMENT_CENTER)
-	_button("폰 열기" if last else "계속", Rect2(x, _board.size.y - 78, width, 50), Ui.BLUE, _advance if not last else _finish)
+	_button("폰 열기" if last else "계속", Rect2(x, _board.size.y - 78, width, 50), Ui.BLUE, _advance if not last else _open_phone)
 
 
 func _advance() -> void:
@@ -57,7 +57,13 @@ func _advance() -> void:
 	_build()
 
 
-func _finish() -> void:
+func _skip() -> void:
+	Analytics.track("prologue_skip", CaseFile.current.id, str(_index + 1))
+	finished.emit()
+
+
+func _open_phone() -> void:
+	Analytics.track("prologue_done", CaseFile.current.id)
 	finished.emit()
 
 

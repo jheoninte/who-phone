@@ -32,6 +32,8 @@ func _build() -> void:
 		var spot := Rect2(left + i * 456.0, 148, 444, 400) if _wide else Rect2(left, 134 + i * 326.0, space.x - left * 2.0, 312)
 		_card(cases[i], spot)
 	Ui.label(_board, "다음 폰은 아직 도착하지 않았습니다.", Rect2(left, 572 if _wide else 790, space.x - left * 2.0, 26), 14, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
+	if Analytics.collecting:
+		Ui.label(_board, "Google Analytics로 이용 통계를 수집합니다.", Rect2(left, 598 if _wide else 814, space.x - left * 2.0, 20), 12, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
 	_fit()
 
 

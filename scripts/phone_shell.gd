@@ -383,7 +383,7 @@ func open_menu() -> void:
 	var lines := run.clue_lines()
 	var body := "아직 맞춘 기록이 없습니다." if lines.is_empty() else "맞춘 기록\n" + " · ".join(lines)
 	var choices := [
-		["힌트 보기", func() -> void: alert.present("힌트", run.hint_text(not locked), [["확인", Callable()]])],
+		["힌트 보기", _show_hint],
 		["조작 방법", func() -> void: alert.present("조작 방법", "아래 가장자리를 위로 쓸면 홈.\n천천히 끌다 멈추면 앱 전환.\n왼쪽 가장자리를 밀면 뒤로.\n위 왼쪽을 내리면 알림, 오른쪽을 내리면 제어 센터.\n대화의 ＋ 에서 열어 본 기록을 보낼 수 있습니다.\n키보드에서는 Esc가 홈입니다.", [["확인", Callable()]])],
 		["사건 목록", put_down],
 		["처음부터", ask_restart],
@@ -392,6 +392,11 @@ func open_menu() -> void:
 	if EndingRecord.can_rewind():
 		choices.insert(1, ["결말 기록", ending.open_record])
 	alert.present("수사 메뉴", body, choices)
+
+
+func _show_hint() -> void:
+	Analytics.track("hint_open", CaseFile.current.id)
+	alert.present("힌트", run.hint_text(not locked), [["확인", Callable()]])
 
 
 func _on_minute(_hour: int, _minute: int) -> void:

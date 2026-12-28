@@ -92,8 +92,38 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory build/web
 
 `web/`에는 같은 내보내기 결과가 들어 있습니다. 이 폴더를 정적 사이트로 열면 브라우저에서 플레이할 수 있습니다.
 
+## 이용 통계 (Google Analytics 4)
+
+웹으로 내보낸 페이지에서만 동작합니다. 에디터, 맥, 아이폰 빌드에서는 아무것도 보내지 않습니다. 측정 코드는 `export_presets.cfg`의 `html/head_include`에 있고, 측정 ID가 `G-XXXXXXXX`인 동안에는 Google 코드를 불러오지 않으며 첫 화면의 안내도 나오지 않습니다.
+
+저장소에는 출시용 측정 ID만 넣습니다. 플레이 테스트용으로 내보낼 때는 내보낸 파일에서만 개발용 ID로 바꿉니다.
+
+```bash
+godot --headless --path . --export-release "Web" build/web/index.html
+perl -pi -e "s/'G-[A-Z0-9]+'/'G-개발용ID'/" build/web/index.html
+```
+
+| 사건 | 보내는 때 | `detail` |
+| --- | --- | --- |
+| `case_open` | 목록에서 폰을 열 때 | `fresh` 또는 `continue` |
+| `prologue_skip` | 건너뛰기를 누를 때 | 페이지 번호 (1부터) |
+| `prologue_done` | 폰 열기를 누를 때 | |
+| `unlock_fail` | 잠금 화면 암호가 틀릴 때 | 암호 화면을 연 뒤 틀린 횟수 |
+| `unlock_ok` * | 잠금이 처음 풀릴 때 | |
+| `call_done` * | 첫 전화를 받거나 거절할 때 | `accepted` 또는 `declined` |
+| `reply_sent` * | 첫 답장을 보낼 때 | 대화 상대 id |
+| `evidence_sent` | 기록을 보낼 때마다 | 기록 id |
+| `night_question` * | 밤의 물음이 올 때 | |
+| `ending_chosen` | 밤의 결말을 고를 때 | 결말 id |
+| `morning_start` * | 아침으로 넘어갈 때 | |
+| `case_complete` * | 그 사건의 마지막 결말을 볼 때 | 결말 id |
+| `hint_open` | 힌트를 열 때 | |
+
+\* 표시는 한 번의 진행에서 한 번만 셉니다. 다시 열어도 또 세지 않고, 물음으로 돌아가 다른 답을 고르면 결말은 다시 셉니다. 모든 사건에는 `case_id`가 함께 갑니다. 암호, 문자, 답장, 사진 설명, 메모 본문은 보내지 않으며, 플레이 테스트가 id와 숫자만 나가는지 확인합니다.
+
 ## 구조
 
+- `scripts/analytics.gd`: 이용 통계. 사건을 더할 때는 id와 숫자만 `Analytics.track()`에 넘깁니다.
 - `scripts/phone_shell.gd`: 터치 판정, 시스템 제스처, 앱 창
 - `scripts/story_director.gd`: 전화, 문자, 결말이 언제 오는지
 - `scripts/case_file.gd`: 폰 한 대에 필요한 내용의 틀. 화면은 모두 `CaseFile.current`에서 읽습니다.
