@@ -57,7 +57,8 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory build/web
 - `scripts/story_director.gd`: 전화, 문자, 결말이 언제 오는지
 - `scripts/case_data.gd`, `case_runtime.gd`: 사건 내용과 진행 상태
 - `scripts/apps/`: 앱 화면
-- `tools/make_art.py`: 아이콘과 사진을 그립니다. 배경을 바꾸면 `godot --headless --path . --script res://tools/make_blur.gd`도 실행합니다.
+- `assets/photos/*.jpg`: 이미지 생성 AI로 만든 사진과 배경화면. 실제 장소나 인물이 아닙니다. 메모의 손글씨는 게임이 글꼴로 씁니다.
+- `tools/make_art.py`: 앱 아이콘, 기호, 지도를 그립니다. 배경화면을 바꾸면 `godot --headless --path . --script res://tools/make_blur.gd`도 실행합니다.
 
 ## 테스트
 
@@ -67,10 +68,10 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory build/web
 godot --path . --resolution 480x960 res://tests/playthrough.tscn -- --fast=1.6
 ```
 
-`--only=edges`, `endings`, `switcher`, `tour`로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다.
+`--only=edges`, `endings`, `switcher`, `tour`, `album`으로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다.
 
 ## 아직 아닌 것
 
-진행 상황은 저장되지 않습니다. 전화 상대의 말은 음성 대신 자막으로 나오고, 사진은 그림입니다. 전화번호는 이야기 안에서만 쓰이며 실제로 연결되지 않습니다.
+진행 상황은 저장되지 않습니다. 전화 상대의 말은 음성 대신 자막으로 나옵니다. 전화번호는 이야기 안에서만 쓰이며 실제로 연결되지 않습니다.
 
 글꼴은 Noto Sans KR과 나눔손글씨 펜이며 둘 다 SIL OFL입니다 (`assets/fonts/`).
