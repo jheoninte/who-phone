@@ -92,6 +92,22 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory build/web
 
 `web/`에는 같은 내보내기 결과가 들어 있습니다. 이 폴더를 정적 사이트로 열면 브라우저에서 플레이할 수 있습니다.
 
+## 구조
+
+- `scripts/phone_shell.gd`: 터치 판정, 시스템 제스처, 앱 창
+- `scripts/story_director.gd`: 전화, 문자, 결말이 언제 오는지
+- `scripts/case_file.gd`: 폰 한 대에 필요한 내용의 틀. 화면은 모두 `CaseFile.current`에서 읽습니다.
+- `scripts/cases/`: 사건마다 내용(`_case`), 진행 상태와 힌트(`_run`), 고유한 전개(`_story`). 이야기 시계에 맞춰 스스로 움직이는 인물은 `minute_passed()`에서 다룹니다.
+- `scripts/case_runtime.gd`: 두 사건이 함께 쓰는 진행 상태
+- `scripts/case_shelf.gd`, `shelf_screen.gd`: 사건 목록. 사건을 열 수 있는지는 `CaseShelf.can_open()` 한 곳에서 정하며, 구매 확인을 붙일 자리입니다. 지금은 항상 열립니다.
+- `scripts/prologue_screen.gd`: 저장이 없는 사건 앞에 나오는 프롤로그.
+- `scripts/autosave.gd`: 자동 저장. 사건 내용이 바뀌어 예전 저장과 맞지 않으면 `VERSION`을 올립니다. 이야기에 필요한 예약은 `StoryDirector.later()`로 걸어야 저장됩니다.
+- `scripts/ending_record.gd`: 본 결말의 기록. 되돌아가기를 허용할지는 `can_rewind()` 한 곳에서 정합니다.
+- `scripts/apps/`: 앱 화면
+- `assets/photos/*.jpg`: 이미지 생성 AI로 만든 사진과 배경화면. 실제 장소나 인물이 아닙니다. 메모의 손글씨는 게임이 글꼴로 씁니다.
+- `tools/make_art.py`: 앱 아이콘, 기호, 지도를 그립니다. 배경화면을 바꾸면 `godot --headless --path . --script res://tools/make_blur.gd`도 실행합니다.
+- `scripts/analytics.gd`: 이용 통계. 사건을 더할 때는 id와 숫자만 `Analytics.track()`에 넘깁니다.
+
 ## 이용 통계 (Google Analytics 4)
 
 웹으로 내보낸 페이지에서만 동작합니다. 에디터, 맥, 아이폰 빌드에서는 아무것도 보내지 않습니다. 측정 코드는 `export_presets.cfg`의 `html/head_include`에 있고, 측정 ID가 `G-XXXXXXXX`인 동안에는 Google 코드를 불러오지 않으며 첫 화면의 안내도 나오지 않습니다.
@@ -120,22 +136,6 @@ perl -pi -e "s/'G-[A-Z0-9]+'/'G-개발용ID'/" build/web/index.html
 | `hint_open` | 힌트를 열 때 | |
 
 \* 표시는 한 번의 진행에서 한 번만 셉니다. 다시 열어도 또 세지 않고, 물음으로 돌아가 다른 답을 고르면 결말은 다시 셉니다. 모든 사건에는 `case_id`가 함께 갑니다. 암호, 문자, 답장, 사진 설명, 메모 본문은 보내지 않으며, 플레이 테스트가 id와 숫자만 나가는지 확인합니다.
-
-## 구조
-
-- `scripts/analytics.gd`: 이용 통계. 사건을 더할 때는 id와 숫자만 `Analytics.track()`에 넘깁니다.
-- `scripts/phone_shell.gd`: 터치 판정, 시스템 제스처, 앱 창
-- `scripts/story_director.gd`: 전화, 문자, 결말이 언제 오는지
-- `scripts/case_file.gd`: 폰 한 대에 필요한 내용의 틀. 화면은 모두 `CaseFile.current`에서 읽습니다.
-- `scripts/cases/`: 사건마다 내용(`_case`), 진행 상태와 힌트(`_run`), 고유한 전개(`_story`). 이야기 시계에 맞춰 스스로 움직이는 인물은 `minute_passed()`에서 다룹니다.
-- `scripts/case_runtime.gd`: 두 사건이 함께 쓰는 진행 상태
-- `scripts/case_shelf.gd`, `shelf_screen.gd`: 사건 목록. 사건을 열 수 있는지는 `CaseShelf.can_open()` 한 곳에서 정하며, 구매 확인을 붙일 자리입니다. 지금은 항상 열립니다.
-- `scripts/prologue_screen.gd`: 저장이 없는 사건 앞에 나오는 프롤로그.
-- `scripts/autosave.gd`: 자동 저장. 사건 내용이 바뀌어 예전 저장과 맞지 않으면 `VERSION`을 올립니다. 이야기에 필요한 예약은 `StoryDirector.later()`로 걸어야 저장됩니다.
-- `scripts/ending_record.gd`: 본 결말의 기록. 되돌아가기를 허용할지는 `can_rewind()` 한 곳에서 정합니다.
-- `scripts/apps/`: 앱 화면
-- `assets/photos/*.jpg`: 이미지 생성 AI로 만든 사진과 배경화면. 실제 장소나 인물이 아닙니다. 메모의 손글씨는 게임이 글꼴로 씁니다.
-- `tools/make_art.py`: 앱 아이콘, 기호, 지도를 그립니다. 배경화면을 바꾸면 `godot --headless --path . --script res://tools/make_blur.gd`도 실행합니다.
 
 ## 테스트
 
