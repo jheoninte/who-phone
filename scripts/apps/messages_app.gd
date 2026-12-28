@@ -61,8 +61,8 @@ func refresh() -> void:
 	_fill_list()
 	if open_thread != "":
 		_mark_read()
-		_fill_thread(true)
 		_fill_tray()
+		_fill_thread(true)
 
 
 func set_typing(tid: String, on: bool) -> void:
