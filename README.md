@@ -32,6 +32,8 @@
 - 사진의 최근 삭제된 항목은 휴대폰 암호로 엽니다. 클라우드는 이 주소에 처음 머문 날로 잠긴 백업을 엽니다. 복구된 기록은 편지와 맞지 않습니다.
 - 켜 둔 불로 끝난 뒤에는 다음 날 아침으로 넘어갑니다. 아침 창밖 사진과 아침에 온 메일을 확인하면 알 수 없는 번호가 다시 묻고, 그 답에 따라 아침이 갈립니다.
 
+결말은 여섯 개입니다. 하나라도 본 뒤에는 마지막 화면이나 수사 메뉴(시계 길게 누르기)에서 "결말 기록"을 열어 밤이나 아침의 물음으로 돌아가 다르게 답할 수 있습니다. 본 결말의 기록은 처음부터 다시 해도 남습니다.
+
 이야기 시계는 창이 앞에 있을 때만 흐릅니다.
 
 진행은 약 1초마다 자동으로 저장되고, 다시 열면 이어집니다. 문자, 통화 기록, 찍은 사진, 푼 암호, 시각과 아직 오지 않은 연락까지 남습니다. 앱은 닫힌 채 홈 화면이나 잠금화면에서 시작하고, 보내지 않은 답장은 남지 않습니다. 처음부터 하려면 상태바 왼쪽 시계를 길게 눌러 "처음부터"를 고릅니다. 웹에서는 그 브라우저에만 저장되므로 주소나 포트가 바뀌면 이어지지 않습니다.
@@ -59,6 +61,7 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory build/web
 - `scripts/story_director.gd`: 전화, 문자, 결말이 언제 오는지
 - `scripts/case_data.gd`, `case_runtime.gd`: 사건 내용과 진행 상태
 - `scripts/autosave.gd`: 자동 저장. 사건 내용이 바뀌어 예전 저장과 맞지 않으면 `VERSION`을 올립니다. 이야기에 필요한 예약은 `StoryDirector.later()`로 걸어야 저장됩니다.
+- `scripts/ending_record.gd`: 본 결말의 기록. 되돌아가기를 허용할지는 `can_rewind()` 한 곳에서 정합니다.
 - `scripts/apps/`: 앱 화면
 - `assets/photos/*.jpg`: 이미지 생성 AI로 만든 사진과 배경화면. 실제 장소나 인물이 아닙니다. 메모의 손글씨는 게임이 글꼴로 씁니다.
 - `tools/make_art.py`: 앱 아이콘, 기호, 지도를 그립니다. 배경화면을 바꾸면 `godot --headless --path . --script res://tools/make_blur.gd`도 실행합니다.
@@ -71,7 +74,7 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory build/web
 godot --path . --resolution 480x960 res://tests/playthrough.tscn -- --fast=1.6
 ```
 
-`--only=edges`, `endings`, `switcher`, `tour`, `album`, `sender`, `saves`로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다.
+`--only=edges`, `endings`, `switcher`, `tour`, `album`, `sender`, `saves`, `rewind`로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다.
 
 ## 아직 아닌 것
 
