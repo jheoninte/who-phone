@@ -41,6 +41,8 @@ func _build() -> void:
 		_card(cases[i], spot)
 	var foot := 572.0 if _wide else (768.0 if many else 790.0)
 	Ui.label(_board, "다음 폰은 아직 도착하지 않았습니다.", Rect2(left, foot, space.x - left * 2.0, 26), 14, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
+	if Analytics.collecting:
+		Ui.label(_board, "Google Analytics로 이용 통계를 수집합니다.", Rect2(left, foot + 25.0, space.x - left * 2.0, 20), 12, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
 	_fit()
 
 

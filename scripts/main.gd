@@ -27,6 +27,7 @@ func _ready() -> void:
 
 func _leave_shelf(case: CaseFile) -> void:
 	CaseShelf.remember(case.id)
+	Analytics.track("case_open", case.id, "fresh" if AutoSave.read(case).is_empty() else "continue")
 	var fade := create_tween()
 	fade.tween_property(_shelf, "modulate:a", 0.0, 0.25)
 	fade.tween_callback(func() -> void:

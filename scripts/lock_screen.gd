@@ -193,6 +193,7 @@ func _build_pass() -> void:
 	pad.position.y = 150
 	pad.accepted.connect(os.unlock)
 	pad.rejected.connect(func(count: int) -> void:
+		Analytics.track("unlock_fail", CaseFile.current.id, str(count))
 		if count >= 2:
 			pad._title.text = "긴급에서 의료 정보를 볼 수 있습니다")
 	Ui.text_button(_pass, "긴급", Rect2(34, 752, 90, 40), Color.WHITE, _open_emergency, 17)

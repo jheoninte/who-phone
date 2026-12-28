@@ -9,6 +9,8 @@ var fast := 1.0
 var only := ""
 var failed := false
 var finished := false
+## Every analytics event so far, as "name:case:detail".
+var events := PackedStringArray()
 
 
 func _ready() -> void:
@@ -19,6 +21,8 @@ func _ready() -> void:
 			fast = float(arg.trim_prefix("--fast="))
 		if arg.begins_with("--only="):
 			only = arg.trim_prefix("--only=")
+	Analytics.tracked.connect(func(event_name: String, case_id: String, detail: String) -> void:
+		events.append("%s:%s:%s" % [event_name, case_id, detail]))
 	AutoSave.folder = "user://playthrough_%s/" % only
 	DirAccess.make_dir_recursive_absolute(AutoSave.folder)
 	clean_up()
@@ -33,11 +37,27 @@ func _ready() -> void:
 		await call(only)
 	else:
 		await story()
+	check_events_are_ids()
 	failed = failed or not finished
 	get_tree().call_group("autosave", "stop")
 	clean_up()
 	print("PLAYTHROUGH ", "FAILED" if failed else "OK")
 	get_tree().quit(1 if failed else 0)
+
+
+## Nothing the player reads or types may leave the page: ids and counts have no Korean and no spaces.
+func check_events_are_ids() -> void:
+	var plain := RegEx.create_from_string("^[a-z_]+:(addressee|lost|room):[a-z0-9_:]*$")
+	var codes := [AddresseeCase.new().passcode, LostCase.new().passcode, RoomCase.new().passcode]
+	for event in events:
+		if plain.search(event) == null or codes.any(func(code: String) -> bool: return event.contains(code)):
+			check("analytics sends only ids: " + event, false)
+
+
+func check_events(what: String, expected: Array) -> void:
+	check(what, Array(events) == expected)
+	if Array(events) != expected:
+		print("       got ", events)
 
 
 func clean_up() -> void:
@@ -200,6 +220,11 @@ func story() -> void:
 	await until("next day card", func() -> bool: return phone.ending.visible, 40)
 	await wait(5.0)
 	await snap("next_day")
+	check_events("analytics follows the whole night once", [
+		"prologue_skip:addressee:1", "unlock_fail:addressee:1", "unlock_ok:addressee:", "call_done:addressee:accepted",
+		"reply_sent:addressee:yunjae", "night_question:addressee:", "ending_chosen:addressee:light", "morning_start:addressee:",
+		"case_complete:addressee:truth",
+	])
 	finished = true
 
 
@@ -1317,6 +1342,12 @@ func shelf() -> void:
 	phone.open_menu()
 	await wait(0.4)
 	await snap("menu")
+	await tap_text("힌트 보기")
+	await wait(0.4)
+	await tap_text("확인")
+	await wait(0.4)
+	phone.open_menu()
+	await wait(0.4)
 	await load_game(tap_text.bind("사건 목록"))
 	check("back at the list", phone == null)
 	check("time stands still on the list", not StoryClock.running)
@@ -1353,12 +1384,18 @@ func shelf() -> void:
 	await load_game(tap_text.bind("처음부터"))
 	check("starting over keeps the phone open", phone != null and CaseFile.current.id == "lost" and phone.locked)
 	check("and leaves the other case alone", not AutoSave.read(AddresseeCase.new()).is_empty())
+	check_events("analytics follows the list and the prologues", [
+		"case_open:lost:fresh", "prologue_done:lost:", "unlock_ok:lost:", "hint_open:lost:",
+		"case_open:addressee:fresh", "prologue_done:addressee:", "case_open:lost:continue", "prologue_skip:lost:1",
+	])
 	EndingRecord.add("lost_hand")
+	Analytics.collecting = true
 	phone.put_down()
 	await wait(0.6)
 	get_window().size = Vector2i(1280, 760)
 	await wait(0.6)
 	await snap("list_wide")
+	check("the list says it collects statistics", find_label(get_tree().current_scene, "Google Analytics로 이용 통계를 수집합니다.") != null)
 	finished = true
 
 
@@ -1515,6 +1552,7 @@ func records() -> void:
 	await send_record("콩이의 사진")
 	await until("sister answers in the morning", func() -> bool: return phone.run.thread_by_id("sister")["messages"].back()["text"].begins_with("그 사진 날짜"))
 	await snap("sister_morning")
+	check("sent records are tracked by id", events.has("evidence_sent:lost:memorial") and events.has("evidence_sent:lost:mail:order"))
 	finished = true
 
 
@@ -1663,6 +1701,10 @@ func room() -> void:
 	await until("morning ending", func() -> bool: return phone.ending.visible, 40)
 	await wait(5.0)
 	await snap("room_police_morning")
+	check_events("analytics follows case 3 once", [
+		"prologue_skip:room:1", "unlock_ok:room:", "call_done:room:accepted", "reply_sent:room:wife", "night_question:room:",
+		"ending_chosen:room:room_keep", "morning_start:room:", "case_complete:room:room_morning_police",
+	])
 	finished = true
 
 

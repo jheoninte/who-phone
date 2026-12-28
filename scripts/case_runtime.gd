@@ -34,6 +34,8 @@ var beats: Array = []
 var card := ""
 ## The saved case at each question, "night" and "morning", for going back to answer differently.
 var checkpoints := {}
+## Analytics events that count once per playthrough. Saved, so a reload does not count them again.
+var tracked := {}
 
 
 func _init() -> void:
@@ -57,6 +59,13 @@ func restore(saved: Dictionary) -> void:
 	for key in saved:
 		if key in self:
 			set(key, saved[key])
+
+
+func track_once(event_name: String, detail := "") -> void:
+	if tracked.has(event_name):
+		return
+	tracked[event_name] = true
+	Analytics.track(event_name, CaseFile.current.id, detail)
 
 
 func thread_by_id(tid: String) -> Dictionary:
@@ -278,6 +287,7 @@ func offer_choice() -> void:
 
 func choose_ending(ending: String) -> void:
 	ending_id = ending
+	Analytics.track("ending_chosen", CaseFile.current.id, ending)
 
 
 func begin_morning(clock: String) -> void:

@@ -41,6 +41,7 @@ func resume() -> void:
 
 
 func unlocked() -> void:
+	run.track_once("unlock_ok")
 	if _call_armed or run.call_handled:
 		return
 	_call_armed = true
@@ -100,6 +101,7 @@ func stepped_away() -> void:
 func call_finished(accepted: bool) -> void:
 	if run.call_handled:
 		return
+	run.track_once("call_done", "accepted" if accepted else "declined")
 	var follow := run.call_followup(accepted)
 	later(4.0, _follow_up.bind(follow["thread"], follow["text"]))
 
@@ -150,6 +152,7 @@ func evidence_sent(tid: String, item_id: String) -> void:
 	var item := run.evidence_item(item_id)
 	if item.is_empty():
 		return
+	Analytics.track("evidence_sent", CaseFile.current.id, item_id)
 	var again := run.already_shown(tid, item_id)
 	run.send_evidence(tid, item, StoryClock.clock_text())
 	os.sound.play("sent", -9.0)
@@ -165,6 +168,7 @@ func evidence_sent(tid: String, item_id: String) -> void:
 
 
 func reply_sent(tid: String, reply: Dictionary) -> void:
+	run.track_once("reply_sent", tid)
 	run.send_reply(tid, reply["label"], StoryClock.clock_text())
 	os.sound.play("sent", -9.0)
 	os.refresh_app("messages")
@@ -214,6 +218,7 @@ func _offer_choice() -> void:
 		later(2.0, _offer_choice)
 		return
 	run.offer_choice()
+	run.track_once("night_question")
 	_put_question("night")
 
 
@@ -276,6 +281,7 @@ func _show_ending(ending_id: String) -> void:
 	if ending_id == CaseFile.current.continues:
 		os.ending.present(card, CaseFile.current.continue_label, _begin_morning)
 	else:
+		run.track_once("case_complete", ending_id)
 		os.ending.present(card, "기록 다시 보기", _after_last_card, true)
 
 
@@ -292,6 +298,7 @@ func _after_night_card() -> void:
 
 func _begin_morning() -> void:
 	run.card = ""
+	run.track_once("morning_start")
 	StoryClock.begin_morning()
 	os.notices.clear()
 	run.begin_morning(StoryClock.clock_text())
