@@ -1,6 +1,6 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . res://tests/playthrough.tscn -- [--shots=/dir] [--fast=6] [--only=edges|tour|switcher|endings|album|sender|saves]
+## godot --path . res://tests/playthrough.tscn -- [--shots=/dir] [--fast=6] [--only=edges|tour|switcher|endings|album|sender|saves|rewind]
 
 var phone: PhoneShell
 var shots := ""
@@ -21,6 +21,8 @@ func _ready() -> void:
 			only = arg.trim_prefix("--only=")
 	AutoSave.path = "user://playthrough.save"
 	AutoSave.erase()
+	EndingRecord.path = "user://playthrough_endings.save"
+	DirAccess.remove_absolute(EndingRecord.path)
 	var tree := get_tree()
 	await tree.process_frame
 	tree.current_scene = null
@@ -33,6 +35,7 @@ func _ready() -> void:
 	failed = failed or not finished
 	get_tree().call_group("autosave", "stop")
 	DirAccess.remove_absolute(AutoSave.path)
+	DirAccess.remove_absolute(EndingRecord.path)
 	print("PLAYTHROUGH ", "FAILED" if failed else "OK")
 	get_tree().quit(1 if failed else 0)
 
@@ -329,6 +332,8 @@ func reply_unknown(text: String, name: String) -> void:
 	await tap(Vector2(195, 90))
 	await wait(1.0)
 	check(name + " thread open", phone.is_reading("unknown"))
+	var pan: Pan = phone.cards["messages"].view._thread_pan
+	check(name + " question is in view", pan.offset >= pan.limit() - 2.0)
 	await snap(name)
 	await tap_text(text)
 	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
@@ -505,7 +510,11 @@ func endings() -> void:
 		var card := CaseData.morning_ending(want[1]) if want[2] else CaseData.ending(want[1])
 		check(want[1] + " card shown", find_label(phone.ending, card["title"]) != null)
 		StoryClock.hour = 1
-		await load_game(tap_text.bind("처음부터 다시"))
+		await tap_text("다른 결말 보기")
+		await wait(0.4)
+		await tap_text("처음부터 다시")
+		await wait(0.4)
+		await load_game(tap_text.bind("처음부터"))
 		check("restart rewinds everything", StoryClock.hour == 23 and phone.locked and not phone.run.ended)
 	finished = true
 
@@ -710,7 +719,7 @@ func saves() -> void:
 	check("restart outlives a reload", phone.locked and not phone.run.morning and phone.run.captures.is_empty())
 	get_tree().call_group("autosave", "stop")
 	for bad in [PackedByteArray([1, 2, 3]), "this is not a saved case".to_utf8_buffer(), var_to_bytes({"version": -1})]:
-		AutoSave._store(bad)
+		AutoSave.store(AutoSave.path, bad)
 		check("unusable file is ignored", AutoSave.read().is_empty())
 	finished = true
 
@@ -723,3 +732,106 @@ func reopen(when: String) -> void:
 	await load_game(get_tree().reload_current_scene)
 	print("  --  reopened ", when)
 	await wait(0.3)
+
+
+## Sees all six endings in one case by going back to each question.
+func rewind() -> void:
+	phone.director._call_armed = true
+	phone.lock.wake()
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0308")
+	await wait(1.0)
+	phone.open_menu()
+	await wait(0.4)
+	check("no record before the first ending", find_label(phone, "결말 기록") == null)
+	await tap_text("닫기")
+	phone.run.call_handled = true
+	phone.run.ended = true
+	phone.run.mail_opened = true
+	phone.director.check_choice()
+	await until("night question", func() -> bool: return phone.run.checkpoints.has("night"))
+	phone.open_app("messages", {"thread": "unknown"})
+	await answer("문을 열게요.", "door")
+	await tap_text("다른 결말 보기")
+	await wait(0.6)
+	await snap("record_first")
+	check("morning cannot be reached yet", find_label(phone, "이번 진행에서는 아직 이 물음에 닿지 않았습니다.") != null)
+	await tap_text("닫기")
+	await wait(0.3)
+	check("closing returns to the card", find_label(phone.ending, "열린 문") != null and phone.ending.visible)
+	await tap_text("다른 결말 보기")
+	await wait(0.4)
+	phone.nudge_volume(-0.35)
+	var level := phone.sound.volume
+	await back_to("night")
+	check("only the question is left to answer", phone.run.ending_id == "" and phone.run.card == "" and phone.run.beats.is_empty())
+	check("sound setting stays as it is now", is_equal_approx(phone.sound.volume, level))
+	await answer("경찰에 알릴게요.", "police")
+	await tap_text("기록 다시 보기")
+	await wait(1.0)
+	await reopen("with a question to go back to")
+	phone.open_menu()
+	await wait(0.4)
+	await snap("menu_with_record")
+	await tap_text("결말 기록")
+	await wait(0.5)
+	await back_to("night")
+	await answer("불은 켜 둘게요.", "light", 6.0)
+	await tap_text("다음 날 아침")
+	await wait(3.0)
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0308")
+	await wait(1.0)
+	phone.director.photo_seen("p7")
+	phone.director.cloud_opened()
+	phone.director.mail_seen(CaseData.morning_mail())
+	await until("morning question", func() -> bool: return phone.run.checkpoints.has("morning"))
+	phone.open_app("messages", {"thread": "unknown"})
+	await answer("문을 열게요.", "open")
+	for next in [["불은 그대로 둘게요.", "stay"], ["들어갔다는 기록을 봤어요.", "truth"]]:
+		await tap_text("다른 결말 보기")
+		await wait(0.5)
+		await back_to("morning")
+		check("still morning", phone.run.morning and StoryClock.day == 28 and phone.run.morning_ending == "")
+		await answer(next[0], next[1])
+	await tap_text("다른 결말 보기")
+	await wait(0.6)
+	await snap("record_full")
+	check("all six recorded", EndingRecord.seen().size() == EndingRecord.total() and find_label(phone, "아직 보지 못한 결말") == null)
+	await back_to("night")
+	check("back from the morning to the night", not phone.run.morning and StoryClock.day == 27)
+	check("the morning question is still kept", phone.run.checkpoints.has("morning"))
+	phone.open_menu()
+	await wait(0.4)
+	await tap_text("처음부터")
+	await wait(0.4)
+	await load_game(tap_text.bind("처음부터"))
+	check("starting over keeps the record but not the questions", EndingRecord.seen().size() == 6 and phone.run.checkpoints.is_empty() and phone.locked)
+	finished = true
+
+
+func answer(text: String, ending: String, extra := 5.0) -> void:
+	await wait(0.9)
+	await tap_text(text)
+	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
+	await tap_node(phone.cards["messages"].view._send)
+	await until(ending + " card", func() -> bool: return phone.ending.visible)
+	check(ending + " recorded", EndingRecord.seen().has(ending))
+	await wait(extra + 1.0)
+
+
+func back_to(moment: String) -> void:
+	var button: Label = find_buttons("이 물음으로 돌아가기")[0 if moment == "night" else -1]
+	await tap_node(button)
+	await wait(0.4)
+	await snap("rewind_" + moment)
+	await load_game(tap_text.bind("돌아가기"))
+	await until("back at the %s question" % moment, func() -> bool: return phone.is_reading("unknown"))
+	check("three answers again", phone.run.thread_by_id("unknown")["replies"].size() == 3)
+	check("question is the last message", phone.run.thread_by_id("unknown")["messages"].back()["text"] == (CaseRuntime.CHOICE_QUESTION if moment == "night" else CaseRuntime.MORNING_QUESTION))
+
+
+func find_buttons(text: String) -> Array:
+	return phone.ending.find_children("*", "Label", true, false).filter(func(label: Label) -> bool: return label.text == text)

@@ -4,6 +4,16 @@ extends RefCounted
 const LIGHT_TEXT := "아직 켜져 있네. 그 집에 있는 사람은 그대로 두자."
 const CHOICE_QUESTION := "편지를 읽었구나. 문을 열 거야?"
 const MORNING_QUESTION := "아침 사진을 봤지. 문을 열 거야?"
+const CHOICE_REPLIES := [
+	{"label": "문을 열게요.", "answer": "현관 앞에 있을게. 문은 네가 열어.", "ending": "door"},
+	{"label": "경찰에 알릴게요.", "answer": "그럼 그 폰은 네 손에서 떠난다. 기록도 같이.", "ending": "police"},
+	{"label": "불은 켜 둘게요.", "answer": "문은 열지 마. 불만 남겨 둬.", "ending": "light"},
+]
+const MORNING_REPLIES := [
+	{"label": "문을 열게요.", "answer": "그럼 창밖은 보지 마.", "morning": "open"},
+	{"label": "들어갔다는 기록을 봤어요.", "answer": "그럼 이제, 누가 그 방에 있었는지 알겠지.", "morning": "truth"},
+	{"label": "불은 그대로 둘게요.", "answer": "그래. 꺼질 때까지 보고 있을게.", "morning": "stay"},
+]
 const FINAL_TEXT := "불을 끄지 마. 그 집에 있는 사람이 너라는 걸, 이제 알겠어."
 
 var threads: Array = []
@@ -38,6 +48,8 @@ var morning_ending := ""
 var beats: Array = []
 ## The story card on screen: "night", "branch", "morning" or none.
 var card := ""
+## The saved case at each question, "night" and "morning", for going back to answer differently.
+var checkpoints := {}
 
 
 func _init() -> void:
@@ -216,11 +228,7 @@ func offer_choice() -> void:
 	var thread := thread_by_id("unknown")
 	if thread.is_empty():
 		return
-	thread["replies"] = [
-		{"label": "문을 열게요.", "answer": "현관 앞에 있을게. 문은 네가 열어.", "ending": "door"},
-		{"label": "경찰에 알릴게요.", "answer": "그럼 그 폰은 네 손에서 떠난다. 기록도 같이.", "ending": "police"},
-		{"label": "불은 켜 둘게요.", "answer": "문은 열지 마. 불만 남겨 둬.", "ending": "light"},
-	]
+	thread["replies"] = CHOICE_REPLIES.duplicate(true)
 
 
 func choose_ending(ending: String) -> void:
@@ -242,11 +250,7 @@ func offer_morning() -> void:
 	var thread := thread_by_id("unknown")
 	if thread.is_empty():
 		return
-	thread["replies"] = [
-		{"label": "문을 열게요.", "answer": "그럼 창밖은 보지 마.", "morning": "open"},
-		{"label": "들어갔다는 기록을 봤어요.", "answer": "그럼 이제, 누가 그 방에 있었는지 알겠지.", "morning": "truth"},
-		{"label": "불은 그대로 둘게요.", "answer": "그래. 꺼질 때까지 보고 있을게.", "morning": "stay"},
-	]
+	thread["replies"] = MORNING_REPLIES.duplicate(true)
 
 
 func choose_morning(ending: String) -> void:
@@ -312,11 +316,11 @@ func hint_text(unlocked: bool) -> String:
 	if morning and morning_ending == "":
 		return "알 수 없는 번호가 아침에 다시 묻습니다."
 	if morning_ending != "":
-		return "이 아침의 선택은 기록에 남았습니다. 처음부터 다시 하면 다른 답을 고를 수 있습니다."
+		return "이 아침의 선택은 기록에 남았습니다. 시계를 길게 눌러 결말 기록을 열면 물음으로 돌아가 다른 답을 고를 수 있습니다."
 	if not cloud_opened:
 		return "클라우드의 잠긴 백업을 보세요. 보안 질문은 지도에 남은, 이 주소에 처음 머문 날입니다."
 	if ending_id == "":
 		return "알 수 없는 번호가 편지를 읽었는지 다시 묻습니다. 그 답에 따라 밤이 갈립니다."
 	if ending_id == "light" and not morning:
 		return "켜 둔 불 다음에, 다음 날 아침으로 넘어갈 수 있습니다."
-	return "이 밤의 선택은 기록에 남았습니다. 처음부터 다시 하면 다른 답을 고를 수 있습니다."
+	return "이 밤의 선택은 기록에 남았습니다. 시계를 길게 눌러 결말 기록을 열면 물음으로 돌아가 다른 답을 고를 수 있습니다."

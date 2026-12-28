@@ -72,6 +72,24 @@ static func restart(tree: SceneTree) -> void:
 	tree.reload_current_scene()
 
 
+func ask_restart() -> void:
+	alert.present("처음부터 다시 할까요?", "저장된 진행이 지워집니다.\n본 결말의 기록은 남습니다.", [["취소", Callable()], ["처음부터", func() -> void: PhoneShell.restart(get_tree())]])
+
+
+func ask_rewind(moment: String) -> void:
+	alert.present("이 물음으로 돌아갈까요?", "그 뒤의 진행은 지워집니다.\n본 결말의 기록은 남습니다.", [["취소", Callable()], ["돌아가기", _rewind.bind(moment)]])
+
+
+## Going back is loading the case as it was at the question, with today's phone settings.
+func _rewind(moment: String) -> void:
+	var saved: Dictionary = run.checkpoints[moment].duplicate(true)
+	saved["run"]["checkpoints"] = run.checkpoints
+	saved["phone"] = state().merged({"locked": false, "notices": saved["phone"]["notices"], "open": "unknown"}, true)
+	get_tree().call_group("autosave", "stop")
+	AutoSave.store(AutoSave.path, var_to_bytes(saved))
+	get_tree().reload_current_scene()
+
+
 func _ready() -> void:
 	size = Vector2(Ui.W, Ui.H)
 	clip_contents = true
@@ -126,7 +144,7 @@ func _ready() -> void:
 	_banner_layer = Ui.layer(self)
 	ending = EndingScreen.new()
 	add_child(ending)
-	ending.setup()
+	ending.setup(self)
 	alert = AlertBox.new()
 	add_child(alert)
 	alert.setup()
@@ -189,7 +207,10 @@ func _resume(saved: Dictionary) -> void:
 		return
 	lock.visible = false
 	director.unlocked()
-	director.after(1.2, _settle_at_home)
+	if saved.has("open"):
+		director.after(0.7, open_app.bind("messages", {"thread": saved["open"]}))
+	else:
+		director.after(1.2, _settle_at_home)
 
 
 func _settle_at_home() -> void:
@@ -343,12 +364,15 @@ func open_menu() -> void:
 	sound.key()
 	var lines := run.clue_lines()
 	var body := "아직 맞춘 기록이 없습니다." if lines.is_empty() else "맞춘 기록\n" + " · ".join(lines)
-	alert.present("수사 메뉴", body, [
+	var choices := [
 		["힌트 보기", func() -> void: alert.present("힌트", run.hint_text(not locked), [["확인", Callable()]])],
 		["조작 방법", func() -> void: alert.present("조작 방법", "아래 가장자리를 위로 쓸면 홈.\n천천히 끌다 멈추면 앱 전환.\n왼쪽 가장자리를 밀면 뒤로.\n위 왼쪽을 내리면 알림, 오른쪽을 내리면 제어 센터.\n키보드에서는 Esc가 홈입니다.", [["확인", Callable()]])],
-		["처음부터", func() -> void: alert.present("처음부터 다시 할까요?", "저장된 진행이 지워집니다.", [["취소", Callable()], ["처음부터", func() -> void: PhoneShell.restart(get_tree())]])],
+		["처음부터", ask_restart],
 		["닫기", Callable()],
-	])
+	]
+	if EndingRecord.can_rewind():
+		choices.insert(1, ["결말 기록", ending.open_record])
+	alert.present("수사 메뉴", body, choices)
 
 
 func _on_minute(_hour: int, _minute: int) -> void:

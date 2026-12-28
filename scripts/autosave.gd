@@ -31,14 +31,17 @@ func _notification(what: int) -> void:
 func save() -> void:
 	if not _active:
 		return
-	var state := {"version": VERSION, "run": os.run.state(), "clock": StoryClock.state(), "phone": os.state()}
-	var bytes := var_to_bytes(state)
-	if bytes != _last and _store(bytes):
+	var bytes := var_to_bytes(snapshot(os))
+	if bytes != _last and store(path, bytes):
 		_last = bytes
 
 
 func stop() -> void:
 	_active = false
+
+
+static func snapshot(shell: PhoneShell) -> Dictionary:
+	return {"version": VERSION, "run": shell.run.state(), "clock": StoryClock.state(), "phone": shell.state()}
 
 
 ## Empty when there is nothing to continue, including a damaged or outdated file.
@@ -56,14 +59,14 @@ static func read() -> Dictionary:
 
 ## Writes an empty file instead of deleting: the browser only syncs its storage when a file is written.
 static func erase() -> void:
-	_store(PackedByteArray())
+	store(path, PackedByteArray())
 
 
-static func _store(bytes: PackedByteArray) -> bool:
-	var draft := path + ".tmp"
+static func store(target: String, bytes: PackedByteArray) -> bool:
+	var draft := target + ".tmp"
 	var file := FileAccess.open(draft, FileAccess.WRITE)
 	if file == null:
 		return false
 	file.store_buffer(bytes)
 	file.close()
-	return DirAccess.rename_absolute(draft, path) == OK
+	return DirAccess.rename_absolute(draft, target) == OK

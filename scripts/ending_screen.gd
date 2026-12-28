@@ -1,19 +1,28 @@
 class_name EndingScreen
 extends TouchArea
+## Story cards, and the record of endings that opens over them or from the menu.
+
+var os: PhoneShell
 
 var _stack: Control
+var _record: Control
+var _over_card := false
 
 
-func setup() -> void:
+func setup(shell: PhoneShell) -> void:
+	os = shell
 	feedback = Feedback.NONE
 	visible = false
 	size = Vector2(Ui.W, Ui.H)
 	Ui.panel(self, Rect2(0, 0, Ui.W, Ui.H), Color("08090d"))
 	_stack = Ui.layer(self)
+	_record = Ui.layer(self)
 
 
-func present(card: Dictionary, action_text: String, action: Callable, can_restart := false) -> void:
+func present(card: Dictionary, action_text: String, action: Callable, last := false) -> void:
 	Ui.clear(_stack)
+	Ui.clear(_record)
+	_stack.visible = true
 	visible = true
 	modulate.a = 0.0
 	var show := create_tween()
@@ -28,8 +37,56 @@ func present(card: Dictionary, action_text: String, action: Callable, can_restar
 		y += text.size.y + 20.0
 	var go := Ui.fill_button(_stack, action_text, Rect2(32, 676, Ui.W - 64, 52), Color(1, 1, 1, 0.16), func() -> void: _dismiss(action))
 	_reveal(show, go)
-	if can_restart:
-		_reveal(show, Ui.text_button(_stack, "처음부터 다시", Rect2(32, 738, Ui.W - 64, 44), Color(1, 1, 1, 0.7), PhoneShell.restart.bind(get_tree()), 16))
+	if last:
+		_reveal(show, Ui.text_button(_stack, "다른 결말 보기", Rect2(32, 738, Ui.W - 64, 44), Color(1, 1, 1, 0.7), open_record, 16))
+
+
+func open_record() -> void:
+	_over_card = visible
+	_stack.visible = false
+	Ui.clear(_record)
+	var ids := EndingRecord.seen()
+	Ui.label(_record, "결말 기록", Rect2(28, 72, Ui.W - 56, 46), 32, Color.WHITE, 600)
+	Ui.label(_record, "%d개 중 %d개를 봤습니다." % [EndingRecord.total(), ids.size()], Rect2(28, 118, Ui.W - 56, 24), 15, Color(1, 1, 1, 0.6))
+	_branch(168, "그날 밤의 물음", "night", CaseRuntime.CHOICE_REPLIES.map(func(reply: Dictionary) -> Array:
+		return [reply["ending"], reply["label"], CaseData.ending(reply["ending"])["title"]]), ids)
+	_branch(432, "아침의 물음", "morning", CaseRuntime.MORNING_REPLIES.map(func(reply: Dictionary) -> Array:
+		return [reply["morning"], reply["label"], CaseData.morning_ending(reply["morning"])["title"]]), ids)
+	Ui.fill_button(_record, "닫기", Rect2(28, 704, Ui.W - 56, 48), Color(1, 1, 1, 0.16), _close_record)
+	Ui.text_button(_record, "처음부터 다시", Rect2(28, 758, Ui.W - 56, 40), Color(1, 1, 1, 0.6), os.ask_restart, 15)
+	_record.modulate.a = 0.0
+	create_tween().tween_property(_record, "modulate:a", 1.0, 0.25)
+	if not _over_card:
+		visible = true
+		modulate.a = 0.0
+		create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
+
+
+## rows: [ending id, the answer that leads there, title]. Unseen endings give nothing away.
+func _branch(y: float, title: String, moment: String, rows: Array, ids: PackedStringArray) -> void:
+	Ui.label(_record, title, Rect2(28, y, Ui.W - 56, 28), 17, Color.WHITE, 600)
+	var card := Ui.panel(_record, Rect2(28, y + 36, Ui.W - 56, rows.size() * 46.0), Color(1, 1, 1, 0.07), 14)
+	for i in rows.size():
+		var known: bool = ids.has(rows[i][0])
+		var top := i * 46.0
+		Ui.label(card, rows[i][2] if known else "아직 보지 못한 결말", Rect2(16, top, 190, 46), 16, Color.WHITE if known else Color(1, 1, 1, 0.38), 500 if known else 400)
+		if known:
+			Ui.label(card, rows[i][1], Rect2(120, top, card.size.x - 136, 46), 13, Color(1, 1, 1, 0.55), 400, HORIZONTAL_ALIGNMENT_RIGHT)
+		if i > 0:
+			Ui.panel(card, Rect2(16, top, card.size.x - 16, 0.7), Color(1, 1, 1, 0.1))
+	var low := y + 36.0 + card.size.y + 10.0
+	if os.run.checkpoints.has(moment) and EndingRecord.can_rewind():
+		Ui.fill_button(_record, "이 물음으로 돌아가기", Rect2(28, low, Ui.W - 56, 44), Ui.BLUE, os.ask_rewind.bind(moment))
+	else:
+		Ui.label(_record, "이번 진행에서는 아직 이 물음에 닿지 않았습니다.", Rect2(28, low, Ui.W - 56, 44), 14, Color(1, 1, 1, 0.5))
+
+
+func _close_record() -> void:
+	if not _over_card:
+		_dismiss(Callable())
+		return
+	Ui.clear(_record)
+	_stack.visible = true
 
 
 func _reveal(show: Tween, node: Control) -> void:
@@ -38,7 +95,8 @@ func _reveal(show: Tween, node: Control) -> void:
 
 
 func _dismiss(action: Callable) -> void:
-	action.call()
+	if action.is_valid():
+		action.call()
 	var fade := create_tween()
 	fade.tween_property(self, "modulate:a", 0.0, 0.5)
 	fade.tween_callback(func() -> void: visible = false)

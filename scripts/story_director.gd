@@ -164,6 +164,7 @@ func check_morning() -> void:
 func _ask_morning() -> void:
 	run.offer_morning()
 	message("unknown", CaseRuntime.MORNING_QUESTION)
+	_keep_moment("morning")
 
 
 func _offer_choice() -> void:
@@ -172,6 +173,13 @@ func _offer_choice() -> void:
 		return
 	run.offer_choice()
 	message("unknown", CaseRuntime.CHOICE_QUESTION)
+	_keep_moment("night")
+
+
+func _keep_moment(moment: String) -> void:
+	var saved := AutoSave.snapshot(os).duplicate(true)
+	saved["run"].erase("checkpoints")
+	run.checkpoints[moment] = saved
 
 
 func _try_call() -> void:
@@ -207,6 +215,8 @@ func _after_answer(reply: Dictionary) -> void:
 ## The card is remembered until it is dismissed, so it is still there after a reload.
 func _show_card(kind: String) -> void:
 	run.card = kind
+	if kind != "night":
+		EndingRecord.add(run.ending_id if kind == "branch" else run.morning_ending)
 	match kind:
 		"night":
 			os.ending.present(CaseData.ending(""), "계속 보기", _after_night_card)
