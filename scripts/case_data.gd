@@ -6,6 +6,7 @@ const OWNER_SHORT := "서윤"
 const PASSCODE := "0308"
 const BIRTHDAY_LABEL := "2001년 3월 8일"
 const ADDRESS := "서울 마포구 성미산로 12, 302호"
+const FIRST_CONTACT := "그 주소, 불이 아직 켜져 있더라."
 const EMERGENCY_NAME := "이 주소의 거주자"
 
 const PASSCODE_HINT := "의료 정보에 적힌 생일의 월과 일을 네 자리로 넣으면 됩니다."
@@ -50,12 +51,11 @@ static func threads() -> Array:
 		{
 			"id": "unknown",
 			"name": "알 수 없음",
-			"preview": "그 주소, 불이 아직 켜져 있더라.",
-			"time": "23:02",
-			"unread": true,
+			"preview": "서윤아. 폰 두고 가면 내가 주운 사람이 열 거야.",
+			"time": "22:41",
+			"unread": false,
 			"messages": [
 				{"from": "them", "text": "서윤아. 폰 두고 가면 내가 주운 사람이 열 거야.", "time": "22:41"},
-				{"from": "them", "text": "그 주소, 불이 아직 켜져 있더라.", "time": "23:02"},
 			],
 			"replies": [
 				{"label": "누구세요?", "answer": "주인을 찾는 사람. 너는 주인이 아니지."},
@@ -69,16 +69,16 @@ static func photos() -> Array:
 	return [
 		{"id": "p1", "title": "창밖", "scene": "window", "tone": Color(0.16, 0.22, 0.34), "taken": "12월 27일 22:48", "place": "마포구 성미산로", "file": "IMG_1842.JPG", "caption": "맞은편 건물, 302호 창에만 불이 켜져 있다."},
 		{"id": "p2", "title": "현관 앞", "scene": "door", "tone": Color(0.28, 0.24, 0.20), "taken": "12월 27일 22:51", "place": "성미산로 12", "file": "IMG_1843.JPG", "caption": "302호 문 앞 바닥에 폰이 놓여 있다."},
-		{"id": "p3", "title": "충전 케이블", "scene": "cable", "tone": Color(0.20, 0.20, 0.22), "taken": "12월 27일 22:53", "place": "성미산로 12", "file": "IMG_1844.JPG", "caption": "폰에 케이블이 감겨 있다. 전원은 켜진 채로 보인다."},
+		{"id": "p3", "title": "충전 케이블", "scene": "cable", "tone": Color(0.20, 0.20, 0.22), "taken": "12월 27일 22:53", "place": "위치 없음", "file": "IMG_1844.JPG", "caption": "폰에 케이블이 감겨 있다. 전원은 켜진 채로 보인다."},
 		{"id": "p4", "title": "메모 사진", "scene": "paper", "tone": Color(0.42, 0.36, 0.28), "taken": "12월 26일 18:05", "place": "위치 없음", "file": "IMG_1830.JPG", "caption": "전원을 끄지 말라는 손글씨. 긴급 연락처를 이 주소로 바꾸라는 문장."},
-		{"id": "p5", "title": "버스 창", "scene": "bus", "tone": Color(0.18, 0.28, 0.32), "taken": "12월 26일 23:14", "place": "마포구", "file": "IMG_1822.JPG", "caption": "전날 밤, 마포 쪽 버스 창에 비친 얼굴."},
+		{"id": "p5", "title": "버스 창", "scene": "bus", "tone": Color(0.18, 0.28, 0.32), "taken": "12월 26일 23:14", "place": "마포구", "file": "IMG_1831.JPG", "caption": "전날 밤, 마포 쪽 버스 창에 비친 얼굴."},
 		{"id": "p6", "title": "빈 방", "scene": "room", "tone": Color(0.24, 0.22, 0.28), "taken": "12월 25일 01:09", "place": "위치 없음", "file": "IMG_1804.JPG", "caption": "불이 하나 남은 빈 방."},
 	]
 
 
 static func deleted_photos() -> Array:
 	return [
-		{"id": "d1", "title": "안에서", "scene": "inside", "taken": "12월 25일 01:14", "place": "위치 없음", "file": "IMG_1799.JPG", "caption": "302호 안에서 찍은 사진. 위치 정보는 지워져 있다."},
+		{"id": "d1", "title": "안에서", "scene": "inside", "taken": "12월 25일 01:14", "place": "위치 없음", "file": "IMG_1805.JPG", "caption": "302호 안에서 찍은 사진. 위치 정보는 지워져 있다."},
 	]
 
 
@@ -87,18 +87,21 @@ static func notes() -> Array:
 		{
 			"id": "n1",
 			"title": "보내기 전에",
+			"when": "12월 27일 21:40",
 			"locked": false,
 			"body": "전원을 끄지 말 것.\n긴급 연락처를 이 주소로 바꿔 두었다.\n내가 전화를 받지 않으면, 그 사람이 먼저 열어 볼 것이다.",
 		},
 		{
 			"id": "n2",
 			"title": "잠긴 메모",
+			"when": "12월 27일 22:35",
 			"locked": true,
 			"body": "윤재에게는 말하지 말 것.\n302호의 불은 내가 켜 두고 나왔다.",
 		},
 		{
 			"id": "n3",
 			"title": "장보기",
+			"when": "12월 26일 17:20",
 			"locked": false,
 			"body": "우유\n건전지\n충전 케이블 하나 더",
 		},
@@ -107,11 +110,10 @@ static func notes() -> Array:
 
 static func calls() -> Array:
 	return [
-		{"name": "윤재", "kind": "부재중", "time": "23:16"},
-		{"name": "윤재", "kind": "부재중", "time": "23:14"},
-		{"name": "윤재", "kind": "부재중", "time": "23:11"},
-		{"name": "엄마", "kind": "수신", "time": "19:40"},
-		{"name": "알 수 없음", "kind": "부재중", "time": "22:58"},
+		{"name": "윤재", "kind": "부재중", "time": "23:16", "day": 27, "count": 3},
+		{"name": "알 수 없음", "kind": "부재중", "time": "22:58", "day": 27, "count": 1},
+		{"name": "엄마", "kind": "수신", "time": "19:40", "day": 27, "count": 1},
+		{"name": "윤재", "kind": "발신", "time": "20:57", "day": 26, "count": 1},
 	]
 
 
@@ -141,7 +143,7 @@ static func places() -> Array:
 			"id": "window",
 			"name": "성미산로 맞은편",
 			"when": "12월 27일 22:46",
-			"detail": "약 8분 머물렀다. 창밖 사진과 같은 시각이다.",
+			"detail": "약 4분 머물렀다. 창밖 사진과 같은 시각이다.",
 			"x": 0.46,
 			"y": 0.40,
 		},
@@ -224,6 +226,11 @@ static func cloud_files() -> Array:
 	]
 
 
+## Yunjae's side of the call, shown as live captions because the game has no voice acting.
+static func call_lines() -> Array:
+	return ["여보세요? 서윤이 맞지.", "…왜 말이 없어.", "문 앞에 폰 두고 간다.", "누구한테도 말하지 마."]
+
+
 static func morning_photo() -> Dictionary:
 	return {
 		"id": "p7",
@@ -258,11 +265,6 @@ static func morning_ending(ending_id: String) -> Dictionary:
 			return {
 				"title": "다음 날",
 				"body": "한서윤은 12월 25일 새벽에 302호에 들어갔습니다. 창만 봤다는 편지는, 그 사실을 숨기려고 쓰였습니다.\n\n수신인을 이 주소의 거주자로 적은 이유는, 그 방에 남은 사람이 먼저 폰을 열게 하기 위해서였습니다.",
-			}
-		"wait":
-			return {
-				"title": "아직 아침",
-				"body": "답하지 못한 채로 아침이 남아 있습니다.\n\n클라우드의 기록과 아침 창밖 사진은 아직 한 문장으로 이어지지 않았습니다.",
 			}
 		_:
 			return {

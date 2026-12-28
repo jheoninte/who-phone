@@ -1,0 +1,105 @@
+class_name TouchArea
+extends Control
+## One finger target. PhoneShell hit-tests these itself, so a swipe that starts on a
+## button still scrolls the list and the button never fires.
+
+signal tapped
+signal tapped_at(pos: Vector2)
+
+enum Claims { NONE, HORIZONTAL, VERTICAL, BOTH }
+enum Feedback { NONE, FADE, SHADE }
+
+var claims := Claims.NONE
+var tappable := true
+var sealed := false
+var feedback := Feedback.FADE
+var shade_radius := 0.0
+var shade_color := Color(0, 0, 0, 0.09)
+
+var _shade := 0.0:
+	set(value):
+		_shade = value
+		queue_redraw()
+var _feel: Tween
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func wants(move: Vector2) -> bool:
+	match claims:
+		Claims.HORIZONTAL:
+			return absf(move.x) > absf(move.y)
+		Claims.VERTICAL:
+			return absf(move.y) >= absf(move.x)
+		Claims.BOTH:
+			return true
+	return false
+
+
+func press(_pos: Vector2) -> void:
+	_feel_to(1.0, 0.04)
+
+
+func cancel() -> void:
+	_feel_to(0.0, 0.18)
+
+
+func tap(pos: Vector2) -> void:
+	_feel_to(0.0, 0.28)
+	tapped_at.emit(pos)
+	tapped.emit()
+
+
+func drag_begin(_pos: Vector2) -> void:
+	pass
+
+
+func drag(_total: Vector2, _step: Vector2) -> void:
+	pass
+
+
+func drag_end(_total: Vector2, _velocity: Vector2) -> void:
+	pass
+
+
+func _feel_to(value: float, seconds: float) -> void:
+	if feedback == Feedback.NONE or not is_inside_tree():
+		return
+	if _feel:
+		_feel.kill()
+	_feel = create_tween()
+	if feedback == Feedback.FADE:
+		_feel.tween_property(self, "modulate:a", lerpf(1.0, 0.35, value), seconds)
+	else:
+		_feel.tween_property(self, "_shade", value, seconds)
+
+
+func _draw() -> void:
+	if _shade > 0.0:
+		var tone := shade_color
+		tone.a *= _shade
+		draw_style_box(Ui.box(tone, shade_radius), Rect2(Vector2.ZERO, size))
+
+
+## Deepest target first, then every target that contains it.
+static func chain_at(node: Control, global_pos: Vector2) -> Array[TouchArea]:
+	var found: Array[TouchArea] = []
+	if not node.visible:
+		return found
+	var local := node.get_global_transform().affine_inverse() * global_pos
+	var inside := Rect2(Vector2.ZERO, node.size).has_point(local)
+	if node.clip_contents and not inside:
+		return found
+	var target := node as TouchArea
+	if target == null or not target.sealed:
+		for i in range(node.get_child_count() - 1, -1, -1):
+			var child := node.get_child(i) as Control
+			if child:
+				found = chain_at(child, global_pos)
+				if not found.is_empty():
+					break
+	if target and inside:
+		found.append(target)
+	return found

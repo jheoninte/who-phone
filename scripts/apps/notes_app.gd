@@ -1,0 +1,40 @@
+class_name NotesApp
+extends AppView
+
+var _open := false
+
+
+func build() -> void:
+	var made := list_page("메모", "", Ui.PAPER, Ui.YELLOW)
+	var content: Control = made["pan"].content
+	var rows := []
+	for note in CaseData.notes():
+		rows.append({
+			"title": note["title"],
+			"sub": "12월 27일   잠김" if note["locked"] else "%s   %s" % [note["when"], str(note["body"]).get_slice("\n", 0)],
+			"action": _show.bind(note),
+		})
+	Ui.label(content, "이전 7일", Rect2(30, 156, 200, 28), 17, Ui.INK, 700)
+	group(content, 190, rows)
+	made["pan"].set_extent(Ui.H + 1.0)
+	push(made["page"])
+
+
+func _show(note: Dictionary) -> void:
+	if note["locked"] and not _open:
+		push(lock_page(note["title"], "이 메모는 잠겨 있습니다.\n휴대폰 암호를 입력하세요.", CaseData.PASSCODE, "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "메모", Ui.YELLOW, func() -> void:
+			_open = true
+			replace_top(_note_page(note))))
+		return
+	push(_note_page(note))
+
+
+func _note_page(note: Dictionary) -> TouchArea:
+	var node := page(Color.WHITE)
+	back_button(node, "메모", Ui.YELLOW)
+	Ui.label(node, note["when"], Rect2(0, 102, Ui.W, 22), 13, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
+	Ui.label(node, note["title"], Rect2(20, 128, Ui.W - 40, 42), 27, Ui.INK, 700)
+	Ui.para(node, note["body"], Vector2(20, 178), Ui.W - 40, 18, Ui.INK, 400, HORIZONTAL_ALIGNMENT_LEFT, 5)
+	if note["locked"]:
+		os.director.note_opened()
+	return node

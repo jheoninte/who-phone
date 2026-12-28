@@ -1,0 +1,279 @@
+class_name MessagesApp
+extends AppView
+
+const THREAD_TOP := 106.0
+const BUBBLE_WIDTH := 252.0
+
+var open_thread := ""
+
+var _list: Pan
+var _thread_pan: Pan
+var _tray: Control
+var _bar: Control
+var _field: Label
+var _send: TouchArea
+var _keys: Keyboard
+var _raise := 0.0
+var _raise_motion: Tween
+var _draft := {}
+var _typing := {}
+
+
+func build() -> void:
+	var made := list_page("메시지")
+	_list = made["pan"]
+	push(made["page"])
+	refresh()
+
+
+func opened(what: Dictionary) -> void:
+	var tid := str(what.get("thread", ""))
+	if tid == "" or tid == open_thread:
+		_mark_read()
+		return
+	if open_thread != "":
+		pop_all()
+		_forget_thread()
+	_open(tid)
+
+
+func left() -> void:
+	if _raise > 0.0 and _draft.is_empty():
+		_lift_keys(0.0)
+
+
+func page_popped() -> void:
+	_forget_thread()
+	refresh()
+	os.director.stepped_away()
+
+
+func refresh() -> void:
+	_fill_list()
+	if open_thread != "":
+		_mark_read()
+		_fill_thread(true)
+		_fill_tray()
+
+
+func set_typing(tid: String, on: bool) -> void:
+	_typing[tid] = on
+	if open_thread == tid:
+		_fill_thread(true)
+
+
+func _forget_thread() -> void:
+	open_thread = ""
+	_draft = {}
+	_raise = 0.0
+
+
+func _mark_read() -> void:
+	if open_thread == "" or not os.is_reading(open_thread):
+		return
+	os.run.thread_by_id(open_thread)["unread"] = false
+	os.clear_notices("messages", open_thread)
+	os.director.thread_seen(open_thread)
+	os.home.refresh()
+
+
+func _fill_list() -> void:
+	var content := _list.content
+	for child in content.get_children().slice(1):
+		child.queue_free()
+	var y := 150.0
+	for thread in os.run.threads_by_time():
+		var tid: String = thread["id"]
+		var row := Ui.touch(content, Rect2(0, y, Ui.W, 80), _open.bind(tid), TouchArea.Feedback.SHADE)
+		if thread["unread"]:
+			Ui.panel(row, Rect2(10, 34, 11, 11), Ui.BLUE, 6)
+		Ui.avatar(row, thread["name"], Vector2(54, 40), 50)
+		Ui.label(row, thread["name"], Rect2(92, 10, 180, 24), 17, Ui.INK, 600)
+		var day: int = thread.get("day", 27)
+		var stamp: String = thread["time"] if day == StoryClock.day else StoryClock.day_name(day)
+		Ui.label(row, stamp, Rect2(Ui.W - 126, 10, 92, 24), 15, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
+		Ui.symbol(row, "forward", Rect2(Ui.W - 30, 15, 15, 15), Color("c4c4c8"))
+		var preview := Ui.para(row, thread["preview"], Vector2(92, 32), Ui.W - 122, 15, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_LEFT, -2)
+		preview.max_lines_visible = 2
+		preview.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		Ui.panel(row, Rect2(92, 79.3, Ui.W - 92, 0.7), Ui.LINE)
+		y += 80.0
+	_list.set_extent(maxf(y + 60.0, Ui.H + 1.0))
+
+
+func _open(tid: String) -> void:
+	open_thread = tid
+	_draft = {}
+	_raise = 0.0
+	var thread := os.run.thread_by_id(tid)
+	var node := page(Color.WHITE)
+	_thread_pan = Pan.make(node, Rect2(0, THREAD_TOP, Ui.W, 400))
+	_thread_pan.tappable = false
+	_tray = Ui.blank(node, Rect2(0, 0, Ui.W, 10))
+	_bar = Ui.blank(node, Rect2(0, 0, Ui.W, 60))
+	_keys = Keyboard.new()
+	_keys.sound = os.sound
+	node.add_child(_keys)
+	var head := Ui.panel(node, Rect2(0, 0, Ui.W, THREAD_TOP), Color("f7f7f9"))
+	Ui.panel(head, Rect2(0, THREAD_TOP - 0.7, Ui.W, 0.7), Ui.LINE)
+	Ui.avatar(head, thread["name"], Vector2(Ui.W * 0.5, 66), 36)
+	Ui.label(head, thread["name"], Rect2(80, 84, Ui.W - 160, 20), 12, Ui.INK, 500, HORIZONTAL_ALIGNMENT_CENTER)
+	var others := os.run.unread_count() - int(thread["unread"])
+	back_button(node, str(others) if others > 0 else "")
+	var dial := Ui.touch(node, Rect2(Ui.W - 54, 54, 44, 40), func() -> void: os.call_out(thread["name"]))
+	Ui.symbol(dial, "phone", Rect2(9, 8, 24, 24), Ui.BLUE)
+	Ui.panel(_bar, Rect2(0, 0, Ui.W, 90), Color.WHITE)
+	var edge := Ui.panel(_bar, Rect2(14, 8, Ui.W - 28, 38), Color.WHITE, 19)
+	var border := Ui.box(Color.WHITE, 19)
+	border.border_color = Color("c9c9ce")
+	border.set_border_width_all(1)
+	edge.add_theme_stylebox_override("panel", border)
+	_field = Ui.label(_bar, "", Rect2(28, 8, Ui.W - 92, 38), 16, Ui.INK)
+	_field.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
+	_send = Ui.touch(_bar, Rect2(Ui.W - 50, 10, 34, 34), _send_draft)
+	Ui.panel(_send, Rect2(1, 1, 32, 32), Ui.BLUE, 16)
+	Ui.symbol(_send, "send", Rect2(7, 7, 20, 20))
+	_keys.typed.connect(func(text: String) -> void: _set_field(text))
+	_keys.finished.connect(func() -> void: _send.visible = true)
+	push(node)
+	_set_field("")
+	_send.visible = false
+	_fill_tray()
+	_fill_thread(false)
+	_layout(0.0)
+	_thread_pan.to_end(false)
+	_mark_read()
+	_fill_list()
+
+
+func _set_field(text: String) -> void:
+	_field.text = text if text != "" else "iMessage"
+	_field.add_theme_color_override("font_color", Ui.INK if text != "" else Color("b9b9bf"))
+
+
+## Replies the player can choose. They stay visible until one is really sent.
+func _fill_tray() -> void:
+	Ui.clear(_tray)
+	var replies: Array = os.run.thread_by_id(open_thread)["replies"]
+	var y := 4.0
+	for reply in replies:
+		var text: String = reply["label"]
+		var wide := Ui.measure(text, 16).x + 32.0
+		var chip := Ui.touch(_tray, Rect2(Ui.W - 14 - wide, y, wide, 38), _choose.bind(reply))
+		var chosen: bool = _draft.get("label", "") == text
+		var style := Ui.box(Color(Ui.BLUE, 0.12 if chosen else 0.0), 19)
+		style.border_color = Ui.BLUE
+		style.set_border_width_all(1)
+		Ui.panel(chip, Rect2(0, 0, wide, 38), Color.WHITE, 19).add_theme_stylebox_override("panel", style)
+		Ui.label(chip, text, Rect2(0, 0, wide, 38), 16, Ui.BLUE, 400, HORIZONTAL_ALIGNMENT_CENTER)
+		y += 44.0
+	_tray.size.y = y
+	_layout(_raise)
+
+
+func _choose(reply: Dictionary) -> void:
+	_draft = reply
+	_send.visible = false
+	_fill_tray()
+	_lift_keys(1.0)
+	_keys.type_out(reply["label"])
+
+
+func _send_draft() -> void:
+	if _draft.is_empty():
+		return
+	var reply := _draft
+	_draft = {}
+	_keys.stop()
+	_set_field("")
+	_send.visible = false
+	_lift_keys(0.0)
+	os.director.reply_sent(open_thread, reply)
+
+
+func _lift_keys(to: float) -> void:
+	if _raise_motion:
+		_raise_motion.kill()
+	_raise_motion = create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	_raise_motion.tween_method(_layout, _raise, to, 0.38)
+
+
+func _layout(raise: float) -> void:
+	_raise = raise
+	_keys.position.y = Ui.H - Keyboard.TALL * raise
+	_bar.position.y = _keys.position.y - lerpf(82.0, 54.0, raise)
+	_tray.position.y = _bar.position.y - _tray.size.y
+	var stuck := _thread_pan.offset >= _thread_pan.limit() - 4.0
+	_thread_pan.size.y = _tray.position.y - THREAD_TOP
+	if stuck or raise > 0.0:
+		_thread_pan.jump_to(_thread_pan.limit())
+
+
+func _fill_thread(animated: bool) -> void:
+	var content := _thread_pan.content
+	var before := content.get_meta("count", 0) as int
+	Ui.clear(content)
+	var messages: Array = os.run.thread_by_id(open_thread)["messages"]
+	var y := 8.0
+	var last_mine := -1
+	for i in messages.size():
+		if messages[i]["from"] == "me":
+			last_mine = i
+	for i in messages.size():
+		var message: Dictionary = messages[i]
+		if i == 0 or CaseRuntime.stamp(message) - CaseRuntime.stamp(messages[i - 1]) > 15:
+			Ui.label(content, "%s %s" % [StoryClock.day_name(message.get("day", 27)), message["time"]], Rect2(0, y + 4, Ui.W, 22), 12, Ui.GRAY, 500, HORIZONTAL_ALIGNMENT_CENTER)
+			y += 32.0
+		var mine: bool = message["from"] == "me"
+		var ends: bool = i == messages.size() - 1 or messages[i + 1]["from"] != message["from"] or CaseRuntime.stamp(messages[i + 1]) - CaseRuntime.stamp(message) > 15
+		var bubble := _bubble(content, message["text"], mine, ends, y)
+		if animated and i >= before:
+			_pop_in(bubble, mine)
+		y += bubble.size.y + (9.0 if ends else 3.0)
+		if i == last_mine:
+			var answered: bool = i < messages.size() - 1 or _typing.get(open_thread, false)
+			Ui.label(content, "읽음" if answered else "전송됨", Rect2(0, y - 7, Ui.W - 18, 18), 11, Ui.GRAY, 500, HORIZONTAL_ALIGNMENT_RIGHT)
+			y += 16.0
+	if _typing.get(open_thread, false):
+		var dots := _bubble(content, "      ", false, true, y)
+		_animate_dots(dots)
+		_pop_in(dots, false)
+		y += dots.size.y + 8.0
+	content.set_meta("count", messages.size())
+	_thread_pan.set_extent(y + 6.0)
+	if animated:
+		_thread_pan.to_end(true)
+
+
+func _bubble(parent: Node, text: String, mine: bool, tail: bool, y: float) -> Control:
+	var words := Ui.measure(text, 16, 400, BUBBLE_WIDTH - 28)
+	var extent := Vector2(ceilf(words.x) + 29.0, words.y + 13.0)
+	var node := Ui.blank(parent, Rect2(Vector2(Ui.W - 16 - extent.x if mine else 16.0, y), extent))
+	var tone := Ui.BLUE if mine else Ui.BUBBLE
+	if tail:
+		var flick := Ui.symbol(node, "tail", Rect2(extent.x - 13 if mine else -6.0, extent.y - 19, 19, 20), tone)
+		flick.flip_h = not mine
+	Ui.panel(node, Rect2(Vector2.ZERO, extent), tone, 18)
+	Ui.para(node, text, Vector2(14, 6), extent.x - 27, 16, Color.WHITE if mine else Ui.INK)
+	return node
+
+
+func _pop_in(node: Control, mine: bool) -> void:
+	node.pivot_offset = Vector2(node.size.x if mine else 0.0, node.size.y)
+	node.scale = Vector2.ONE * 0.6
+	node.modulate.a = 0.0
+	var pop_tween := node.create_tween().set_parallel().set_ease(Tween.EASE_OUT)
+	pop_tween.tween_property(node, "scale", Vector2.ONE, 0.34).set_trans(Tween.TRANS_BACK)
+	pop_tween.tween_property(node, "modulate:a", 1.0, 0.14)
+
+
+func _animate_dots(bubble: Control) -> void:
+	for i in 3:
+		var dot := Ui.panel(bubble, Rect2(13 + i * 13, bubble.size.y * 0.5 - 4, 8, 8), Color("8e8e93"), 4)
+		dot.modulate.a = 0.35
+		var pulse := dot.create_tween().set_loops()
+		pulse.tween_interval(0.01 + i * 0.16)
+		pulse.tween_property(dot, "modulate:a", 1.0, 0.24)
+		pulse.tween_property(dot, "modulate:a", 0.35, 0.3)
+		pulse.tween_interval(0.5 - i * 0.16)
+	bubble.custom_minimum_size.x = 60

@@ -1,12 +1,20 @@
 class_name CaseRuntime
 extends RefCounted
 
+const LIGHT_TEXT := "아직 켜져 있네. 그 집에 있는 사람은 그대로 두자."
+const CHOICE_QUESTION := "편지를 읽었구나. 문을 열 거야?"
+const MORNING_QUESTION := "아침 사진을 봤지. 문을 열 거야?"
 const FINAL_TEXT := "불을 끄지 마. 그 집에 있는 사람이 너라는 걸, 이제 알겠어."
 
 var threads: Array = []
+var calls: Array = []
+var missed := 4
+var captures: Array = []
+var read_mail := {"studio": true, "keep": true}
 var replied: Dictionary = {}
 var call_handled := false
 var call_accepted := false
+var saw_medical := false
 var saw_entrance := false
 var note_opened := false
 var saw_map := false
@@ -26,6 +34,7 @@ var morning_ending := ""
 
 func _init() -> void:
 	threads = CaseData.threads()
+	calls = CaseData.calls()
 
 
 func thread_by_id(tid: String) -> Dictionary:
@@ -35,15 +44,15 @@ func thread_by_id(tid: String) -> Dictionary:
 	return {}
 
 
-func apply_reply(tid: String, label: String, answer: String, clock: String) -> void:
+func send_reply(tid: String, label: String, clock: String) -> void:
 	var thread := thread_by_id(tid)
 	if thread.is_empty():
 		return
-	thread["messages"].append({"from": "me", "text": label, "time": clock})
-	thread["messages"].append({"from": "them", "text": answer, "time": clock})
+	thread["messages"].append({"from": "me", "text": label, "time": clock, "day": StoryClock.day})
 	thread["replies"] = []
-	thread["preview"] = answer
+	thread["preview"] = label
 	thread["time"] = clock
+	thread["day"] = StoryClock.day
 	thread["unread"] = false
 	replied[tid] = label
 
@@ -52,10 +61,65 @@ func deliver(tid: String, text: String, clock: String) -> void:
 	var thread := thread_by_id(tid)
 	if thread.is_empty():
 		return
-	thread["messages"].append({"from": "them", "text": text, "time": clock})
+	thread["messages"].append({"from": "them", "text": text, "time": clock, "day": StoryClock.day})
 	thread["preview"] = text
 	thread["time"] = clock
+	thread["day"] = StoryClock.day
 	thread["unread"] = true
+
+
+func unread_count() -> int:
+	return threads.reduce(func(sum: int, thread: Dictionary) -> int: return sum + int(thread["unread"]), 0)
+
+
+func threads_by_time() -> Array:
+	var sorted := threads.duplicate()
+	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return stamp(a) > stamp(b))
+	return sorted
+
+
+static func stamp(entry: Dictionary) -> int:
+	var parts := str(entry["time"]).split(":")
+	return int(entry.get("day", 27)) * 1440 + int(parts[0]) * 60 + int(parts[1])
+
+
+func log_call(who: String, kind: String) -> void:
+	calls.push_front({"name": who, "kind": kind, "time": StoryClock.clock_text(), "day": StoryClock.day, "count": 1})
+	if kind == "부재중":
+		missed += 1
+
+
+func add_capture() -> Dictionary:
+	var number := 1845 + captures.size()
+	if number >= 1850:
+		number += 1
+	var photo := {
+		"id": "shot%d" % number, "title": "현관", "scene": "hall", "taken": "12월 %d일 %s" % [StoryClock.day, StoryClock.clock_text()],
+		"place": "위치 없음", "file": "IMG_%d.JPG" % number, "caption": "방금 이 폰으로 찍은 현관.",
+	}
+	captures.append(photo)
+	return photo
+
+
+func library() -> Array:
+	var photos := CaseData.photos()
+	photos.append_array(captures)
+	if morning:
+		photos.append(CaseData.morning_photo())
+	photos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["file"]) < str(b["file"]))
+	return photos
+
+
+func inbox() -> Array:
+	var mails := CaseData.mails()
+	if morning:
+		mails.append(CaseData.morning_mail())
+	mails.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["time"]) > str(b["time"]))
+	return mails
+
+
+func unread_mail() -> int:
+	return inbox().filter(func(mail: Dictionary) -> bool: return not read_mail.has(mail["id"])).size()
 
 
 func call_followup(accepted: bool) -> Dictionary:
@@ -80,11 +144,6 @@ func can_send_final() -> bool:
 	return call_handled and spoke and saw_record and not final_sent
 
 
-func mark_final(clock: String) -> void:
-	final_sent = true
-	deliver("unknown", FINAL_TEXT, clock)
-
-
 func thread_has_final(tid: String) -> bool:
 	if tid != "unknown" or not final_sent:
 		return false
@@ -106,7 +165,7 @@ func can_offer_choice() -> bool:
 	return ended and mail_opened and not choice_offered and ending_id == ""
 
 
-func offer_choice(clock: String) -> void:
+func offer_choice() -> void:
 	choice_offered = true
 	var thread := thread_by_id("unknown")
 	if thread.is_empty():
@@ -116,13 +175,10 @@ func offer_choice(clock: String) -> void:
 		{"label": "경찰에 알릴게요.", "answer": "그럼 그 폰은 네 손에서 떠난다. 기록도 같이.", "ending": "police"},
 		{"label": "불은 켜 둘게요.", "answer": "문은 열지 마. 불만 남겨 둬.", "ending": "light"},
 	]
-	deliver("unknown", "편지를 읽었구나. 문을 열 거야?", clock)
 
 
-func choose_ending(ending: String, clock: String) -> void:
+func choose_ending(ending: String) -> void:
 	ending_id = ending
-	if ending == "light":
-		deliver("unknown", "아직 켜져 있네. 그 집에 있는 사람은 그대로 두자.", clock)
 
 
 func begin_morning(clock: String) -> void:
@@ -135,7 +191,7 @@ func can_offer_morning() -> bool:
 	return morning and cloud_opened and morning_photo_seen and morning_mail_read and not morning_asked and morning_ending == ""
 
 
-func offer_morning(clock: String) -> void:
+func offer_morning() -> void:
 	morning_asked = true
 	var thread := thread_by_id("unknown")
 	if thread.is_empty():
@@ -145,7 +201,6 @@ func offer_morning(clock: String) -> void:
 		{"label": "들어갔다는 기록을 봤어요.", "answer": "그럼 이제, 누가 그 방에 있었는지 알겠지.", "morning": "truth"},
 		{"label": "불은 그대로 둘게요.", "answer": "그래. 꺼질 때까지 보고 있을게.", "morning": "stay"},
 	]
-	deliver("unknown", "아침 사진을 봤지. 문을 열 거야?", clock)
 
 
 func choose_morning(ending: String) -> void:
@@ -187,7 +242,7 @@ func hint_text(unlocked: bool) -> String:
 	if not unlocked:
 		return CaseData.PASSCODE_HINT
 	if not call_handled:
-		return "홈 화면에 머물면 윤재의 전화가 옵니다. 받거나 거절한 뒤의 문자를 보세요."
+		return "잠금을 풀고 잠시 기다리면 윤재의 전화가 옵니다. 받거나 거절한 뒤의 문자를 보세요."
 	if not saw_entrance and not note_opened:
 		return "사진의 현관 앞, 또는 잠긴 메모를 열어 기록을 맞춰 보세요."
 	if not replied.has("yunjae") and not replied.has("unknown"):
