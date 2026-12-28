@@ -146,3 +146,9 @@ func ending_ids() -> PackedStringArray:
 
 static func ending_of(reply: Dictionary) -> String:
 	return reply.get("ending", reply.get("morning", ""))
+
+
+## What they write back when the player sends them a record. Empty answer means they do not reply.
+## Keys match a reply: answer, and whatever the case's story reads afterwards.
+func reaction(_tid: String, _item: String, _run: CaseRuntime, _again: bool) -> Dictionary:
+	return {"answer": ""}

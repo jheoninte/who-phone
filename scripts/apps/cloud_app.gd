@@ -37,6 +37,7 @@ func _file_page(item: Dictionary) -> TouchArea:
 		Ui.para(node, item["photo_facts"], Vector2(154, y + 30), 210, 14, Ui.GRAY)
 		y += 180.0
 	Ui.para(node, item["body"], Vector2(20, y), Ui.W - 40, 17, Ui.INK, 400, HORIZONTAL_ALIGNMENT_LEFT, 5)
+	os.director.cloud_seen(str(item["id"]))
 	if item["locked"]:
 		os.director.cloud_opened()
 	return node

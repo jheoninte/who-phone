@@ -31,6 +31,10 @@ func photo_seen(pid: String) -> void:
 			run.saw_entrance = true
 		"p3":
 			run.saw_cable = true
-	if run.offer_sender_question():
-		os.refresh_app("messages")
 	super(pid)
+
+
+func _after_answer(reply: Dictionary) -> void:
+	if reply.has("asked_sender"):
+		run.sender_asked = true
+	super(reply)

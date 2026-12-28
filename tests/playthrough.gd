@@ -1,6 +1,6 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . res://tests/playthrough.tscn -- [--shots=/dir] [--fast=6] [--only=edges|tour|switcher|endings|album|sender|saves|rewind|shelf|lost|lost_endings|lost_records|lost_silence|lost_replies]
+## godot --path . res://tests/playthrough.tscn -- [--shots=/dir] [--fast=6] [--only=edges|tour|switcher|endings|album|sender|saves|rewind|shelf|lost|lost_endings|lost_records|lost_silence|lost_replies|records]
 
 var phone: PhoneShell
 var shots := ""
@@ -23,7 +23,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(AutoSave.folder)
 	clean_up()
 	if only != "shelf":
-		CaseShelf.remember("lost" if only.begins_with("lost") else "addressee")
+		CaseShelf.remember("lost" if only.begins_with("lost") or only == "records" else "addressee")
 	var tree := get_tree()
 	await tree.process_frame
 	tree.current_scene = null
@@ -585,8 +585,14 @@ func sender() -> void:
 	await digits("0308")
 	await wait(1.4)
 	await snap("thread")
-	check("no question before the photos are seen", find_label(phone, "사진은 누가 찍었어요?") == null)
-	await tap(Vector2(100, 330))
+	check("the old question is gone", find_label(phone, "사진은 누가 찍었어요?") == null)
+	await send_record("문 앞")
+	await until("too soon", func() -> bool: return phone.run.thread_by_id("unknown")["messages"].back()["text"].begins_with("한 장만"))
+	check("an early send does not ask", not phone.run.sender_asked)
+	phone.cards["messages"].view._thread_pan.jump_to(0.0)
+	await wait(0.4)
+	await snap("scrolled")
+	await tap(Vector2(110, 560))
 	await wait(0.8)
 	await snap("cable")
 	check("cable photo opened first", phone.run.saw_cable and not phone.run.saw_entrance)
@@ -597,10 +603,9 @@ func sender() -> void:
 	await wait(0.8)
 	check("back returns to the thread", phone.is_reading("unknown"))
 	await snap("question")
-	await tap_text("사진은 누가 찍었어요?")
-	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
-	await tap_node(phone.cards["messages"].view._send)
+	await send_record("문 앞")
 	await until("answered", func() -> bool: return phone.run.thread_by_id("unknown")["messages"].back()["text"].begins_with("폰이 놓이는"))
+	check("sending the photo is what asks", phone.run.sender_asked)
 	await wait(0.8)
 	await snap("answer")
 	await tap(Vector2(100, 200))
@@ -896,7 +901,7 @@ func lost() -> void:
 	await snap("thread_list")
 	await tap_text("저장되지 않은 번호")
 	await wait(0.8)
-	check("no age question before the sister's advice", find_label(phone, "콩이는 몇 살이에요?") == null)
+	check("the age is not handed over as a question", find_label(phone, "콩이는 몇 살이에요?") == null)
 	await edge_back()
 	await wait(0.6)
 	await tap_text("언니")
@@ -911,8 +916,10 @@ func lost() -> void:
 	await wait(0.6)
 	await tap_text("저장되지 않은 번호")
 	await wait(0.8)
-	await say("new", "콩이는 몇 살이에요?")
+	await send_record("콩이의 사진")
+	await until("he guesses the wrong age", func() -> bool: return phone.run.thread_by_id("new")["messages"].back()["text"].begins_with("콩이요?"))
 	await snap("age")
+	check("the wrong age is the tell", phone.run.asked_age)
 	await until("he answers from the other number", func() -> bool: return phone.run.thread_by_id("jaehyun")["preview"] == LostCase.SLIP)
 	await wait(0.6)
 	await snap("slip")
@@ -1346,6 +1353,89 @@ func load_from_list(index: int) -> void:
 	await until("phone opens from the list", func() -> bool: return get_tree().current_scene._phone != null)
 	phone = get_tree().current_scene._phone
 	await wait(0.8)
+
+
+## Opens the record picker in the conversation already on screen and sends one item.
+func send_record(title: String) -> void:
+	var left := 6.0
+	while banner_up() and left > 0.0:
+		await wait(0.2)
+		left -= 0.2
+	await tap_text("＋")
+	await wait(0.7)
+	await snap("records")
+	left = 6.0
+	while banner_up() and left > 0.0:
+		await wait(0.2)
+		left -= 0.2
+	var row := find_label(phone, title)
+	if row == null:
+		check("find '%s'" % title, false)
+		return
+	var spot: Vector2 = phone.get_global_transform().affine_inverse() * (row.get_global_transform() * (row.size * 0.5))
+	var guard := 8
+	while (spot.y < 130.0 or spot.y > 760.0) and guard > 0:
+		if spot.y > 760.0:
+			await swipe(Vector2(195, 640), Vector2(195, 360), 0.2)
+		else:
+			await swipe(Vector2(195, 280), Vector2(195, 460), 0.2)
+		await wait(0.35)
+		row = find_label(phone, title)
+		if row == null:
+			break
+		spot = phone.get_global_transform().affine_inverse() * (row.get_global_transform() * (row.size * 0.5))
+		guard -= 1
+	await tap_text(title)
+	await wait(0.6)
+
+
+## Sending records: only what has been opened, different answers, and no answer from the sister at night.
+func records() -> void:
+	phone.director._call_armed = true
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0926")
+	await wait(1.0)
+	await until("first contact arrives", func() -> bool: return phone.run.thread_by_id("new")["messages"].size() > 1)
+	await wait(5.2)
+	phone.open_app("messages", {"thread": "jaehyun"})
+	await wait(0.8)
+	await tap_text("＋")
+	await wait(0.7)
+	await snap("picker")
+	check("the locked note is not offered", find_label(phone, "두고 가는 것") == null)
+	check("the sealed order is not offered", find_label(phone, "결정문 사본") == null)
+	check("a photo already on the phone is offered", find_label(phone, "콩이의 사진") != null)
+	await tap_text("콩이의 사진")
+	await until("wrong age", func() -> bool: return phone.run.asked_age)
+	await wait(0.8)
+	await snap("sent_photo")
+	check("he says three", phone.run.thread_by_id("jaehyun")["messages"].back()["text"].contains("세 살"))
+	await until("the other number presses", func() -> bool: return phone.run.thread_by_id("jaehyun")["preview"] == LostCase.SLIP)
+	await send_record("콩이의 사진")
+	await until("second send", func() -> bool: return phone.run.thread_by_id("jaehyun")["messages"].back()["text"].begins_with("그건 아까"))
+	await edge_back()
+	await wait(0.5)
+	phone.open_app("messages", {"thread": "mom"})
+	await wait(0.7)
+	phone.run.mail_opened = true
+	phone.run.read_mail["order"] = true
+	await send_record("결정문 사본")
+	await until("mother says unmarried", func() -> bool: return phone.run.knows_unmarried)
+	await snap("order_to_mom")
+	await edge_back()
+	await wait(0.5)
+	phone.open_app("messages", {"thread": "sister"})
+	await wait(0.7)
+	await send_record("콩이의 사진")
+	await wait(4.0)
+	check("the sister stays silent at night", phone.run.thread_by_id("sister")["messages"].back()["from"] == "me")
+	await snap("sister_silent")
+	phone.run.morning = true
+	await send_record("콩이의 사진")
+	await until("sister answers in the morning", func() -> bool: return phone.run.thread_by_id("sister")["messages"].back()["text"].begins_with("그 사진 날짜"))
+	await snap("sister_morning")
+	finished = true
 
 
 ## Sends a suggested reply and waits for the answer.

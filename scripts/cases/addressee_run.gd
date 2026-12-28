@@ -10,13 +10,9 @@ var final_seen := false
 var ended := false
 
 
-## Once both photos have been looked at, the player can ask who took them.
+## Both photos have been seen. The player asks by sending one back, not by picking a question.
 func offer_sender_question() -> bool:
-	if sender_asked or choice_offered or morning or not (saw_entrance and saw_cable):
-		return false
-	sender_asked = true
-	thread_by_id("unknown")["replies"].push_front({"label": "사진은 누가 찍었어요?", "answer": "폰이 놓이는 걸 본 사람. 25일에도 여기 있었어."})
-	return true
+	return saw_entrance and saw_cable and not sender_asked and not choice_offered and not morning
 
 
 ## Extra closing lines for players who noticed the photos came from another phone.
@@ -102,6 +98,8 @@ func hint_text(unlocked: bool) -> String:
 		return "잠금을 풀고 잠시 기다리면 윤재의 전화가 옵니다. 받거나 거절한 뒤의 문자를 보세요."
 	if not saw_entrance and not note_opened:
 		return "알 수 없는 번호가 보낸 문 앞 사진, 또는 잠긴 메모를 열어 기록을 맞춰 보세요."
+	if saw_entrance and saw_cable and not sender_asked:
+		return "두 사진을 다 봤으면, 대화에서 ＋를 눌러 그중 한 장을 다시 보내 보세요."
 	if not replied.has("yunjae") and not replied.has("unknown"):
 		return "윤재나 알 수 없는 번호에 답장하면 다음 연락이 옵니다."
 	if not final_sent:

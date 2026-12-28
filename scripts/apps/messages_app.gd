@@ -133,12 +133,16 @@ func _open(tid: String) -> void:
 	var dial := Ui.touch(node, Rect2(Ui.W - 54, 54, 44, 40), func() -> void: os.call_out(thread["name"]))
 	Ui.symbol(dial, "phone", Rect2(9, 8, 24, 24), Ui.BLUE)
 	Ui.panel(_bar, Rect2(0, 0, Ui.W, 90), Color.WHITE)
-	var edge := Ui.panel(_bar, Rect2(14, 8, Ui.W - 28, 38), Color.WHITE, 19)
+	var plus := Ui.touch(_bar, Rect2(8, 8, 36, 38), _open_records)
+	Ui.panel(plus, Rect2(2, 3, 32, 32), Color("e9e9eb"), 16)
+	Ui.symbol(plus, "plus", Rect2(8, 9, 20, 20), Ui.GRAY)
+	Ui.label(plus, "＋", Rect2(0, 0, 36, 38), 1, Color(0, 0, 0, 0))
+	var edge := Ui.panel(_bar, Rect2(48, 8, Ui.W - 62, 38), Color.WHITE, 19)
 	var border := Ui.box(Color.WHITE, 19)
 	border.border_color = Color("c9c9ce")
 	border.set_border_width_all(1)
 	edge.add_theme_stylebox_override("panel", border)
-	_field = Ui.label(_bar, "", Rect2(28, 8, Ui.W - 92, 38), 16, Ui.INK)
+	_field = Ui.label(_bar, "", Rect2(62, 8, Ui.W - 126, 38), 16, Ui.INK)
 	_field.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
 	_send = Ui.touch(_bar, Rect2(Ui.W - 50, 10, 34, 34), _send_draft)
 	Ui.panel(_send, Rect2(1, 1, 32, 32), Ui.BLUE, 16)
@@ -201,6 +205,43 @@ func _drop_stale_draft() -> void:
 	_lift_keys(0.0)
 
 
+func _open_records() -> void:
+	if open_thread == "":
+		return
+	_draft = {}
+	_keys.stop()
+	_set_field("")
+	_send.visible = false
+	_lift_keys(0.0)
+	var node := page(Ui.PAPER)
+	var pan := Pan.make(node, Rect2(0, 98, Ui.W, Ui.H - 98))
+	back_button(node, "메시지")
+	Ui.label(node, "기록 보내기", Rect2(90, 58, Ui.W - 180, 32), 17, Ui.INK, 600, HORIZONTAL_ALIGNMENT_CENTER)
+	var items := os.run.evidence()
+	var y := 12.0
+	if items.is_empty():
+		Ui.para(pan.content, "아직 열어 본 기록이 없습니다.", Vector2(28, 24), Ui.W - 56, 16, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
+		y = 80.0
+	for item in items:
+		var row := Ui.touch(pan.content, Rect2(16, y, Ui.W - 32, 72), _send_record.bind(str(item["id"])), TouchArea.Feedback.SHADE)
+		Ui.panel(row, Rect2(0, 0, Ui.W - 32, 72), Color.WHITE, 14)
+		if item.has("scene") and str(item["scene"]) != "":
+			PhotoScene.make(row, item["scene"], Rect2(10, 10, 52, 52)).radius = 8.0
+		else:
+			var chip := Ui.panel(row, Rect2(10, 16, 40, 40), Color("8e8e93"), 8)
+			Ui.symbol(chip, "file", Rect2(8, 8, 24, 24))
+		Ui.label(row, item["title"], Rect2(74, 12, Ui.W - 120, 26), 16, Ui.INK, 600)
+		Ui.label(row, item["kind"], Rect2(74, 38, Ui.W - 120, 22), 13, Ui.GRAY)
+		y += 80.0
+	pan.set_extent(maxf(y + 24.0, pan.size.y + 1.0))
+	push(node)
+
+
+func _send_record(item_id: String) -> void:
+	pop()
+	os.director.evidence_sent(open_thread, item_id)
+
+
 func _send_draft() -> void:
 	if _draft.is_empty():
 		return
@@ -253,7 +294,13 @@ func _fill_thread(animated: bool) -> void:
 			continue
 		var mine: bool = message["from"] == "me"
 		var ends: bool = i == messages.size() - 1 or messages[i + 1]["from"] != message["from"] or CaseRuntime.stamp(messages[i + 1]) - CaseRuntime.stamp(message) > 15
-		var bubble := _photo(content, message, y) if message.has("photo") else _bubble(content, message["text"], mine, ends, y)
+		var bubble: Control
+		if message.has("photo"):
+			bubble = _photo(content, message, y)
+		elif message.has("evidence"):
+			bubble = _sent_record(content, message, y)
+		else:
+			bubble = _bubble(content, message["text"], mine, ends, y)
 		if animated and i >= before:
 			_pop_in(bubble, mine)
 		y += bubble.size.y + (9.0 if ends else 3.0)
@@ -290,6 +337,28 @@ func _photo(parent: Node, message: Dictionary, y: float) -> Control:
 		PhotoViewer.open(self, photos, index, Rect2(spot.position + Vector2(0, THREAD_TOP - _thread_pan.offset), spot.size)))
 	PhotoScene.make(node, photos[index]["scene"], Rect2(Vector2.ZERO, spot.size)).radius = 18.0
 	return node
+
+
+func _sent_record(parent: Node, message: Dictionary, y: float) -> Control:
+	var item := os.run.evidence_item(str(message["evidence"]))
+	var title := str(message["text"])
+	if item.is_empty():
+		return _bubble(parent, title, true, true, y)
+	if item.has("scene") and str(item["scene"]) != "":
+		var photo: Dictionary = item.get("photo", {"id": item["id"], "scene": item["scene"], "place": item["kind"], "taken": "", "caption": item["body"], "file": item["title"]})
+		var spot := Rect2(Ui.W - 16 - 186, y, 186, 248)
+		var node := Ui.touch(parent, spot, func() -> void:
+			PhotoViewer.open(self, [photo], 0, Rect2(spot.position + Vector2(0, THREAD_TOP - _thread_pan.offset), spot.size)))
+		PhotoScene.make(node, photo["scene"], Rect2(Vector2.ZERO, spot.size)).radius = 18.0
+		return node
+	var extent := Vector2(220, 78)
+	var card := Ui.blank(parent, Rect2(Vector2(Ui.W - 16 - extent.x, y), extent))
+	Ui.panel(card, Rect2(Vector2.ZERO, extent), Color("dcebff"), 16)
+	Ui.label(card, item["kind"], Rect2(14, 8, extent.x - 28, 18), 12, Ui.BLUE, 600)
+	Ui.label(card, title, Rect2(14, 28, extent.x - 28, 24), 16, Ui.INK, 600)
+	var line := str(item["body"]).get_slice("\n", 0)
+	Ui.label(card, line, Rect2(14, 52, extent.x - 28, 18), 13, Ui.GRAY)
+	return card
 
 
 func _bubble(parent: Node, text: String, mine: bool, tail: bool, y: float) -> Control:

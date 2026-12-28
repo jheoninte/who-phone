@@ -38,12 +38,12 @@ func silence() -> String:
 	return "unread" if thread["unread"] else "read"
 
 
-## Once the sister's advice has been read, the player can put her question to the new number.
+## Reading the sister's advice is still a clue. The question itself is no longer handed over:
+## the player sends the dog's photo, and the wrong age comes back.
 func offer_age_question() -> bool:
 	if saw_sister:
 		return false
 	saw_sister = true
-	thread_by_id("new")["replies"].push_front(LostCase.AGE_QUESTION.duplicate())
 	return true
 
 
@@ -83,9 +83,9 @@ func closing_note(ending: String) -> String:
 				return "\n\n대신 당신이 한 줄을 덧붙입니다. 남편이라고 한 사람은 남편이 아니었습니다."
 		"lost_witness":
 			if asked_age and knows_inside:
-				return "\n\n콩이의 나이를 물었던 문자와 식탁 위의 표를 말한 문자도 함께 냅니다. 언니도 남편도 아닌 사람이 그 집에 들어갔다는 뜻입니다."
+				return "\n\n콩이 사진을 보냈을 때 돌아온 대답과, 식탁 위의 표를 말한 문자도 함께 냅니다. 언니도 남편도 아닌 사람이 그 집에 들어갔다는 뜻입니다."
 			if asked_age:
-				return "\n\n콩이의 나이를 물었던 문자도 함께 냅니다. 언니라고 한 번호와 남편이라고 한 번호는 같은 사람의 것이었습니다."
+				return "\n\n콩이 사진을 보냈을 때 세 살이라는 대답도 함께 냅니다. 언니라고 한 번호와 남편이라고 한 번호는 같은 사람의 것이었습니다."
 			if saw_unsent:
 				return "\n\n취소된 문자에 무엇이 적혀 있었는지도 씁니다. 그것을 본 사람은 당신뿐입니다."
 	return ""
@@ -149,7 +149,7 @@ func hint_text(unlocked: bool) -> String:
 			return "메일함의 결정문 사본을 여세요. 암호는 신당동에 처음 간 날입니다."
 		return "메일함의 결정문 사본은 처음 상담 받은 날로 잠겨 있습니다. 상담소가 있는 신당동을 지도에서 찾아보세요."
 	if not asked_age and not choice_offered:
-		return "저장되지 않은 번호에 콩이의 나이를 물어보세요. 진짜 나이는 사진에 적혀 있습니다."
+		return "콩이 사진을 열어 나이를 확인한 뒤, 대화에서 ＋를 눌러 그 사진을 보내 보세요. 가족이라는 사람은 나이를 모릅니다."
 	if not arrived and not choice_offered:
 		return "볼 것은 다 봤습니다. 재현이 곧 역 앞에 도착합니다."
 	return "재현이 역 앞에서 폰을 달라고 합니다. 그 답에 따라 밤이 갈립니다."

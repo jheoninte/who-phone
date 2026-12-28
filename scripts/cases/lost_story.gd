@@ -27,9 +27,11 @@ func _after_answer(reply: Dictionary) -> void:
 		run.mom_at = StoryClock.total() + 5
 	if reply.has("ticket"):
 		run.knows_inside = true
-	if reply.has("asks_age"):
+	if reply.has("asks_age") and not run.asked_age:
 		run.asked_age = true
 		later(6.0, message.bind("jaehyun", LostCase.SLIP))
+	elif reply.has("asks_age"):
+		run.asked_age = true
 	if reply.has("waits"):
 		run.step_at += int(reply["waits"])
 	super(reply)

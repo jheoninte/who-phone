@@ -7,6 +7,8 @@ var calls: Array = []
 var missed := 0
 var captures: Array = []
 var read_mail := {}
+## Cloud files the player has opened, by id. Locked backups stay out until the vault is open.
+var cloud_read := {}
 var replied: Dictionary = {}
 var call_handled := false
 var call_accepted := false
@@ -24,6 +26,8 @@ var morning_photo_seen := false
 var morning_mail_read := false
 var morning_asked := false
 var morning_ending := ""
+## Records already sent, as "thread:item", so a second send gets a shorter answer.
+var shown := {}
 ## Story events still on their way, as {beat, args, seconds}. StoryDirector.later() fills this.
 var beats: Array = []
 ## The story card on screen: "night", "branch", "morning" or none.
@@ -106,6 +110,78 @@ func suggest(tid: String, replies: Array) -> void:
 	var thread := thread_by_id(tid)
 	var kept: Array = thread["replies"].filter(func(reply: Dictionary) -> bool: return reply.has("stays"))
 	thread["replies"] = (replies.duplicate(true) + kept).slice(0, 3)
+
+
+## Records the player has opened and can send. Locked things stay out until they are opened.
+func evidence() -> Array:
+	var items := []
+	for photo in library():
+		if str(photo["id"]).begins_with("shot"):
+			continue
+		items.append(_photo_item(photo, "사진"))
+	var known := CaseFile.current.received_photos()
+	var seen := {}
+	for thread in threads:
+		for entry in thread["messages"]:
+			if entry.has("photo") and not seen.has(entry["photo"]):
+				seen[entry["photo"]] = true
+				items.append(_photo_item(known[entry["photo"]], "받은 사진"))
+	if deleted_unlocked:
+		for photo in CaseFile.current.deleted_photos():
+			items.append(_photo_item(photo, "삭제된 사진"))
+	for note in CaseFile.current.notes():
+		if note["locked"] and not note_opened:
+			continue
+		items.append({"id": "note:" + str(note["id"]), "kind": "메모", "title": note["title"], "body": note["body"]})
+	for mail in inbox():
+		if mail["locked"] and not mail_opened:
+			continue
+		if not read_mail.has(mail["id"]):
+			continue
+		items.append({"id": "mail:" + str(mail["id"]), "kind": "메일", "title": mail["subject"], "body": mail["body"], "from": mail["from"]})
+	for file in CaseFile.current.cloud_files():
+		if not cloud_read.has(file["id"]):
+			continue
+		if file["locked"] and not cloud_opened:
+			continue
+		items.append({"id": "cloud:" + str(file["id"]), "kind": "클라우드", "title": file["title"], "body": file["body"], "scene": file.get("photo", "")})
+	return items
+
+
+func evidence_item(item_id: String) -> Dictionary:
+	for item in evidence():
+		if item["id"] == item_id:
+			return item
+	return {}
+
+
+func send_evidence(tid: String, item: Dictionary, clock: String) -> void:
+	var thread := thread_by_id(tid)
+	if thread.is_empty():
+		return
+	thread["messages"].append({"from": "me", "text": item["title"], "evidence": item["id"], "time": clock, "day": StoryClock.day})
+	thread["preview"] = item["title"]
+	thread["time"] = clock
+	thread["day"] = StoryClock.day
+	thread["unread"] = false
+	if not replied.has(tid):
+		replied[tid] = str(item["title"])
+
+
+## Only a record they actually answered counts as already shown.
+func mark_shown(tid: String, item_id: String) -> void:
+	shown[tid + ":" + item_id] = true
+
+
+func already_shown(tid: String, item_id: String) -> bool:
+	return shown.has(tid + ":" + item_id)
+
+
+func _photo_item(photo: Dictionary, kind: String) -> Dictionary:
+	var title := str(photo.get("title", ""))
+	if title == "":
+		title = str(photo["caption"]).get_slice(".", 0)
+	return {"id": str(photo["id"]), "kind": kind, "title": title, "body": photo["caption"], "scene": photo["scene"], "photo": photo}
 
 
 func unread_count() -> int:

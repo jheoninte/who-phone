@@ -142,6 +142,28 @@ func cloud_opened() -> void:
 	progressed()
 
 
+func cloud_seen(file_id: String) -> void:
+	run.cloud_read[file_id] = true
+
+
+func evidence_sent(tid: String, item_id: String) -> void:
+	var item := run.evidence_item(item_id)
+	if item.is_empty():
+		return
+	var again := run.already_shown(tid, item_id)
+	run.send_evidence(tid, item, StoryClock.clock_text())
+	os.sound.play("sent", -9.0)
+	os.refresh_app("messages")
+	var reply := CaseFile.current.reaction(tid, item_id, run, again)
+	var answer := str(reply.get("answer", ""))
+	if answer == "":
+		_after_answer(reply)
+		return
+	run.mark_shown(tid, item_id)
+	after(1.1, func() -> void: os.show_typing(tid, true))
+	later(2.4 + minf(answer.length() * 0.05, 1.8), _answer.bind(tid, reply))
+
+
 func reply_sent(tid: String, reply: Dictionary) -> void:
 	run.send_reply(tid, reply["label"], StoryClock.clock_text())
 	os.sound.play("sent", -9.0)

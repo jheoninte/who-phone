@@ -241,26 +241,26 @@ func calls() -> Array:
 
 func photos() -> Array:
 	return [
-		{"id": "memorial", "scene": "lost_memorial", "taken": "2024년 11월 3일 16:20", "place": "중랑구 중화동", "file": "IMG_0412.JPG", "caption": "콩이. 열네 살이었다."},
-		{"id": "porridge", "scene": "lost_porridge", "taken": "12월 5일 19:52", "place": "중랑구 중화동", "file": "IMG_2231.JPG", "caption": "문 앞에 놓인 죽. 주소를 알려 준 적이 없다."},
-		{"id": "alley", "scene": "lost_alley", "taken": "12월 7일 02:12", "place": "중랑구 중화동", "file": "IMG_2236.JPG", "caption": "사흘째 같은 차. 시동이 켜져 있다."},
-		{"id": "bag", "scene": "lost_bag", "taken": "12월 11일 23:20", "place": "중랑구 중화동", "file": "IMG_2249.JPG", "caption": "가방은 하나만."},
-		{"id": "ticket", "scene": "lost_ticket", "taken": "12월 11일 23:24", "place": "중랑구 중화동", "file": "IMG_2250.JPG", "caption": "식탁 위, 문에서 바로 보이는 자리."},
-		{"id": "platform", "scene": "lost_platform", "taken": "12월 12일 00:03", "place": "중구 약수역", "file": "IMG_2252.JPG", "caption": "막차. 폰은 자리에 두고 내린다."},
+		{"id": "memorial", "title": "콩이의 사진", "scene": "lost_memorial", "taken": "2024년 11월 3일 16:20", "place": "중랑구 중화동", "file": "IMG_0412.JPG", "caption": "콩이. 열네 살이었다."},
+		{"id": "porridge", "title": "문 앞의 죽", "scene": "lost_porridge", "taken": "12월 5일 19:52", "place": "중랑구 중화동", "file": "IMG_2231.JPG", "caption": "문 앞에 놓인 죽. 주소를 알려 준 적이 없다."},
+		{"id": "alley", "title": "골목의 차", "scene": "lost_alley", "taken": "12월 7일 02:12", "place": "중랑구 중화동", "file": "IMG_2236.JPG", "caption": "사흘째 같은 차. 시동이 켜져 있다."},
+		{"id": "bag", "title": "가방", "scene": "lost_bag", "taken": "12월 11일 23:20", "place": "중랑구 중화동", "file": "IMG_2249.JPG", "caption": "가방은 하나만."},
+		{"id": "ticket", "title": "식탁 위의 표", "scene": "lost_ticket", "taken": "12월 11일 23:24", "place": "중랑구 중화동", "file": "IMG_2250.JPG", "caption": "식탁 위, 문에서 바로 보이는 자리."},
+		{"id": "platform", "title": "막차", "scene": "lost_platform", "taken": "12월 12일 00:03", "place": "중구 약수역", "file": "IMG_2252.JPG", "caption": "막차. 폰은 자리에 두고 내린다."},
 	]
 
 
 func received_photos() -> Array:
 	return [
-		{"id": "collar", "scene": "lost_collar", "taken": "12월 12일 07:48", "place": "위치 없음", "file": "IMG_1190.JPG", "camera": "iPhone 14", "caption": "콩이의 목걸이. 언니가 가지고 있다던 그것이다."},
-		{"id": "exit", "scene": "lost_exit", "taken": "", "place": "위치 없음", "file": "IMG_5518.JPG", "camera": "iPhone 14 Pro", "caption": "재현이 보낸 사진. 1번 출구의 셔터가 내려가 있다."},
-		{"id": "window", "scene": "lost_window", "taken": "", "place": "위치 없음", "file": "IMG_5521.JPG", "camera": "iPhone 14 Pro", "caption": "역무실 창문. 안에 서 있는 사람은 당신이다."},
+		{"id": "collar", "title": "목걸이", "scene": "lost_collar", "taken": "12월 12일 07:48", "place": "위치 없음", "file": "IMG_1190.JPG", "camera": "iPhone 14", "caption": "콩이의 목걸이. 언니가 가지고 있다던 그것이다."},
+		{"id": "exit", "title": "1번 출구", "scene": "lost_exit", "taken": "", "place": "위치 없음", "file": "IMG_5518.JPG", "camera": "iPhone 14 Pro", "caption": "재현이 보낸 사진. 1번 출구의 셔터가 내려가 있다."},
+		{"id": "window", "title": "역무실 창문", "scene": "lost_window", "taken": "", "place": "위치 없음", "file": "IMG_5521.JPG", "camera": "iPhone 14 Pro", "caption": "역무실 창문. 안에 서 있는 사람은 당신이다."},
 	]
 
 
 func deleted_photos() -> Array:
 	return [
-		{"id": "doorlock", "scene": "lost_doorlock", "taken": "12월 9일 22:19", "place": "중랑구 중화동", "file": "IMG_2240.JPG", "left": "27일", "caption": "번호를 여러 번 잘못 누른 뒤의 문."},
+		{"id": "doorlock", "title": "도어락", "scene": "lost_doorlock", "taken": "12월 9일 22:19", "place": "중랑구 중화동", "file": "IMG_2240.JPG", "left": "27일", "caption": "번호를 여러 번 잘못 누른 뒤의 문."},
 	]
 
 
@@ -418,6 +418,85 @@ func morning_mail() -> Dictionary:
 		"locked": false,
 		"body": "가영 님은 안전한 곳에 있습니다.\n\n폰을 맡아 주신 분께 이 말을 전해 달라고 하셨습니다. 간밤에 그 사람이 보낸 문자와 전화는 모두 이 폰에 남아 있습니다. 지우지 말아 주세요.\n\n누구에게 줄지는 직접 보신 것으로 정하시면 됩니다.",
 	}
+
+
+## Sending a record is how the player puts what they found in front of someone.
+func reaction(tid: String, item: String, run: CaseRuntime, again: bool) -> Dictionary:
+	if tid == "sister" and not run.morning:
+		return {"answer": ""}
+	if again:
+		return {"answer": _again(tid)}
+	var said := _said(tid, item)
+	if said == "":
+		return {"answer": _brush(tid)}
+	var reply := {"answer": said}
+	if item == "memorial" and tid in ["jaehyun", "new"]:
+		reply["asks_age"] = true
+	if item == "mail:order" and tid == "mom":
+		reply["unmarried"] = true
+	if item == "ticket" and tid == "jaehyun":
+		reply["ticket"] = true
+	return reply
+
+
+func _again(tid: String) -> String:
+	match tid:
+		"mom":
+			return "아까 봤어요. 가영이는 괜찮은 거죠?"
+		"sister":
+			return "그 기록은 아침에 같이 봐요."
+		_:
+			return "그건 아까 봤어요. 폰 이야기나 해요."
+
+
+func _brush(tid: String) -> String:
+	match tid:
+		"mom":
+			return "이 시간에 그런 걸 왜 보내요. 가영이한테 무슨 일 있어요?"
+		"sister":
+			return "아침에 직접 보고 말할게요."
+		"new":
+			return "그런 건 저한테 왜 보내세요. 제부한테 주시면 되요."
+		_:
+			return "그런 건 필요 없어요. 폰만 주시면 되요."
+
+
+func _said(tid: String, item: String) -> String:
+	var lines := {
+		"jaehyun": {
+			"memorial": "콩이 사진이네요. 세 살이죠. 그건 왜요?",
+			"porridge": "가영이가 밥을 잘 안 먹길래 두고 온 거예요.",
+			"alley": "그 차는 가영이가 예민해서 찍은 거예요. 그냥 지나가는 차예요.",
+			"ticket": "식탁에 있길래 봤어요. 속초 간다고 해서 터미널부터 갔어요.",
+			"doorlock": "번호가 바뀐 줄은 몰랐어요. 걱정돼서 눌러 본 거예요.",
+			"mail:order": "그건 가영이가 오해해서 받은 거예요. 우리 사이 일이에요.",
+			"note:leave": "그 메모를 왜 봐요. 열어 보지 말라고 했잖아요.",
+			"cloud:vault": "그런 글은 가영이가 겁에 질려서 쓴 거예요.",
+			"window": "안에 계신 거 보여서 찍은 거예요. 숨지 마세요.",
+			"collar": "그건 가영이 거예요. 언니가 가지고 있을 리 없잖아요.",
+		},
+		"new": {
+			"memorial": "콩이요? 세 살이에요. 왜요?",
+			"mail:order": "그런 서류는 제부가 알아서 할 거예요. 신경 쓰지 마세요.",
+			"ticket": "가영이가 속초 간다고 했나 봐요. 표는 집에 두고 갔겠죠.",
+			"note:leave": "가영이가 그런 메모를 남겼다고요? 그냥 폰만 주세요.",
+			"collar": "목걸이는 제가 가지고 있어요. 사진이랑은 상관없어요.",
+		},
+		"mom": {
+			"memorial": "콩이는 열네 살에 떠났어요. 그걸 모르는 사람이 가족이라고 하면 안 되지.",
+			"mail:order": "이게 무슨 소리예요. 우리 애는 아직 결혼도 안 했는데요.",
+			"note:leave": "가영이가 이런 걸 남겼어요? 무슨 일이에요. 엄마한테 말해 줘요.",
+			"porridge": "누가 우리 집 앞에 죽을 두고 가요. 가영이가 주소를 알려 준 적 없는데.",
+			"alley": "그 차가 우리 골목에 있었다고요? 가영이가 그래서 집을 나섰구나.",
+		},
+		"sister": {
+			"memorial": "그 사진 날짜를 보세요. 콩이는 열네 살이었어요.",
+			"collar": "목걸이는 내가 가지고 있어요. 사진 속 글씨를 다시 보세요.",
+			"mail:order": "그 결정은 내가 같이 갔어요. 그 사람은 가족이 아니에요.",
+			"cloud:vault": "가영이가 그 글을 남긴 이유를, 이제 아셨으면 해요.",
+		},
+	}
+	return str(lines.get(tid, {}).get(item, ""))
 
 
 func ending(ending_id: String) -> Dictionary:

@@ -357,6 +357,31 @@ func morning_mail() -> Dictionary:
 	}
 
 
+func reaction(tid: String, item: String, run: CaseRuntime, again: bool) -> Dictionary:
+	## Sending one photo too early must not block the question once both have been seen.
+	if tid == "unknown" and item in ["p2", "p3"] and run.get("saw_entrance") and run.get("saw_cable") and not run.get("sender_asked"):
+		return {"answer": "폰이 놓이는 걸 본 사람. 25일에도 여기 있었어.", "asked_sender": true}
+	if again:
+		return {"answer": "그 기록은 아까 봤어." if tid == "unknown" else "아까 그거, 다시 보내지 마."}
+	if tid == "unknown" and item in ["p2", "p3"]:
+		return {"answer": "한 장만 보고 뭘 안다는 거야."}
+	if tid == "yunjae" and item in ["p2", "p3"]:
+		return {"answer": "그 사진, 나 그 시간에 거기 없었어. 누가 찍은 거야."}
+	if tid == "unknown" and item == "d1":
+		return {"answer": "안에서 찍은 사진은 지웠을 텐데. 복구했구나."}
+	if tid == "unknown" and item == "cloud:vault":
+		return {"answer": "편지에는 창만 봤다고 적혀 있지. 기록은 다르고."}
+	if tid == "unknown" and item == "p7":
+		return {"answer": "아침 창밖. 이제 누가 서 있었는지 알겠지."}
+	if tid == "mom":
+		return {"answer": "서윤이 폰으로 왜 이런 걸 보내. 무슨 일이야?"}
+	if tid == "yunjae":
+		return {"answer": "서윤이 폰으로 왜 보내. 서윤이는 어디 있어."}
+	if tid == "unknown":
+		return {"answer": "그건 네가 열어 본 거지. 서윤이는 아니야."}
+	return {"answer": ""}
+
+
 func ending(ending_id: String) -> Dictionary:
 	match ending_id:
 		"door":

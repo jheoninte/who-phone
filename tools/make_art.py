@@ -116,6 +116,7 @@ def symbols():
 
     sym("back", stroke("M15 4.5 L7.5 12 L15 19.5", w=2.4))
     sym("forward", stroke("M9 5 L16 12 L9 19", w=2.4))
+    sym("plus", stroke("M12 5 L12 19", w=2.2) + stroke("M5 12 L19 12", w=2.2))
     sym("phone", path(HANDSET, "#fff"))
     sym("hangup", f'<g transform="rotate(135 12 12)">{path(HANDSET, "#fff")}</g>')
     sym("wifi", stroke("M3.2 9.6 Q12 2 20.8 9.6", w=2.6) + stroke("M6.7 13.3 Q12 8.8 17.3 13.3", w=2.6)
