@@ -6,7 +6,7 @@ const FILE := "shelf.save"
 
 
 static func cases() -> Array[CaseFile]:
-	return [AddresseeCase.new()]
+	return [AddresseeCase.new(), LostCase.new()]
 
 
 ## The case left open last time, or null when the player put the phone down.
