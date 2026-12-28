@@ -150,6 +150,8 @@ func hint_text(unlocked: bool) -> String:
 		return "메일함의 결정문 사본은 처음 상담 받은 날로 잠겨 있습니다. 상담소가 있는 신당동을 지도에서 찾아보세요."
 	if not asked_age and not choice_offered:
 		return "콩이 사진을 열어 나이를 확인한 뒤, 대화에서 ＋를 눌러 그 사진을 보내 보세요. 가족이라는 사람은 나이를 모릅니다."
+	if not cloud_opened:
+		return "클라우드의 잠긴 백업을 보세요. 콩이가 떠난 날은 액자 사진의 촬영일로 남아 있습니다."
 	if not arrived and not choice_offered:
 		return "볼 것은 다 봤습니다. 재현이 곧 역 앞에 도착합니다."
 	return "재현이 역 앞에서 폰을 달라고 합니다. 그 답에 따라 밤이 갈립니다."

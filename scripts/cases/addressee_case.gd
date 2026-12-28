@@ -6,6 +6,14 @@ const FIRST_CONTACT := "그 주소, 불이 아직 켜져 있더라."
 const CABLE_TEXT := "충전선은 같이 묶어 뒀어. 꺼지면 안 되니까."
 const LIGHT_TEXT := "아직 켜져 있네. 그 집에 있는 사람은 그대로 두자."
 const FINAL_TEXT := "불을 끄지 마. 그 집에 있는 사람이 너라는 걸, 이제 알겠어."
+const READ_NO_ANSWER := "읽고도 답이 없네. 문 앞에 있는 거, 알아."
+const SECOND_CALL := ["서윤이 아니지.", "폰은 아직 거기 있지.", "누구한테도 말하지 마."]
+const SECOND_DECLINED := "안 받아도 돼. 나는 아직 이 앞이야."
+const SECOND_TAKEN := "목소리만 들어도 서윤이가 아니야. 폰은 그대로 둬."
+const STILL_ON := "아직 켜져 있네. 열어 본 사람, 너지."
+const MOM_CALLED := "방금 윤재라는 사람이 전화했어. 서윤이 폰이 어디 있냐고 묻길래, 모른다고 했어."
+const MOM_REPLIES := [{"label": "잘하셨어요. 문은 열지 마세요.", "answer": "그래. 서윤이한테 연락이 되면, 엄마가 걱정한다고 전해 줘."}]
+const MORNING_WAIT := "아침인데, 창밖은 봤어?"
 
 
 func _init() -> void:
@@ -24,6 +32,33 @@ func _init() -> void:
 	birthday = "2001년 3월 8일"
 	passcode = "0308"
 	passcode_hint = "의료 정보에 적힌 생일의 월과 일을 네 자리로 넣으면 됩니다."
+	prologue = [
+		{
+			"scene": "hall",
+			"title": "이 주소로 온 폰",
+			"body": "12월 27일, 밤 11시.\n모르는 사람의 아이폰이\n당신의 집 앞에 놓여 있습니다.\n\n의료 정보의 긴급 연락처에는\n이 주소가 적혀 있습니다.\n저장된 이름은 없습니다.",
+		},
+		{
+			"scene": "wallpaper",
+			"title": "기록부터 봐 달라는 메모",
+			"body": "잠금은 생일의 월과 일로 열립니다.\n주인은 한서윤입니다.\n\n의료 정보에는 한 줄이 있습니다.\n이 폰을 열었다면, 기록부터 봐 주세요.\n\n열어 보지 말라는 부탁은\n아직 오지 않았습니다.",
+		},
+		{
+			"scene": "door",
+			"title": "문 앞에 남은 사진",
+			"body": "알 수 없는 번호가\n문 앞 사진 두 장을 보내 두었습니다.\n사진 속 폰은 지금 당신 앞에 있는\n그 폰입니다.\n\n충전선은 같이 묶어 두었다고 합니다.\n꺼지면 안 된다고 합니다.",
+		},
+		{
+			"scene": "window",
+			"title": "누구한테도 말하지 마",
+			"body": "윤재라는 사람이 곧 전화합니다.\n문 앞에 폰이 없다고 할 겁니다.\n누구한테도 말하지 말라고 할 겁니다.\n\n맞은편 302호 창에는\n아직 불이 켜져 있습니다.",
+		},
+		{
+			"scene": "paper",
+			"title": "전원을 끄지 말 것",
+			"body": "남겨진 메모는 전원을 끄지 말라고 합니다.\n긴급 연락처를 이 주소로 바꿔 두었다고 합니다.\n\n누가 이 폰을 여기 두었는지,\n그리고 그 방에 누가 있었는지.\n기록은 당신이 맞춰 보면 됩니다.",
+		},
+	]
 	medical_memo = "이 폰을 열었다면 기록부터 봐 주세요.\n생일은 잠금에 씁니다."
 	emergency_name = "이 주소의 거주자"
 	emergency_detail = "서울 마포구 성미산로 12, 302호"
@@ -123,7 +158,7 @@ func threads() -> Array:
 				{"from": "them", "text": "서윤아 전화 좀 받아. 집 앞이야?", "time": "23:16"},
 			],
 			"replies": [
-				{"label": "지금 받을게요.", "answer": "다행이다. 문 앞에 폰이 없어서 놀랐어. 누구한테도 말하지 마."},
+				{"label": "문 앞의 폰은 제가 가지고 있습니다.", "answer": "그럼 그대로 두고, 누구한테도 말하지 마. 내가 지금 갈게."},
 				{"label": "누구세요?", "answer": "…서윤이 아니야? 이 번호 맞지?"},
 			],
 		},
@@ -139,8 +174,9 @@ func threads() -> Array:
 				{"from": "them", "text": "밥은 먹었니. 전화해.", "time": "19:42"},
 			],
 			"replies": [
-				{"label": "먹었어요.", "answer": "그래. 목소리 듣고 싶어서 그랬어."},
-				{"label": "나중에 전화할게요.", "answer": "알겠어. 너무 늦게까지 깨어 있지 마."},
+				{"label": "따님 폰이 이 주소에 있습니다.", "answer": "이 주소요? 서윤이가 그런 말은 안 했어요. 지금 어디예요?", "next": [
+					{"label": "윤재 씨가 폰을 찾으러 온대요.", "answer": "윤재요? 서윤이는 그 사람한테 폰을 맡긴다고 하지 않았어요.", "mom_told": true},
+				]},
 			],
 		},
 		{
@@ -362,24 +398,78 @@ func reaction(tid: String, item: String, run: CaseRuntime, again: bool) -> Dicti
 	if tid == "unknown" and item in ["p2", "p3"] and run.get("saw_entrance") and run.get("saw_cable") and not run.get("sender_asked"):
 		return {"answer": "폰이 놓이는 걸 본 사람. 25일에도 여기 있었어.", "asked_sender": true}
 	if again:
-		return {"answer": "그 기록은 아까 봤어." if tid == "unknown" else "아까 그거, 다시 보내지 마."}
+		return {"answer": _again(tid)}
 	if tid == "unknown" and item in ["p2", "p3"]:
 		return {"answer": "한 장만 보고 뭘 안다는 거야."}
-	if tid == "yunjae" and item in ["p2", "p3"]:
-		return {"answer": "그 사진, 나 그 시간에 거기 없었어. 누가 찍은 거야."}
-	if tid == "unknown" and item == "d1":
-		return {"answer": "안에서 찍은 사진은 지웠을 텐데. 복구했구나."}
-	if tid == "unknown" and item == "cloud:vault":
-		return {"answer": "편지에는 창만 봤다고 적혀 있지. 기록은 다르고."}
-	if tid == "unknown" and item == "p7":
-		return {"answer": "아침 창밖. 이제 누가 서 있었는지 알겠지."}
-	if tid == "mom":
-		return {"answer": "서윤이 폰으로 왜 이런 걸 보내. 무슨 일이야?"}
-	if tid == "yunjae":
-		return {"answer": "서윤이 폰으로 왜 보내. 서윤이는 어디 있어."}
-	if tid == "unknown":
-		return {"answer": "그건 네가 열어 본 거지. 서윤이는 아니야."}
-	return {"answer": ""}
+	var said := _said(tid, item)
+	if said != "":
+		return {"answer": said}
+	return {"answer": _brush(tid)}
+
+
+func _again(tid: String) -> String:
+	match tid:
+		"mom":
+			return "아까 봤어. 서윤이는 괜찮은 거지?"
+		"yunjae":
+			return "아까 그거, 다시 보내지 마."
+		_:
+			return "그 기록은 아까 봤어."
+
+
+func _brush(tid: String) -> String:
+	match tid:
+		"mom":
+			return "서윤이 폰으로 왜 이런 걸 보내. 무슨 일이야?"
+		"yunjae":
+			return "서윤이 폰으로 왜 보내. 서윤이는 어디 있어."
+		_:
+			return "그건 네가 열어 본 거지. 서윤이는 아니야."
+
+
+func _said(tid: String, item: String) -> String:
+	var lines := {
+		"yunjae": {
+			"p1": "그 창은 서윤이 방이 아니야. 왜 그걸 찍어.",
+			"p2": "그 사진, 나 그 시간에 거기 없었어. 누가 찍은 거야.",
+			"p3": "그 사진, 나 그 시간에 거기 없었어. 누가 찍은 거야.",
+			"p4": "전원을 끄지 말라고? 서윤이가 그렇게 썼어?",
+			"p5": "그날 밤 서윤이 어디 있었어. 나는 연락이 안 됐어.",
+			"p6": "그 방은 서윤이 작업실이 아니야. 어디를 찍은 거야.",
+			"d1": "안에서 찍었다고? 서윤이는 그 집에 들어간 적 없다고 했어.",
+			"note:n1": "긴급 연락처를 바꿨다고? 나한테는 그 주소로 보낸다고만 했어.",
+			"note:n2": "불을 켜 두고 나갔다고? 서윤이는 어디 있어.",
+			"mail:draft": "문을 열지 말라고? 그리고 나한테는 말하지 말라고?",
+			"mail:keep": "편지함을 그 방에 도착한 시각으로 잠갔다고? 무슨 편지야.",
+			"cloud:vault": "들어갔다고? 편지에는 창만 봤다고 했을 텐데.",
+			"cloud:note": "처음 머문 날이요? 서윤이가 그 주소에 간 적이 있어?",
+			"p7": "맞은편에 사람이 서 있었다고? 나는 문 앞에 있었어.",
+		},
+		"unknown": {
+			"p1": "그 창, 아직 켜져 있지.",
+			"p4": "전원을 끄지 마. 그 메모대로.",
+			"p5": "버스 창에 비친 얼굴. 서윤이지.",
+			"p6": "01:09. 그 방 불은 알고 있어.",
+			"d1": "안에서 찍은 사진은 지웠을 텐데. 복구했구나.",
+			"note:n1": "그 메모를 읽었구나. 끄지 마.",
+			"note:n2": "그 메모는 윤재에게 보내지 마.",
+			"mail:draft": "읽었으면 문을 열지 마.",
+			"mail:keep": "편지함 암호는 그 방에 도착한 시각이야.",
+			"cloud:note": "보안 질문은 네가 맞춰 봐. 서윤이는 답을 적어 두지 않았어.",
+			"cloud:vault": "편지에는 창만 봤다고 적혀 있지. 기록은 다르고.",
+			"p7": "아침 창밖. 이제 누가 서 있었는지 알겠지.",
+		},
+		"mom": {
+			"p1": "서윤이 창밖이니? 그 애는 지금 어디 있어.",
+			"p6": "이 방은 어디야. 서윤이 작업실이 아닌데.",
+			"d1": "이 방이 어디야. 서윤이가 여기 들어갔어?",
+			"note:n2": "윤재에게 말하지 말라고? 무슨 일이야.",
+			"mail:draft": "서윤이가 이런 편지를 남겼어? 문을 열지 말라니.",
+			"cloud:vault": "들어갔다고? 서윤이가 그런 말을 한 적이 없는데.",
+			"p7": "창밖에 사람이 서 있어? 문을 열면 안 되겠구나.",
+		},
+	}
+	return str(lines.get(tid, {}).get(item, ""))
 
 
 func ending(ending_id: String) -> Dictionary:

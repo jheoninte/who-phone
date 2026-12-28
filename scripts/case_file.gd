@@ -12,6 +12,8 @@ var blurb := ""
 ## Shown before opening, for subjects some players would rather avoid.
 var notice := ""
 var price := ""
+## Pages shown once, before a fresh phone. Empty means the lock screen comes first.
+var prologue: Array = []
 
 ## Day, hour, minute, battery. Days count from 1 December 2026, so 0 and below fall in November.
 var clock: Array = [1, 0, 0, 50]

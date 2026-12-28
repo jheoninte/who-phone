@@ -8,6 +8,13 @@ var final_sent := false
 var final_seen := false
 ## The first night has closed. Only then does the unknown number ask its question.
 var ended := false
+## How far 윤재 has gone while the finder still has not answered. 0 before the first nudge.
+var pressure := 0
+var pressure_at := 0
+## Mom was told Yunjae is coming, and the minute she calls back.
+var mom_told := false
+var mom_at := 0
+var morning_at := 0
 
 
 ## Both photos have been seen. The player asks by sending one back, not by picking a question.
@@ -60,6 +67,10 @@ func can_offer_choice() -> bool:
 
 func clue_lines() -> PackedStringArray:
 	var lines: PackedStringArray = []
+	if sender_asked:
+		lines.append("사진을 찍은 사람")
+	if mom_told:
+		lines.append("엄마의 확인")
 	if saw_entrance:
 		lines.append("문 앞 사진")
 	if saw_cable:
@@ -96,10 +107,14 @@ func hint_text(unlocked: bool) -> String:
 		return CaseFile.current.passcode_hint
 	if not call_handled:
 		return "잠금을 풀고 잠시 기다리면 윤재의 전화가 옵니다. 받거나 거절한 뒤의 문자를 보세요."
+	if pressure > 0 and not replied.has("yunjae") and not replied.has("unknown"):
+		return "윤재는 답을 기다리지 않습니다. 문 앞에 남아 다시 연락합니다."
 	if not saw_entrance and not note_opened:
 		return "알 수 없는 번호가 보낸 문 앞 사진, 또는 잠긴 메모를 열어 기록을 맞춰 보세요."
 	if saw_entrance and saw_cable and not sender_asked:
 		return "두 사진을 다 봤으면, 대화에서 ＋를 눌러 그중 한 장을 다시 보내 보세요."
+	if not mom_told and (saw_entrance or note_opened):
+		return "엄마에게 따님 폰이 여기 있다고 말해 보세요. 이 주소를 아는지 물을 수 있습니다."
 	if not replied.has("yunjae") and not replied.has("unknown"):
 		return "윤재나 알 수 없는 번호에 답장하면 다음 연락이 옵니다."
 	if not final_sent:

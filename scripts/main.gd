@@ -5,6 +5,7 @@ const BODY := Color("050506")
 
 var _phone: PhoneShell
 var _shelf: ShelfScreen
+var _prologue: PrologueScreen
 var _body: Control
 
 
@@ -14,7 +15,7 @@ func _ready() -> void:
 	resized.connect(_fit)
 	var case := CaseShelf.open_case()
 	if case:
-		_pick_up(case)
+		_begin(case)
 		return
 	StoryClock.running = false
 	_shelf = ShelfScreen.new()
@@ -30,9 +31,33 @@ func _leave_shelf(case: CaseFile) -> void:
 	fade.tween_property(_shelf, "modulate:a", 0.0, 0.25)
 	fade.tween_callback(func() -> void:
 		_shelf.queue_free()
-		_pick_up(case)
+		_shelf = null
+		_begin(case))
+
+
+## A fresh phone with a prologue waits there. A saved phone opens where it was left.
+func _begin(case: CaseFile) -> void:
+	CaseFile.current = case
+	if not case.prologue.is_empty() and AutoSave.read(case).is_empty():
+		StoryClock.running = false
+		_prologue = PrologueScreen.new()
+		_prologue.heading = case.title
+		_prologue.pages = case.prologue
+		add_child(_prologue)
+		_prologue.finished.connect(_after_prologue, CONNECT_ONE_SHOT)
+		return
+	_pick_up(case)
+	if _shelf == null:
 		_body.modulate.a = 0.0
-		create_tween().tween_property(_body, "modulate:a", 1.0, 0.35))
+		create_tween().tween_property(_body, "modulate:a", 1.0, 0.35)
+
+
+func _after_prologue() -> void:
+	_prologue.queue_free()
+	_prologue = null
+	_pick_up(CaseFile.current)
+	_body.modulate.a = 0.0
+	create_tween().tween_property(_body, "modulate:a", 1.0, 0.35)
 
 
 func _pick_up(case: CaseFile) -> void:

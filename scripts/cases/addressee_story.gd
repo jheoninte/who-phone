@@ -2,6 +2,68 @@ class_name AddresseeStory
 extends StoryDirector
 
 
+## 윤재 is outside. If the finder does not answer, he does not simply wait.
+func minute_passed() -> void:
+	if not run.beats.is_empty() or os.ending.visible or os.phone_call.visible:
+		return
+	var now := StoryClock.total()
+	if run.mom_at > 0 and now >= run.mom_at:
+		run.mom_at = 0
+		run.suggest("mom", AddresseeCase.MOM_REPLIES)
+		message("mom", AddresseeCase.MOM_CALLED)
+		return
+	if run.morning:
+		_wait_in_the_morning(now)
+		return
+	if not run.call_handled or run.final_sent or run.ended:
+		return
+	if run.ending_id != "":
+		return
+	if run.replied.has("yunjae") or run.replied.has("unknown"):
+		return
+	var thread: Dictionary = run.thread_by_id("yunjae")
+	var last := "" if thread["messages"].is_empty() else str(thread["messages"].back()["text"])
+	var follow_up := last.begins_with("왜 안 받아") or last.begins_with("문 앞에 폰이 없어")
+	if run.pressure == 0 and run.pressure_at == 0 and not follow_up:
+		return
+	if run.pressure_at == 0:
+		run.pressure_at = now + 8
+		return
+	if now < run.pressure_at:
+		return
+	match run.pressure:
+		0:
+			run.pressure = 1
+			run.pressure_at = now + 7
+			if thread["unread"]:
+				if os.can_ring():
+					place_call("윤재", AddresseeCase.SECOND_CALL, _second_call_over)
+				else:
+					run.pressure = 0
+					run.pressure_at = now + 1
+			else:
+				type_message("yunjae", AddresseeCase.READ_NO_ANSWER)
+		1:
+			run.pressure = 2
+			run.pressure_at = 0
+			type_message("unknown", AddresseeCase.STILL_ON)
+
+
+func _second_call_over(accepted: bool) -> void:
+	later(3.0, message.bind("yunjae", AddresseeCase.SECOND_TAKEN if accepted else AddresseeCase.SECOND_DECLINED))
+
+
+## Someone who leaves the morning unread still gets one question from across the street.
+func _wait_in_the_morning(now: int) -> void:
+	if run.morning_asked or run.morning_ending != "" or run.morning_photo_seen:
+		return
+	if run.morning_at == 0:
+		run.morning_at = now + 6
+	elif now >= run.morning_at:
+		run.morning_at = 0
+		type_message("unknown", AddresseeCase.MORNING_WAIT)
+
+
 func progressed() -> void:
 	if run.can_send_final() and not is_coming(_send_final):
 		later(5.0, _send_final)
@@ -37,4 +99,7 @@ func photo_seen(pid: String) -> void:
 func _after_answer(reply: Dictionary) -> void:
 	if reply.has("asked_sender"):
 		run.sender_asked = true
+	if reply.has("mom_told") and not run.mom_told:
+		run.mom_told = true
+		run.mom_at = StoryClock.total() + 5
 	super(reply)
