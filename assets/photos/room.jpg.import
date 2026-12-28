@@ -2,23 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ciinq3vud51f1"
-path="res://.godot/imported/paper.svg-46fb14adac0a5d815497634ffe6ca56d.ctex"
+uid="uid://cscopf2elorym"
+path="res://.godot/imported/room.jpg-390442e7a24e5f943eee0d83aef4d45e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/photos/paper.svg"
-dest_files=["res://.godot/imported/paper.svg-46fb14adac0a5d815497634ffe6ca56d.ctex"]
+source_file="res://assets/photos/room.jpg"
+dest_files=["res://.godot/imported/room.jpg-390442e7a24e5f943eee0d83aef4d45e.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

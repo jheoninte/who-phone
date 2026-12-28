@@ -2,23 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://5obo57g72jgf"
-path="res://.godot/imported/cable.svg-319b0ecced715fa569807c9856125b22.ctex"
+uid="uid://dbr6pwfutswme"
+path="res://.godot/imported/hall.jpg-55a99e8917bbde16908c48542a4a6ba8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/photos/cable.svg"
-dest_files=["res://.godot/imported/cable.svg-319b0ecced715fa569807c9856125b22.ctex"]
+source_file="res://assets/photos/hall.jpg"
+dest_files=["res://.godot/imported/hall.jpg-55a99e8917bbde16908c48542a4a6ba8.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

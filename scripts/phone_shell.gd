@@ -86,7 +86,7 @@ func _ready() -> void:
 		{"app": "phone", "title": "윤재", "body": "부재중 전화 (3)", "time": "23:16"},
 	]
 	status = StatusBar.new()
-	_wall = Ui.image(self, "photos/wallpaper", Rect2(0, 0, Ui.W, Ui.H))
+	_wall = Ui.wallpaper(self)
 	_wall.pivot_offset = size * 0.5
 	home = HomeScreen.new()
 	add_child(home)

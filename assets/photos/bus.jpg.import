@@ -2,23 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dj7mvi1xst8yc"
-path="res://.godot/imported/door.svg-6ac722eaef1393e15fb60907c58fb195.ctex"
+uid="uid://dm3dv6abrrvbg"
+path="res://.godot/imported/bus.jpg-42b9b4c88d877beaa2c81a636bdd9759.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/photos/door.svg"
-dest_files=["res://.godot/imported/door.svg-6ac722eaef1393e15fb60907c58fb195.ctex"]
+source_file="res://assets/photos/bus.jpg"
+dest_files=["res://.godot/imported/bus.jpg-42b9b4c88d877beaa2c81a636bdd9759.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

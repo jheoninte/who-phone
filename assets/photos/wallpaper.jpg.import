@@ -2,23 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://wqs3rknyl75m"
-path="res://.godot/imported/inside.svg-ca939e43f5081754f4539da4dddf0a47.ctex"
+uid="uid://c0vv1644hp4l"
+path="res://.godot/imported/wallpaper.jpg-918900a6f8b154a24489ff7613b1fe49.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/photos/inside.svg"
-dest_files=["res://.godot/imported/inside.svg-ca939e43f5081754f4539da4dddf0a47.ctex"]
+source_file="res://assets/photos/wallpaper.jpg"
+dest_files=["res://.godot/imported/wallpaper.jpg-918900a6f8b154a24489ff7613b1fe49.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

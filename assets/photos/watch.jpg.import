@@ -2,23 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d15qaqpj26twn"
-path="res://.godot/imported/hall.svg-c4abaaa6ec0345988c36838fc982d244.ctex"
+uid="uid://c8jxh2f43oa2l"
+path="res://.godot/imported/watch.jpg-2059661193f60fb79af9713bae21e0cf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/photos/hall.svg"
-dest_files=["res://.godot/imported/hall.svg-c4abaaa6ec0345988c36838fc982d244.ctex"]
+source_file="res://assets/photos/watch.jpg"
+dest_files=["res://.godot/imported/watch.jpg-2059661193f60fb79af9713bae21e0cf.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

@@ -1,6 +1,6 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . res://tests/playthrough.tscn -- [--shots=/dir] [--fast=6] [--only=edges|tour|switcher|endings]
+## godot --path . res://tests/playthrough.tscn -- [--shots=/dir] [--fast=6] [--only=edges|tour|switcher|endings|album]
 
 var phone: PhoneShell
 var shots := ""
@@ -502,4 +502,37 @@ func endings() -> void:
 		StoryClock.hour = 1
 		await load_game(tap_text.bind("처음부터 다시"))
 		check("restart rewinds everything", StoryClock.hour == 23 and phone.locked and not phone.run.ended)
+	finished = true
+
+
+## Every photo in the viewer, plus the screens that show the wallpaper or the camera.
+func album() -> void:
+	phone.director._call_armed = true
+	phone.lock.wake()
+	await wait(1.0)
+	await snap("lock")
+	phone.lock.ask_passcode({})
+	await wait(0.8)
+	await snap("passcode")
+	await digits("0308")
+	await wait(1.6)
+	await snap("home")
+	phone.run.morning = true
+	phone.open_app("photos")
+	await wait(0.9)
+	await snap("grid")
+	await tap(Vector2(65, 154 + 65))
+	await wait(0.9)
+	for photo in phone.run.library():
+		check("photo loads: " + photo["scene"], find_label(phone, photo["caption"]) != null or photo["scene"] == "paper")
+		await snap("photo_" + photo["scene"])
+		await swipe(Vector2(320, 400), Vector2(60, 400), 0.15)
+		await wait(0.9)
+	await go_home()
+	phone.open_app("camera")
+	await wait(1.0)
+	await snap("camera")
+	phone.toggle_torch()
+	await wait(0.6)
+	await snap("camera_torch")
 	finished = true

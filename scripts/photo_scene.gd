@@ -1,6 +1,6 @@
 class_name PhotoScene
 extends Control
-## Draws one photo, cropped to fill whatever rect it is given.
+## Shows one photo, cropped to fill whatever rect it is given.
 
 const GRAIN := preload("res://assets/shaders/photo.gdshader")
 const NOTE_LINES := ["전원을 끄지 마.", "", "긴급 연락처는", "이 주소로 바꿔 둘 것.", "", "그 사람이 먼저 연다."]
@@ -8,7 +8,7 @@ const NOTE_LINES := ["전원을 끄지 마.", "", "긴급 연락처는", "이 �
 var kind := "":
 	set(value):
 		kind = value
-		_texture = load("res://assets/photos/%s.svg" % value) if value != "" else null
+		_texture = load("res://assets/photos/%s.jpg" % value) if value != "" else null
 		queue_redraw()
 var gain := 1.0:
 	set(value):
@@ -59,8 +59,8 @@ func _draw() -> void:
 	var corner := (size - shown) * 0.5
 	draw_texture_rect(_texture, Rect2(corner, shown), false)
 	if kind == "paper":
-		var unit := shown.x / 300.0
-		draw_set_transform(corner + Vector2(84, 98) * unit, deg_to_rad(-4.0), Vector2.ONE * unit)
+		var unit := shown.x / 768.0
+		draw_set_transform(corner + Vector2(168, 216) * unit, deg_to_rad(0.6), Vector2.ONE * unit)
 		for i in NOTE_LINES.size():
-			draw_string(Ui.PEN_FONT, Vector2(0, 26 + i * 30), NOTE_LINES[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("1d2b55"))
+			draw_string(Ui.PEN_FONT, Vector2(0, i * 73.5), NOTE_LINES[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 66, Color(0.1, 0.14, 0.34, 0.88))
 		draw_set_transform(Vector2.ZERO)

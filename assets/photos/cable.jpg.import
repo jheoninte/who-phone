@@ -2,23 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bb6vo7d3qpq5s"
-path="res://.godot/imported/wallpaper.svg-dd3206aa2e095e6fa535b4895176b75b.ctex"
+uid="uid://r8ajoy1d4jan"
+path="res://.godot/imported/cable.jpg-eb5976c10f6d1ad90592c349baa70e3a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/photos/wallpaper.svg"
-dest_files=["res://.godot/imported/wallpaper.svg-dd3206aa2e095e6fa535b4895176b75b.ctex"]
+source_file="res://assets/photos/cable.jpg"
+dest_files=["res://.godot/imported/cable.jpg-eb5976c10f6d1ad90592c349baa70e3a.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

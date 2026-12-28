@@ -29,7 +29,7 @@ func setup(shell: PhoneShell) -> void:
 	clip_contents = true
 	size = Vector2(Ui.W, Ui.H)
 	pivot_offset = size * 0.5
-	_wall = Ui.image(self, "photos/wallpaper", Rect2(0, 0, Ui.W, Ui.H))
+	_wall = Ui.wallpaper(self)
 	_dim = ColorRect.new()
 	_dim.color = Color(0, 0, 0, 0.0)
 	_dim.size = size
@@ -43,7 +43,8 @@ func setup(shell: PhoneShell) -> void:
 	_torch = _round_tool("torch", 46, os.toggle_torch)
 	_torch_icon = _torch.get_child(0)
 	_round_tool("camera", Ui.W - 46 - 52, func() -> void: ask_passcode({"app": "camera"}))
-	_hint = Ui.label(_cover, "위로 쓸어올려 열기", Rect2(0, 786, Ui.W, 24), 15, Color(1, 1, 1, 0.7), 500, HORIZONTAL_ALIGNMENT_CENTER)
+	_hint = Ui.label(_cover, "위로 쓸어올려 열기", Rect2(0, 786, Ui.W, 24), 15, Color(1, 1, 1, 0.9), 500, HORIZONTAL_ALIGNMENT_CENTER)
+	_hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 	_pass = Ui.layer(self)
 	_pass.visible = false
 	tapped.connect(func() -> void:
@@ -56,7 +57,7 @@ func setup(shell: PhoneShell) -> void:
 func refresh() -> void:
 	_clock.text = StoryClock.clock_text()
 	_date.text = StoryClock.date_text()
-	_torch.add_theme_stylebox_override("panel", Ui.box(Color.WHITE if os.torch_on else Color(0, 0, 0, 0.36), 26))
+	_torch.add_theme_stylebox_override("panel", Ui.box(Color.WHITE if os.torch_on else Color(0.42, 0.45, 0.55, 0.5), 26))
 	_torch_icon.modulate = Color("2b6cff") if os.torch_on else Color.WHITE
 	Ui.clear(_list)
 	var tall := NoticeList.stack(_list, os.notices.slice(0, 5), Ui.W - 24, func(notice: Dictionary) -> void:
@@ -156,7 +157,7 @@ func _round_tool(icon: String, x: float, action: Callable) -> Panel:
 			wake()
 			return
 		action.call())
-	var face := Ui.panel(node, Rect2(0, 0, 52, 52), Color(0, 0, 0, 0.36), 26)
+	var face := Ui.panel(node, Rect2(0, 0, 52, 52), Color(0.42, 0.45, 0.55, 0.5), 26)
 	Ui.symbol(face, icon, Rect2(13, 13, 26, 26))
 	return face
 

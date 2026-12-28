@@ -50,7 +50,7 @@ func setup(shell: PhoneShell) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = Vector2(Ui.W, Ui.H)
 	_notice = _sheet()
-	Ui.image(_notice, "photos/wallpaper", Rect2(0, 0, Ui.W, Ui.H))
+	Ui.wallpaper(_notice)
 	var veil := ColorRect.new()
 	veil.color = Color(0, 0, 0, 0.18)
 	veil.size = size

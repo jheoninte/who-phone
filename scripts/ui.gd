@@ -90,9 +90,17 @@ static func panel(parent: Node, rect: Rect2, color: Color, radius := 0.0) -> Pan
 	return node
 
 
+static func wallpaper(parent: Node) -> TextureRect:
+	return picture(parent, preload("res://assets/photos/wallpaper.jpg"), Rect2(0, 0, W, H))
+
+
 static func image(parent: Node, path: String, rect: Rect2, tint := Color.WHITE) -> TextureRect:
+	return picture(parent, load("res://assets/%s.svg" % path), rect, tint)
+
+
+static func picture(parent: Node, texture: Texture2D, rect: Rect2, tint := Color.WHITE) -> TextureRect:
 	var node := TextureRect.new()
-	node.texture = load("res://assets/%s.svg" % path)
+	node.texture = texture
 	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS

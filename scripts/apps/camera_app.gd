@@ -15,7 +15,7 @@ func build() -> void:
 	var finder := Ui.blank(node, FINDER)
 	finder.clip_contents = true
 	_scene = PhotoScene.make(finder, "hall", Rect2(-24, -32, 438, 584))
-	(_scene.material as ShaderMaterial).set_shader_parameter("grain", 0.13)
+	(_scene.material as ShaderMaterial).set_shader_parameter("grain", 0.08)
 	for i in 2:
 		Ui.panel(finder, Rect2(130 * (i + 1), 0, 0.7, 520), Color(1, 1, 1, 0.22))
 		Ui.panel(finder, Rect2(0, 173.3 * (i + 1), 390, 0.7), Color(1, 1, 1, 0.22))
@@ -38,7 +38,7 @@ func opened(_what: Dictionary) -> void:
 
 
 func refresh() -> void:
-	_scene.gain = 1.55 if os.torch_on else 0.72
+	_scene.gain = 1.14 if os.torch_on else 0.55
 	_torch.add_theme_stylebox_override("panel", Ui.box(Color("ffd60a") if os.torch_on else Color(1, 1, 1, 0.14), 18))
 	Ui.clear(_roll)
 	PhotoScene.make(_roll, os.run.library().back()["scene"], Rect2(0, 0, 52, 52)).radius = 9.0

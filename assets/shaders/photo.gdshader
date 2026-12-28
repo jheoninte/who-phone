@@ -1,6 +1,6 @@
 shader_type canvas_item;
 
-uniform float grain = 0.075;
+uniform float grain = 0.02;
 uniform float gain = 1.0;
 uniform float radius = 0.0;
 uniform vec2 extent = vec2(0.0);
