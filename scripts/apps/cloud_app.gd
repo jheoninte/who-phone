@@ -3,8 +3,6 @@ extends AppView
 
 const SIZES := {"note": "텍스트 · 1KB", "places": "텍스트 · 4KB", "vault": "잠긴 백업 · 3.1MB"}
 
-var _open := false
-
 
 func build() -> void:
 	var made := list_page("클라우드", "", Ui.PAPER)
@@ -23,9 +21,8 @@ func build() -> void:
 
 
 func _show(item: Dictionary) -> void:
-	if item["locked"] and not _open:
+	if item["locked"] and not os.run.cloud_opened:
 		push(lock_page(item["title"], "보안 질문\n이 주소에 처음 머문 날의 월과 일", CaseData.CLOUD_PASSCODE, "답이 틀렸습니다.\n이 주소에 처음 머문 날의 월과 일", "클라우드", Ui.BLUE, func() -> void:
-			_open = true
 			replace_top(_file_page(item))))
 		return
 	push(_file_page(item))

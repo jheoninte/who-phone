@@ -27,6 +27,18 @@ func reset() -> void:
 	_accum = 0.0
 
 
+func state() -> Dictionary:
+	return {"day": day, "hour": hour, "minute": minute, "battery": battery}
+
+
+func restore(saved: Dictionary) -> void:
+	day = saved["day"]
+	hour = saved["hour"]
+	minute = saved["minute"]
+	battery = saved["battery"]
+	_accum = 0.0
+
+
 func _process(delta: float) -> void:
 	if not running:
 		return

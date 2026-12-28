@@ -2,7 +2,6 @@ class_name PhotosApp
 extends AppView
 
 var _grid: Pan
-var _deleted_open := false
 
 
 func build() -> void:
@@ -43,11 +42,11 @@ func _tiles(parent: Control, top: float, photos: Array) -> float:
 
 
 func _open_deleted() -> void:
-	if _deleted_open:
+	if os.run.deleted_unlocked:
 		push(_deleted_page())
 		return
 	push(lock_page("최근 삭제된 항목", "휴대폰 암호를 입력하여\n앨범을 여십시오.", CaseData.PASSCODE, "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "보관함", Ui.BLUE, func() -> void:
-		_deleted_open = true
+		os.run.deleted_unlocked = true
 		replace_top(_deleted_page())))
 
 

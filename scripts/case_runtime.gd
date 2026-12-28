@@ -23,7 +23,9 @@ var saw_map := false
 var mail_opened := false
 var cloud_opened := false
 var deleted_seen := false
+var deleted_unlocked := false
 var final_sent := false
+var final_seen := false
 var ended := false
 var choice_offered := false
 var ending_id := ""
@@ -32,11 +34,30 @@ var morning_photo_seen := false
 var morning_mail_read := false
 var morning_asked := false
 var morning_ending := ""
+## Story events still on their way, as {beat, args, seconds}. StoryDirector.later() fills this.
+var beats: Array = []
+## The story card on screen: "night", "branch", "morning" or none.
+var card := ""
 
 
 func _init() -> void:
 	threads = CaseData.threads()
 	calls = CaseData.calls()
+
+
+## Every variable above is plain data, so new ones are saved without being listed here.
+func state() -> Dictionary:
+	var saved := {}
+	for property in get_property_list():
+		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			saved[property["name"]] = get(property["name"])
+	return saved
+
+
+func restore(saved: Dictionary) -> void:
+	for key in saved:
+		if key in self:
+			set(key, saved[key])
 
 
 func thread_by_id(tid: String) -> Dictionary:

@@ -1,8 +1,6 @@
 class_name NotesApp
 extends AppView
 
-var _open := false
-
 
 func build() -> void:
 	var made := list_page("메모", "", Ui.PAPER, Ui.YELLOW)
@@ -21,9 +19,8 @@ func build() -> void:
 
 
 func _show(note: Dictionary) -> void:
-	if note["locked"] and not _open:
+	if note["locked"] and not os.run.note_opened:
 		push(lock_page(note["title"], "이 메모는 잠겨 있습니다.\n휴대폰 암호를 입력하세요.", CaseData.PASSCODE, "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "메모", Ui.YELLOW, func() -> void:
-			_open = true
 			replace_top(_note_page(note))))
 		return
 	push(_note_page(note))

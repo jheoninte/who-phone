@@ -1,0 +1,69 @@
+class_name AutoSave
+extends Node
+## Keeps the running case on disk, so closing the page or the app never loses progress.
+
+## Raise this when saved cases stop matching the story data. Older files then start over.
+const VERSION := 1
+
+static var path := "user://case.save"
+
+var os: PhoneShell
+
+var _last := PackedByteArray()
+var _active := true
+
+
+func _ready() -> void:
+	add_to_group("autosave")
+	var timer := Timer.new()
+	timer.wait_time = 1.0
+	timer.ignore_time_scale = true
+	timer.timeout.connect(save)
+	add_child(timer)
+	timer.start()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		save()
+
+
+func save() -> void:
+	if not _active:
+		return
+	var state := {"version": VERSION, "run": os.run.state(), "clock": StoryClock.state(), "phone": os.state()}
+	var bytes := var_to_bytes(state)
+	if bytes != _last and _store(bytes):
+		_last = bytes
+
+
+func stop() -> void:
+	_active = false
+
+
+## Empty when there is nothing to continue, including a damaged or outdated file.
+static func read() -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var bytes := FileAccess.get_file_as_bytes(path)
+	if bytes.size() < 8:
+		return {}
+	var state: Variant = bytes_to_var(bytes)
+	if not state is Dictionary or state.get("version") != VERSION:
+		return {}
+	return state
+
+
+## Writes an empty file instead of deleting: the browser only syncs its storage when a file is written.
+static func erase() -> void:
+	_store(PackedByteArray())
+
+
+static func _store(bytes: PackedByteArray) -> bool:
+	var draft := path + ".tmp"
+	var file := FileAccess.open(draft, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_buffer(bytes)
+	file.close()
+	return DirAccess.rename_absolute(draft, path) == OK

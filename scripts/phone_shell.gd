@@ -66,6 +66,8 @@ var _shade_control := false
 
 
 static func restart(tree: SceneTree) -> void:
+	tree.call_group("autosave", "stop")
+	AutoSave.erase()
 	StoryClock.reset()
 	tree.reload_current_scene()
 
@@ -74,7 +76,11 @@ func _ready() -> void:
 	size = Vector2(Ui.W, Ui.H)
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var saved := AutoSave.read()
 	run = CaseRuntime.new()
+	if not saved.is_empty():
+		run.restore(saved["run"])
+		StoryClock.restore(saved["clock"])
 	sound = PhoneSound.new()
 	add_child(sound)
 	director = StoryDirector.new()
@@ -132,7 +138,13 @@ func _ready() -> void:
 	_night = _veil(self)
 	StoryClock.minute_changed.connect(_on_minute)
 	lock.sleep()
-	director.start()
+	if saved.is_empty():
+		director.start()
+	else:
+		_resume(saved["phone"])
+	var autosave := AutoSave.new()
+	autosave.os = self
+	add_child(autosave)
 
 
 func _process(_delta: float) -> void:
@@ -152,6 +164,39 @@ func _process(_delta: float) -> void:
 
 # --- System state -----------------------------------------------------------
 
+func state() -> Dictionary:
+	return {
+		"locked": locked, "notices": notices, "brightness": brightness, "bluetooth": bluetooth_on,
+		"silent": sound.silent, "volume": sound.volume, "wifi": status.wifi_on, "low_power": status.low_power,
+	}
+
+
+## Comes back to the home screen, or to the lock screen if the phone was left locked.
+func _resume(saved: Dictionary) -> void:
+	locked = saved["locked"]
+	notices = saved["notices"]
+	bluetooth_on = saved["bluetooth"]
+	sound.silent = saved["silent"]
+	sound.volume = saved["volume"]
+	status.wifi_on = saved["wifi"]
+	status.low_power = saved["low_power"]
+	set_brightness(saved["brightness"])
+	home.refresh()
+	lock.refresh()
+	director.resume()
+	if locked:
+		director.after(0.8, lock.wake)
+		return
+	lock.visible = false
+	director.unlocked()
+	director.after(1.2, _settle_at_home)
+
+
+func _settle_at_home() -> void:
+	if not locked and front == "":
+		director.stepped_away()
+
+
 func unlock() -> void:
 	locked = false
 	sound.play("unlock", -10.0)
@@ -168,6 +213,8 @@ func unlock() -> void:
 	after_unlock = {}
 	if what.has("app"):
 		open_app(what["app"], what)
+	else:
+		_settle_at_home()
 
 
 func lock_device() -> void:
@@ -299,7 +346,7 @@ func open_menu() -> void:
 	alert.present("수사 메뉴", body, [
 		["힌트 보기", func() -> void: alert.present("힌트", run.hint_text(not locked), [["확인", Callable()]])],
 		["조작 방법", func() -> void: alert.present("조작 방법", "아래 가장자리를 위로 쓸면 홈.\n천천히 끌다 멈추면 앱 전환.\n왼쪽 가장자리를 밀면 뒤로.\n위 왼쪽을 내리면 알림, 오른쪽을 내리면 제어 센터.\n키보드에서는 Esc가 홈입니다.", [["확인", Callable()]])],
-		["처음부터", func() -> void: PhoneShell.restart(get_tree())],
+		["처음부터", func() -> void: alert.present("처음부터 다시 할까요?", "저장된 진행이 지워집니다.", [["취소", Callable()], ["처음부터", func() -> void: PhoneShell.restart(get_tree())]])],
 		["닫기", Callable()],
 	])
 

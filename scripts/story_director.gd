@@ -6,25 +6,45 @@ var os: PhoneShell
 var run: CaseRuntime
 
 var _call_armed := false
-var _final_armed := false
-var _final_seen := false
-var _choice_armed := false
-var _morning_armed := false
 
 
+## For effects only. Anything the story depends on goes through later().
 func after(seconds: float, action: Callable) -> void:
 	create_tween().tween_callback(action).set_delay(seconds)
 
 
+## Runs one of this node's own methods later. It is saved until it runs, so a reload cannot lose it.
+func later(seconds: float, beat: Callable) -> void:
+	var entry := {"beat": beat.get_method(), "args": beat.get_bound_arguments(), "seconds": seconds}
+	run.beats.append(entry)
+	after(seconds, func() -> void:
+		run.beats.erase(entry)
+		beat.call())
+
+
+func is_coming(beat: Callable) -> bool:
+	return run.beats.any(func(entry: Dictionary) -> bool: return entry["beat"] == beat.get_method())
+
+
 func start() -> void:
-	after(3.0, func() -> void: message("unknown", CaseData.FIRST_CONTACT))
+	later(3.0, message.bind("unknown", CaseData.FIRST_CONTACT))
+
+
+func resume() -> void:
+	var waiting := run.beats
+	run.beats = []
+	for entry in waiting:
+		later(entry["seconds"], Callable(self, entry["beat"]).bindv(entry["args"]))
+	_call_armed = is_coming(_try_call)
+	if run.card != "":
+		_show_card(run.card)
 
 
 func unlocked() -> void:
-	if _call_armed:
+	if _call_armed or run.call_handled:
 		return
 	_call_armed = true
-	after(9.0, _try_call)
+	later(9.0, _try_call)
 
 
 func message(tid: String, text: String) -> void:
@@ -42,23 +62,26 @@ func message(tid: String, text: String) -> void:
 
 func thread_seen(tid: String) -> void:
 	if os.is_reading(tid) and not run.ended and run.thread_has_final(tid):
-		_final_seen = true
+		run.final_seen = true
 
 
 ## The night card waits until the player steps away from the last message.
 func stepped_away() -> void:
-	if _final_seen and not run.ended:
+	if run.final_seen and not run.ended:
 		run.ended = true
-		os.ending.present(CaseData.ending(""), "계속 보기", _after_night_card)
+		_show_card("night")
 
 
 func call_finished(accepted: bool) -> void:
 	if run.call_handled:
 		return
 	var follow := run.call_followup(accepted)
-	after(4.0, func() -> void:
-		message(follow["thread"], follow["text"])
-		check_final())
+	later(4.0, _follow_up.bind(follow["thread"], follow["text"]))
+
+
+func _follow_up(tid: String, text: String) -> void:
+	message(tid, text)
+	check_final()
 
 
 func photo_seen(pid: String) -> void:
@@ -109,40 +132,43 @@ func reply_sent(tid: String, reply: Dictionary) -> void:
 	os.refresh_app("messages")
 	var answer := str(reply["answer"])
 	after(1.1, func() -> void: os.show_typing(tid, true))
-	after(2.4 + minf(answer.length() * 0.05, 1.8), func() -> void:
-		os.show_typing(tid, false)
-		message(tid, answer)
-		_after_answer(reply))
+	later(2.4 + minf(answer.length() * 0.05, 1.8), _answer.bind(tid, reply))
+
+
+func _answer(tid: String, reply: Dictionary) -> void:
+	os.show_typing(tid, false)
+	message(tid, reply["answer"])
+	_after_answer(reply)
 
 
 func check_final() -> void:
-	if _final_armed or not run.can_send_final():
-		return
-	_final_armed = true
-	after(5.0, func() -> void:
-		run.final_sent = true
-		message("unknown", CaseRuntime.FINAL_TEXT))
+	if run.can_send_final() and not is_coming(_send_final):
+		later(5.0, _send_final)
+
+
+func _send_final() -> void:
+	run.final_sent = true
+	message("unknown", CaseRuntime.FINAL_TEXT)
 
 
 func check_choice() -> void:
-	if _choice_armed or not run.can_offer_choice():
-		return
-	_choice_armed = true
-	after(8.0, _offer_choice)
+	if run.can_offer_choice() and not is_coming(_offer_choice):
+		later(8.0, _offer_choice)
 
 
 func check_morning() -> void:
-	if _morning_armed or not run.can_offer_morning():
-		return
-	_morning_armed = true
-	after(6.0, func() -> void:
-		run.offer_morning()
-		message("unknown", CaseRuntime.MORNING_QUESTION))
+	if run.can_offer_morning() and not is_coming(_ask_morning):
+		later(6.0, _ask_morning)
+
+
+func _ask_morning() -> void:
+	run.offer_morning()
+	message("unknown", CaseRuntime.MORNING_QUESTION)
 
 
 func _offer_choice() -> void:
 	if os.ending.visible:
-		after(2.0, _offer_choice)
+		later(2.0, _offer_choice)
 		return
 	run.offer_choice()
 	message("unknown", CaseRuntime.CHOICE_QUESTION)
@@ -152,7 +178,7 @@ func _try_call() -> void:
 	if run.call_handled:
 		return
 	if not os.can_ring():
-		after(2.0, _try_call)
+		later(2.0, _try_call)
 		return
 	os.ring("윤재", func(accepted: bool) -> void:
 		run.log_call("윤재", "수신" if accepted else "부재중")
@@ -168,14 +194,26 @@ func _try_call() -> void:
 func _after_answer(reply: Dictionary) -> void:
 	if reply.has("morning"):
 		run.choose_morning(reply["morning"])
-		after(3.0, func() -> void: _finish(CaseData.morning_ending(run.morning_ending), run.morning_ending))
+		later(3.0, _show_card.bind("morning"))
 	elif reply.has("ending"):
 		run.choose_ending(reply["ending"])
 		if run.ending_id == "light":
-			after(2.4, func() -> void: message("unknown", CaseRuntime.LIGHT_TEXT))
-		after(5.4 if run.ending_id == "light" else 3.0, _show_branch)
+			later(2.4, message.bind("unknown", CaseRuntime.LIGHT_TEXT))
+		later(5.4 if run.ending_id == "light" else 3.0, _show_card.bind("branch"))
 	else:
 		check_final()
+
+
+## The card is remembered until it is dismissed, so it is still there after a reload.
+func _show_card(kind: String) -> void:
+	run.card = kind
+	match kind:
+		"night":
+			os.ending.present(CaseData.ending(""), "계속 보기", _after_night_card)
+		"branch":
+			_show_branch()
+		"morning":
+			_finish(CaseData.morning_ending(run.morning_ending), run.morning_ending)
 
 
 func _show_branch() -> void:
@@ -190,15 +228,22 @@ func _show_branch() -> void:
 
 func _finish(card: Dictionary, card_id: String) -> void:
 	card["body"] += run.closing_note(card_id)
-	os.ending.present(card, "기록 다시 보기", os.go_home, true)
+	os.ending.present(card, "기록 다시 보기", _after_last_card, true)
+
+
+func _after_last_card() -> void:
+	run.card = ""
+	os.go_home()
 
 
 func _after_night_card() -> void:
+	run.card = ""
 	os.go_home()
 	check_choice()
 
 
 func _begin_morning() -> void:
+	run.card = ""
 	StoryClock.begin_morning()
 	os.notices.clear()
 	run.begin_morning(StoryClock.clock_text())

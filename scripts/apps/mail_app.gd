@@ -2,7 +2,6 @@ class_name MailApp
 extends AppView
 
 var _list: Pan
-var _open := false
 
 
 func build() -> void:
@@ -40,7 +39,7 @@ func refresh() -> void:
 		Ui.label(row, stamp.trim_prefix(today), Rect2(Ui.W - 166, 10, 134, 24), 14, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
 		Ui.symbol(row, "forward", Rect2(Ui.W - 30, 15, 15, 15), Color("c4c4c8"))
 		Ui.label(row, mail["subject"], Rect2(28, 34, Ui.W - 60, 22), 15, Ui.INK)
-		var sealed_mail: bool = mail["locked"] and not _open
+		var sealed_mail: bool = mail["locked"] and not os.run.mail_opened
 		if sealed_mail:
 			Ui.symbol(row, "lock", Rect2(27, 59, 16, 16), Ui.GRAY)
 		Ui.label(row, "암호로 보호된 편지" if sealed_mail else str(mail["body"]).replace("\n", " "), Rect2(48 if sealed_mail else 28, 56, Ui.W - 70, 22), 15, Ui.GRAY)
@@ -50,9 +49,8 @@ func refresh() -> void:
 
 
 func _show(mail: Dictionary) -> void:
-	if mail["locked"] and not _open:
+	if mail["locked"] and not os.run.mail_opened:
 		push(lock_page(mail["subject"], "이 편지는 잠겨 있습니다.\n네 자리 암호를 입력하세요.", CaseData.MAIL_PASSCODE, "암호가 틀렸습니다.\n네 자리를 다시 입력하세요.", "편지함", Ui.BLUE, func() -> void:
-			_open = true
 			replace_top(_mail_page(mail))))
 		return
 	push(_mail_page(mail))
