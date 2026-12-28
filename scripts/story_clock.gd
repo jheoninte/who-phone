@@ -53,6 +53,11 @@ func advance() -> void:
 	minute_changed.emit(hour, minute)
 
 
+## Minutes since the calendar began, for measuring how long something has been waiting.
+func total() -> int:
+	return (day * 24 + hour) * 60 + minute
+
+
 func clock_text() -> String:
 	return "%d:%02d" % [hour, minute]
 

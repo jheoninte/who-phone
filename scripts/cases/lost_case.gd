@@ -3,8 +3,42 @@ extends CaseFile
 ## Case 2, "유실물": a phone from the last train, and two people who say they are family.
 ## Both are the same man. He writes 갈께 and 되요 under either name, and does not know the dog's age.
 
-const AGE_QUESTION := {"label": "콩이는 몇 살이에요?", "answer": "콩이요? 세 살이죠. 그건 왜요?", "asks_age": true}
+const AGE_QUESTION := {"label": "콩이는 몇 살이에요?", "answer": "콩이요? 세 살이죠. 그건 왜요?", "asks_age": true, "stays": true}
 const SLIP := "그냥 저한테 주시면 되요. 자꾸 이것저것 묻지 마시고요."
+
+## What he sends on his way, in order. The journey itself is in LostStory.
+const SISTER_PUSH := "제부랑 얘기하셨죠? 저 말고 제부한테 주시면 되요."
+const SISTER_PUSH_IGNORED := "제부가 답이 없대요. 문자만 봐 주시면 되요."
+const TERMINAL := "터미널에서 출발했어요. 20분이면 가요."
+const TERMINAL_REPLIES := [
+	{"label": "터미널은 왜요?", "answer": "가영이가 속초 가는 표를 끊어 놨길래요. 식탁에 있었어요.", "ticket": true, "stays": true},
+	{"label": "아침에 다시 오세요.", "answer": "가고 있다니까요. 문만 열어 주시면 되요.", "waits": -4},
+]
+const ON_THE_ROAD := "거의 다 왔어요. 폰은 그대로 두세요."
+const LEFT_ON_READ := "읽으셨네요. 대답은 안 하시고."
+const SECOND_CALL := ["왜 답이 없으세요.", "…옆에 누구 있어요?", "가영이, 거기 있죠."]
+const SECOND_CALL_TAKEN := "가영이 있으면 바꿔 주세요. 목소리만 들을께요."
+const SECOND_CALL_DECLINED := "안 받으셔도 되요. 위치는 보이니까요."
+const HER_REPLIES := [{"label": "여기 없습니다.", "answer": "그럼 폰만 주시면 되요."}]
+const HERE := "1번 출구 앞에 차 댔어요. 나오시면 되요."
+const HERE_REPLIES := [
+	{"label": "확인하고 연락드릴게요.", "answer": "몇 분이면 되요? 차에서 기다릴께요.", "waits": 4},
+	{"label": "역은 문을 닫았습니다.", "answer": "불 켜져 있는데요. 사람 있는 거 알아요.", "waits": -4},
+]
+const UNSENT_REPLIES := [{"label": "방금 뭘 지우셨어요?", "answer": "잘못 눌렀어요. 별거 아니에요.", "stays": true}]
+const EXIT_PHOTO := 1
+const WINDOW_PHOTO := 2
+const SEEN := "아직이에요? 안에 계신 거 보여요."
+const SEEN_IGNORED := "안에 계신 거 보여요. 왜 답을 안 하세요."
+const WRONG_CALL := ["(아무 말이 없습니다)", "(차 안의 라디오 소리)", "(남자 목소리) …여보세요."]
+const WRONG_CALL_TAKEN := "잘못 눌렀어요. 신경 쓰지 마세요."
+const WRONG_CALL_DECLINED := "가영이 언니예요. 제부 밖에서 떨고 있대요."
+const QUESTION_IGNORED := "안에 있는 거 알아요. 폰 가지고 나오세요."
+const NUDGE := "얼마나 더 기다려야 되요?"
+const NUDGE_READ := "읽고 계신 거 알아요. 대답만 해 주시면 되요."
+const MORNING_PUSH := "저 말고 누가 와도 주지 마세요. 부탁 좀 할께요."
+const MOM_CALLED := "방금 모르는 번호로 사위라는 사람이 전화했어요. 가영이 어디 있냐고 묻길래 모른다고 했어요."
+const MOM_REPLIES := [{"label": "잘하셨어요. 계속 모른다고 해 주세요.", "answer": "네. 가영이한테 연락 오면 엄마는 괜찮다고 전해 주세요."}]
 
 
 func _init() -> void:
@@ -138,7 +172,7 @@ func threads() -> Array:
 				{"from": "them", "text": "거기 있어. 내가 갈께.", "time": "0:37", "day": 12},
 			],
 			"replies": [
-				{"label": "어떤 사이세요?", "answer": "남편이요. 결혼한 지 3년 됐습니다. 아내가 요즘 좀 아파서요."},
+				{"label": "어떤 사이세요?", "answer": "남편이요. 결혼한 지 3년 됐습니다. 아내가 요즘 좀 아파서요.", "stays": true},
 				{"label": "본인만 찾아갈 수 있어요.", "answer": "제가 남편인데 본인이나 마찬가지죠. 지금 갈께요."},
 			],
 		},
@@ -153,7 +187,7 @@ func threads() -> Array:
 				{"from": "them", "text": "가영이 언니예요. 번호 바꿨어요.", "time": "0:44", "day": 12},
 			],
 			"replies": [
-				{"label": "누구세요?", "answer": "언니라니까요. 제가 못 가면 제부한테 줘도 되요. 금방 도착한대요."},
+				{"label": "누구세요?", "answer": "언니라니까요. 제가 못 가면 제부한테 줘도 되요. 금방 도착한대요.", "stays": true},
 			],
 		},
 		{
@@ -219,6 +253,8 @@ func photos() -> Array:
 func received_photos() -> Array:
 	return [
 		{"id": "collar", "scene": "lost_collar", "taken": "12월 12일 07:48", "place": "위치 없음", "file": "IMG_1190.JPG", "camera": "iPhone 14", "caption": "콩이의 목걸이. 언니가 가지고 있다던 그것이다."},
+		{"id": "exit", "scene": "lost_exit", "taken": "", "place": "위치 없음", "file": "IMG_5518.JPG", "camera": "iPhone 14 Pro", "caption": "재현이 보낸 사진. 1번 출구의 셔터가 내려가 있다."},
+		{"id": "window", "scene": "lost_window", "taken": "", "place": "위치 없음", "file": "IMG_5521.JPG", "camera": "iPhone 14 Pro", "caption": "역무실 창문. 안에 서 있는 사람은 당신이다."},
 	]
 
 

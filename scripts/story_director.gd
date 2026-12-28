@@ -47,17 +47,37 @@ func unlocked() -> void:
 	later(9.0, _try_call)
 
 
-func message(tid: String, text: String) -> void:
-	run.deliver(tid, text, StoryClock.clock_text())
+## photo is an index into the case's received photos.
+func message(tid: String, text: String, photo := -1) -> void:
+	os.show_typing(tid, false)
+	run.deliver(tid, text, StoryClock.clock_text(), photo)
 	var thread := run.thread_by_id(tid)
 	if os.is_reading(tid):
 		thread["unread"] = false
 		os.sound.alert("receive")
 	else:
-		os.notify({"app": "messages", "title": thread["name"], "body": text, "thread": tid})
+		os.notify({"app": "messages", "title": thread["name"], "body": thread["preview"], "thread": tid})
 	os.refresh_app("messages")
 	os.home.refresh()
 	thread_seen(tid)
+
+
+## The same, after a moment of typing dots for a player who has the conversation open.
+func type_message(tid: String, text: String) -> void:
+	os.show_typing(tid, true)
+	later(1.4 + minf(text.length() * 0.06, 2.0), message.bind(tid, text))
+
+
+## Takes back the last message they sent. Its notification goes with it.
+func take_back(tid: String) -> void:
+	run.take_back(tid)
+	os.withdraw(tid)
+	os.refresh_app("messages")
+
+
+## Called once every story minute. Cases use it for people who act on their own.
+func minute_passed() -> void:
+	pass
 
 
 # --- What the player does ---------------------------------------------------
@@ -168,7 +188,7 @@ func check_morning() -> void:
 
 
 func _offer_choice() -> void:
-	if os.ending.visible:
+	if os.ending.visible or is_coming(_answer):
 		later(2.0, _offer_choice)
 		return
 	run.offer_choice()
@@ -176,13 +196,16 @@ func _offer_choice() -> void:
 
 
 func _ask_morning() -> void:
+	if is_coming(_answer):
+		later(2.0, _ask_morning)
+		return
 	run.offer_morning()
 	_put_question("morning")
 
 
 func _put_question(moment: String) -> void:
 	var asked: Dictionary = CaseFile.current.moments[moment]
-	message(asked["thread"], asked["question"])
+	message(asked["thread"], run.question(moment))
 	var saved := AutoSave.snapshot(os).duplicate(true)
 	saved["run"].erase("checkpoints")
 	run.checkpoints[moment] = saved
@@ -194,16 +217,20 @@ func _try_call() -> void:
 	if not os.can_ring():
 		later(2.0, _try_call)
 		return
-	var who := CaseFile.current.caller
+	place_call(CaseFile.current.caller, CaseFile.current.call_lines, call_finished)
+
+
+## Rings now. done(accepted) runs once the call is over, so check os.can_ring() first.
+func place_call(who: String, lines: Array, done: Callable) -> void:
 	os.ring(who, func(accepted: bool) -> void:
 		run.log_call(who, "수신" if accepted else "부재중")
 		os.home.refresh()
 		os.refresh_app("phone")
 		if accepted:
-			os.phone_call.closed.connect(func() -> void: call_finished(true), CONNECT_ONE_SHOT)
-			os.phone_call.talk(CaseFile.current.call_lines)
+			os.phone_call.closed.connect(func() -> void: done.call(true), CONNECT_ONE_SHOT)
+			os.phone_call.talk(lines)
 		else:
-			call_finished(false))
+			done.call(false))
 
 
 # --- Story cards ------------------------------------------------------------

@@ -61,6 +61,7 @@ func refresh() -> void:
 	_fill_list()
 	if open_thread != "":
 		_mark_read()
+		_drop_stale_draft()
 		_fill_tray()
 		_fill_thread(true)
 
@@ -188,6 +189,18 @@ func _choose(reply: Dictionary) -> void:
 	_keys.type_out(reply["label"])
 
 
+## A half-typed reply goes away when the conversation has moved past it.
+func _drop_stale_draft() -> void:
+	var replies: Array = os.run.thread_by_id(open_thread)["replies"]
+	if _draft.is_empty() or replies.any(func(reply: Dictionary) -> bool: return reply["label"] == _draft["label"]):
+		return
+	_draft = {}
+	_keys.stop()
+	_set_field("")
+	_send.visible = false
+	_lift_keys(0.0)
+
+
 func _send_draft() -> void:
 	if _draft.is_empty():
 		return
@@ -221,6 +234,7 @@ func _layout(raise: float) -> void:
 func _fill_thread(animated: bool) -> void:
 	var content := _thread_pan.content
 	var before := content.get_meta("count", 0) as int
+	var at_end := _thread_pan.offset >= _thread_pan.limit() - 4.0
 	Ui.clear(content)
 	var messages: Array = os.run.thread_by_id(open_thread)["messages"]
 	var y := 8.0
@@ -233,9 +247,13 @@ func _fill_thread(animated: bool) -> void:
 		if i == 0 or CaseRuntime.stamp(message) - CaseRuntime.stamp(messages[i - 1]) > 15:
 			Ui.label(content, "%s %s" % [StoryClock.day_name(CaseRuntime.day_of(message)), message["time"]], Rect2(0, y + 4, Ui.W, 22), 12, Ui.GRAY, 500, HORIZONTAL_ALIGNMENT_CENTER)
 			y += 32.0
+		if message.has("unsent"):
+			Ui.label(content, "%s님이 메시지 전송을 취소했습니다." % os.run.thread_by_id(open_thread)["name"], Rect2(0, y + 2, Ui.W, 22), 12, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
+			y += 32.0
+			continue
 		var mine: bool = message["from"] == "me"
 		var ends: bool = i == messages.size() - 1 or messages[i + 1]["from"] != message["from"] or CaseRuntime.stamp(messages[i + 1]) - CaseRuntime.stamp(message) > 15
-		var bubble := _photo(content, message["photo"], y) if message.has("photo") else _bubble(content, message["text"], mine, ends, y)
+		var bubble := _photo(content, message, y) if message.has("photo") else _bubble(content, message["text"], mine, ends, y)
 		if animated and i >= before:
 			_pop_in(bubble, mine)
 		y += bubble.size.y + (9.0 if ends else 3.0)
@@ -250,12 +268,23 @@ func _fill_thread(animated: bool) -> void:
 		y += dots.size.y + 8.0
 	content.set_meta("count", messages.size())
 	_thread_pan.set_extent(y + 6.0)
-	if animated:
+	if animated and (at_end or messages.size() > before and messages.back()["from"] == "me"):
 		_thread_pan.to_end(true)
 
 
-func _photo(parent: Node, index: int, y: float) -> Control:
-	var photos := CaseFile.current.received_photos()
+## Swiping in the viewer stays within the photos this conversation has received so far.
+func _photo(parent: Node, message: Dictionary, y: float) -> Control:
+	var known := CaseFile.current.received_photos()
+	var photos := []
+	var index := 0
+	for entry in os.run.thread_by_id(open_thread)["messages"]:
+		if entry.has("photo"):
+			if entry == message:
+				index = photos.size()
+			var photo: Dictionary = known[entry["photo"]].duplicate()
+			if photo["taken"] == "":
+				photo["taken"] = "%s %s" % [StoryClock.date_of(CaseRuntime.day_of(entry)), entry["time"]]
+			photos.append(photo)
 	var spot := Rect2(16, y, 186, 248)
 	var node := Ui.touch(parent, spot, func() -> void:
 		PhotoViewer.open(self, photos, index, Rect2(spot.position + Vector2(0, THREAD_TOP - _thread_pan.offset), spot.size)))

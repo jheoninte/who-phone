@@ -335,6 +335,17 @@ func clear_notices(app_id: String, thread := "") -> void:
 		return notice["app"] != app_id or (thread != "" and notice.get("thread", "") != thread))
 
 
+## Removes a conversation's notification everywhere, including a banner still on screen.
+func withdraw(tid: String) -> void:
+	clear_notices("messages", tid)
+	if _banner != null and is_instance_valid(_banner) and _banner.get_meta("thread", "") == tid:
+		_hide_banner()
+	if locked:
+		lock.refresh()
+	shades.refresh()
+	home.refresh()
+
+
 func is_reading(tid: String) -> bool:
 	return not locked and front == "messages" and not switching and cards.has("messages") and cards["messages"].view.is_showing(tid)
 
@@ -386,6 +397,7 @@ func open_menu() -> void:
 func _on_minute(_hour: int, _minute: int) -> void:
 	if director.is_coming(director._show_card):
 		return
+	director.minute_passed()
 	if StoryClock.battery == 20 and StoryClock.minute % 4 == 0 and not status.low_power and can_ring() and not locked:
 		sound.alert("low")
 		alert.present("배터리 부족", "배터리 잔량이 20%입니다.", [
@@ -639,6 +651,7 @@ func _show_banner(notice: Dictionary) -> void:
 	shown["time"] = "지금"
 	NoticeList.card(holder, shown, Rect2(0, 0, width, tall), func() -> void: close_banner_and_open(notice), Color(0.15, 0.16, 0.2, 0.97))
 	holder.flicked.connect(_hide_banner)
+	holder.set_meta("thread", notice.get("thread", ""))
 	_banner = holder
 	if _banner_motion:
 		_banner_motion.kill()

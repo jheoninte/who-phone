@@ -98,6 +98,7 @@ func photos() -> Array:
 	return []
 
 
+## Photos other people send. An empty "taken" is filled with the time the photo arrived.
 func received_photos() -> Array:
 	return []
 

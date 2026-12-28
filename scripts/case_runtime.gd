@@ -67,7 +67,7 @@ func send_reply(tid: String, label: String, clock: String) -> void:
 	if thread.is_empty():
 		return
 	thread["messages"].append({"from": "me", "text": label, "time": clock, "day": StoryClock.day})
-	thread["replies"] = []
+	thread["replies"] = thread["replies"].filter(func(reply: Dictionary) -> bool: return reply.has("stays") and reply["label"] != label)
 	thread["preview"] = label
 	thread["time"] = clock
 	thread["day"] = StoryClock.day
@@ -88,6 +88,24 @@ func deliver(tid: String, text: String, clock: String, photo := -1) -> void:
 	thread["time"] = clock
 	thread["day"] = StoryClock.day
 	thread["unread"] = true
+
+
+func take_back(tid: String) -> void:
+	var thread := thread_by_id(tid)
+	for i in range(thread["messages"].size() - 1, -1, -1):
+		var entry: Dictionary = thread["messages"][i]
+		if entry["from"] == "them" and not entry.has("unsent"):
+			entry["text"] = ""
+			entry["unsent"] = true
+			thread["preview"] = "메시지 전송을 취소했습니다."
+			return
+
+
+## Puts new replies ahead of older ones that still make sense.
+func suggest(tid: String, replies: Array) -> void:
+	var thread := thread_by_id(tid)
+	var kept: Array = thread["replies"].filter(func(reply: Dictionary) -> bool: return reply.has("stays"))
+	thread["replies"] = (replies.duplicate(true) + kept).slice(0, 3)
 
 
 func unread_count() -> int:
@@ -171,6 +189,10 @@ func mark_place(_place_id: String) -> void:
 
 func can_offer_choice() -> bool:
 	return false
+
+
+func question(moment: String) -> String:
+	return CaseFile.current.moments[moment]["question"]
 
 
 func offer_choice() -> void:

@@ -4,6 +4,38 @@ extends CaseRuntime
 var saw_sister := false
 var asked_age := false
 var knows_unmarried := false
+## He mentioned the ticket on her kitchen table, so he has been inside.
+var knows_inside := false
+var saw_unsent := false
+var heard_man := false
+var arrived := false
+var ignored := 0
+## LostStory's place in his journey, and the story minutes at which people next act.
+var step := 0
+var step_at := 0
+var mom_at := 0
+var nudge_at := 0
+var morning_at := 0
+
+var _watched := 0
+
+
+func _init() -> void:
+	super()
+	watch()
+
+
+## From here on, silence() is about what the player does with his latest message.
+func watch() -> void:
+	_watched = thread_by_id("jaehyun")["messages"].size()
+
+
+## "answered", "read" or "unread", which is all the other side can see.
+func silence() -> String:
+	var thread := thread_by_id("jaehyun")
+	if thread["messages"].slice(_watched).any(func(entry: Dictionary) -> bool: return entry["from"] == "me"):
+		return "answered"
+	return "unread" if thread["unread"] else "read"
 
 
 ## Once the sister's advice has been read, the player can put her question to the new number.
@@ -20,21 +52,42 @@ func mark_place(place_id: String) -> void:
 		saw_map = true
 
 
+func has_everything() -> bool:
+	return call_handled and note_opened and mail_opened
+
+
 func can_offer_choice() -> bool:
-	return call_handled and note_opened and mail_opened and not choice_offered and ending_id == ""
+	return has_everything() and arrived and not choice_offered and ending_id == ""
+
+
+func question(moment: String) -> String:
+	if moment == "night" and ignored >= 2:
+		return LostCase.QUESTION_IGNORED
+	return super(moment)
 
 
 func closing_note(ending: String) -> String:
 	match ending:
 		"lost_hand":
+			if knows_inside and not asked_age:
+				return "\n\n가영의 식탁에 있던 표를 그가 어떻게 봤는지는, 폰을 건넨 뒤에야 생각합니다."
 			if asked_age:
 				return "\n\n콩이가 세 살이라던 사람과 역 앞의 남자가 같은 말투였다는 것을, 폰을 건넨 뒤에야 떠올립니다."
+		"lost_keep":
+			if step > LostStory.Step.WINDOW:
+				return "\n\n그가 보낸 사진 속에서, 불 켜진 창 안에 서 있는 사람은 당신입니다."
 		"lost_police":
+			if knows_inside:
+				return "\n\n대신 당신이 한 줄을 덧붙입니다. 그 사람은 가영의 집 식탁에 무엇이 있는지 알고 있었습니다."
 			if asked_age or knows_unmarried:
 				return "\n\n대신 당신이 한 줄을 덧붙입니다. 남편이라고 한 사람은 남편이 아니었습니다."
 		"lost_witness":
+			if asked_age and knows_inside:
+				return "\n\n콩이의 나이를 물었던 문자와 식탁 위의 표를 말한 문자도 함께 냅니다. 언니도 남편도 아닌 사람이 그 집에 들어갔다는 뜻입니다."
 			if asked_age:
 				return "\n\n콩이의 나이를 물었던 문자도 함께 냅니다. 언니라고 한 번호와 남편이라고 한 번호는 같은 사람의 것이었습니다."
+			if saw_unsent:
+				return "\n\n취소된 문자에 무엇이 적혀 있었는지도 씁니다. 그것을 본 사람은 당신뿐입니다."
 	return ""
 
 
@@ -48,6 +101,12 @@ func clue_lines() -> PackedStringArray:
 		lines.append("세 살이라는 대답")
 	if knows_unmarried:
 		lines.append("엄마의 답장")
+	if knows_inside:
+		lines.append("식탁 위의 표")
+	if saw_unsent:
+		lines.append("취소한 문자")
+	if heard_man:
+		lines.append("언니 번호의 남자")
 	if note_opened:
 		lines.append("두고 가는 것")
 	if saw_map:
@@ -91,4 +150,6 @@ func hint_text(unlocked: bool) -> String:
 		return "메일함의 결정문 사본은 처음 상담 받은 날로 잠겨 있습니다. 상담소가 있는 신당동을 지도에서 찾아보세요."
 	if not asked_age and not choice_offered:
 		return "저장되지 않은 번호에 콩이의 나이를 물어보세요. 진짜 나이는 사진에 적혀 있습니다."
+	if not arrived and not choice_offered:
+		return "볼 것은 다 봤습니다. 재현이 곧 역 앞에 도착합니다."
 	return "재현이 역 앞에서 폰을 달라고 합니다. 그 답에 따라 밤이 갈립니다."
