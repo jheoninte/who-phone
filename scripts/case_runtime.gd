@@ -17,6 +17,11 @@ var final_sent := false
 var ended := false
 var choice_offered := false
 var ending_id := ""
+var morning := false
+var morning_photo_seen := false
+var morning_mail_read := false
+var morning_asked := false
+var morning_ending := ""
 
 
 func _init() -> void:
@@ -120,6 +125,33 @@ func choose_ending(ending: String, clock: String) -> void:
 		deliver("unknown", "아직 켜져 있네. 그 집에 있는 사람은 그대로 두자.", clock)
 
 
+func begin_morning(clock: String) -> void:
+	morning = true
+	deliver("yunjae", "서윤이 아침에도 연락이 안 돼. 폰은 아직 거기 있어?", clock)
+	deliver("unknown", "아침이 됐네. 불은 아직 켜져 있지.", clock)
+
+
+func can_offer_morning() -> bool:
+	return morning and cloud_opened and morning_photo_seen and morning_mail_read and not morning_asked and morning_ending == ""
+
+
+func offer_morning(clock: String) -> void:
+	morning_asked = true
+	var thread := thread_by_id("unknown")
+	if thread.is_empty():
+		return
+	thread["replies"] = [
+		{"label": "문을 열게요.", "answer": "그럼 창밖은 보지 마.", "morning": "open"},
+		{"label": "들어갔다는 기록을 봤어요.", "answer": "그럼 이제, 누가 그 방에 있었는지 알겠지.", "morning": "truth"},
+		{"label": "불은 그대로 둘게요.", "answer": "그래. 꺼질 때까지 보고 있을게.", "morning": "stay"},
+	]
+	deliver("unknown", "아침 사진을 봤지. 문을 열 거야?", clock)
+
+
+func choose_morning(ending: String) -> void:
+	morning_ending = ending
+
+
 func clue_lines() -> PackedStringArray:
 	var lines: PackedStringArray = []
 	if saw_entrance:
@@ -142,6 +174,12 @@ func clue_lines() -> PackedStringArray:
 		lines.append("마지막 문자")
 	if ending_id != "":
 		lines.append(str(CaseData.ending(ending_id)["title"]))
+	if morning_photo_seen:
+		lines.append("아침 창밖")
+	if morning_mail_read:
+		lines.append("아침 메일")
+	if morning_ending != "":
+		lines.append(str(CaseData.morning_ending(morning_ending)["title"]))
 	return lines
 
 
@@ -162,8 +200,20 @@ func hint_text(unlocked: bool) -> String:
 		return "지도의 위치 기록을 보세요. 마지막 위치와 01:09의 기록이 남아 있습니다."
 	if not mail_opened:
 		return "메일함의 잠긴 편지를 여세요. 암호는 사진과 지도에 같은 시각으로 남아 있습니다."
+	if morning and not morning_photo_seen:
+		return "사진에 아침 창밖이 추가됐습니다. 촬영 시각은 12월 28일 06:40입니다."
+	if morning and not morning_mail_read:
+		return "메일함에 아침에 온 편지가 있습니다."
+	if morning and not cloud_opened:
+		return "클라우드의 잠긴 백업을 보세요. 아침의 물음에 답하려면 그 기록이 필요합니다."
+	if morning and morning_ending == "":
+		return "알 수 없는 번호가 아침에 다시 묻습니다."
+	if morning_ending != "":
+		return "이 아침의 선택은 기록에 남았습니다. 처음부터 다시 하면 다른 답을 고를 수 있습니다."
 	if not cloud_opened:
 		return "클라우드의 잠긴 백업을 보세요. 보안 질문은 지도에 남은, 이 주소에 처음 머문 날입니다."
 	if ending_id == "":
 		return "알 수 없는 번호가 편지를 읽었는지 다시 묻습니다. 그 답에 따라 밤이 갈립니다."
+	if ending_id == "light" and not morning:
+		return "켜 둔 불 다음에, 다음 날 아침으로 넘어갈 수 있습니다."
 	return "이 밤의 선택은 기록에 남았습니다. 처음부터 다시 하면 다른 답을 고를 수 있습니다."

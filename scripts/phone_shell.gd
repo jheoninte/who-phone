@@ -357,8 +357,12 @@ func _show_lock() -> void:
 	lock_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stage.add_child(lock_clock)
 
-	_lock_notification("메시지", "윤재", "서윤아 전화 좀 받아. 집 앞이야?", 230)
-	_lock_notification("전화", "부재중 전화 3통", "윤재", 318)
+	if case_run.morning:
+		_lock_notification("메시지", "윤재", "서윤이 아침에도 연락이 안 돼. 폰은 아직 거기 있어?", 230)
+		_lock_notification("메시지", "알 수 없음", "아침이 됐네. 불은 아직 켜져 있지.", 318)
+	else:
+		_lock_notification("메시지", "윤재", "서윤아 전화 좀 받아. 집 앞이야?", 230)
+		_lock_notification("전화", "부재중 전화 3통", "윤재", 318)
 
 	var hint := _label("위로 쓸어올려 잠금 해제", 14, Color(1, 1, 1, 0.72))
 	hint.position = Vector2(0, 700)
@@ -785,6 +789,7 @@ func _render_messages() -> void:
 	list.size = Vector2(W, y + 12.0)
 	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	scroll.add_child(list)
+	_scroll_thread_to_end(scroll)
 	var ry := 548.0
 	for reply in replies:
 		var btn := _button(str(reply["label"]), Vector2(16, ry), Vector2(358, 44))
@@ -792,7 +797,16 @@ func _render_messages() -> void:
 		var tid := open_thread
 		btn.pressed.connect(func() -> void:
 			var ending := str(captured.get("ending", ""))
+			var morning_end := str(captured.get("morning", ""))
 			case_run.apply_reply(tid, str(captured["label"]), str(captured["answer"]), StoryClock.clock_text())
+			if morning_end != "":
+				case_run.choose_morning(morning_end)
+				_render_app()
+				get_tree().create_timer(1.4).timeout.connect(func() -> void:
+					if case_run.morning_ending == morning_end:
+						_show_morning_ending()
+				)
+				return
 			if ending != "":
 				case_run.choose_ending(ending, StoryClock.clock_text())
 				_render_app()
@@ -833,7 +847,7 @@ func _render_photos() -> void:
 		return
 	if open_photo == "":
 		_app_header("사진", false)
-		var photos := CaseData.photos()
+		var photos := _visible_photos()
 		for i in photos.size():
 			var photo: Dictionary = photos[i]
 			var col := i % 3
@@ -856,10 +870,14 @@ func _render_photos() -> void:
 				if pid == "p2":
 					case_run.saw_entrance = true
 					_schedule_final_if_ready()
+				if pid == "p7":
+					case_run.morning_photo_seen = true
+					_schedule_morning_if_ready()
 				_render_app()
 			)
 			stage.add_child(tile)
-		var deleted := _button("최근 삭제된 항목", Vector2(24, 380), Vector2(342, 48))
+		var rows := int(ceil(float(photos.size()) / 3.0))
+		var deleted := _button("최근 삭제된 항목", Vector2(24, 108 + rows * 126 + 8), Vector2(342, 48))
 		deleted.pressed.connect(func() -> void:
 			photo_album = "deleted"
 			deleted_digits = ""
@@ -891,8 +909,15 @@ func _render_photos() -> void:
 		case_run.deleted_seen = true
 
 
+func _visible_photos() -> Array:
+	var photos := CaseData.photos()
+	if case_run.morning:
+		photos.append(CaseData.morning_photo())
+	return photos
+
+
 func _photo_by_id(pid: String) -> Dictionary:
-	for photo in CaseData.photos():
+	for photo in _visible_photos():
 		if photo["id"] == pid:
 			return photo
 	for photo in CaseData.deleted_photos():
@@ -1140,7 +1165,10 @@ func _render_mail() -> void:
 	if open_mail == "":
 		_app_header("메일", false)
 		var y := 108.0
-		for mail in CaseData.mails():
+		var mails := CaseData.mails()
+		if case_run.morning:
+			mails.append(CaseData.morning_mail())
+		for mail in mails:
 			var row := Button.new()
 			row.position = Vector2(0, y)
 			row.size = Vector2(W, 68)
@@ -1163,6 +1191,10 @@ func _render_mail() -> void:
 			y += 70.0
 		return
 	var mail := _mail_by_id(open_mail)
+	if mail.is_empty():
+		open_mail = ""
+		_render_mail()
+		return
 	var back := _app_header(str(mail["subject"]), false)
 	back.text = "목록"
 	for conn in back.pressed.get_connections():
@@ -1210,12 +1242,17 @@ func _render_mail() -> void:
 	stage.add_child(body)
 	if mail["locked"]:
 		_schedule_choice_if_ready()
+	if str(mail["id"]) == "morning":
+		case_run.morning_mail_read = true
+		_schedule_morning_if_ready()
 
 
 func _mail_by_id(mail_id: String) -> Dictionary:
 	for mail in CaseData.mails():
 		if mail["id"] == mail_id:
 			return mail
+	if case_run.morning and mail_id == "morning":
+		return CaseData.morning_mail()
 	return {}
 
 
@@ -1342,6 +1379,7 @@ func _render_cloud() -> void:
 		return
 	if item["locked"]:
 		case_run.cloud_opened = true
+		_schedule_morning_if_ready()
 	var body := _label(str(item["body"]), 16, Color(0.12, 0.12, 0.14))
 	body.position = Vector2(20, 112)
 	body.size = Vector2(350, 480)
@@ -1373,6 +1411,7 @@ func _on_cloud_key(key: String) -> void:
 			cloud_digits = ""
 			case_run.cloud_opened = true
 			_render_app()
+			_schedule_morning_if_ready()
 			return
 		cloud_digits = ""
 		_set_dots("CloudDots", cloud_digits)
@@ -1633,11 +1672,8 @@ func _build_ending() -> void:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ending_layer.add_child(body)
 	var again := _button("기록 다시 보기", Vector2(28, 490), Vector2(334, 48))
-	again.pressed.connect(func() -> void:
-		ending_layer.visible = false
-		_show_home()
-		_schedule_choice_if_ready()
-	)
+	again.name = "EndingAction"
+	again.pressed.connect(_on_ending_action)
 	ending_layer.add_child(again)
 	_paint_ending("")
 
@@ -1653,6 +1689,57 @@ func _paint_ending(ending_id: String) -> void:
 		if ending_id == "light" and case_run.cloud_opened:
 			text += "\n\n클라우드에서 복구한 기록은, 창만 봤다는 편지와 맞지 않습니다."
 		body.text = text
+	var action := ending_layer.get_node_or_null("EndingAction") as Button
+	if action:
+		if ending_id == "light" and not case_run.morning:
+			action.text = "다음 날 아침"
+		else:
+			action.text = "기록 다시 보기"
+
+
+func _on_ending_action() -> void:
+	ending_layer.visible = false
+	if case_run.ending_id == "light" and not case_run.morning and case_run.morning_ending == "":
+		_begin_morning()
+		return
+	_show_home()
+	_schedule_choice_if_ready()
+
+
+func _begin_morning() -> void:
+	StoryClock.begin_morning()
+	case_run.begin_morning(StoryClock.clock_text())
+	unlocked = false
+	_show_lock()
+
+
+func _schedule_morning_if_ready() -> void:
+	if not case_run.can_offer_morning():
+		return
+	get_tree().create_timer(2.4).timeout.connect(func() -> void:
+		if not case_run.can_offer_morning():
+			return
+		case_run.offer_morning(StoryClock.clock_text())
+		_show_banner("메시지", "알 수 없음", "아침 사진을 봤지. 문을 열 거야?")
+		if screen == Screen.APP and current_app == "messages":
+			_render_app()
+	)
+
+
+func _show_morning_ending() -> void:
+	var card := CaseData.morning_ending(case_run.morning_ending)
+	var title := ending_layer.get_node_or_null("EndingTitle") as Label
+	var body := ending_layer.get_node_or_null("EndingBody") as Label
+	var action := ending_layer.get_node_or_null("EndingAction") as Button
+	if title:
+		title.text = str(card["title"])
+	if body:
+		body.text = str(card["body"])
+	if action:
+		action.text = "기록 다시 보기"
+	_close_overlays()
+	ending_layer.visible = true
+	_click()
 
 
 func _show_ending() -> void:
@@ -1887,6 +1974,12 @@ func _on_shade_input(event: InputEvent) -> void:
 			_shade_press = event.position
 		elif _shade_press.y - event.position.y > 36.0 or _shade_press.distance_to(event.position) < 12.0:
 			_close_overlays()
+
+
+func _scroll_thread_to_end(scroll: ScrollContainer) -> void:
+	await get_tree().process_frame
+	if is_instance_valid(scroll):
+		scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
 
 
 func _bubble_height(text: String) -> float:

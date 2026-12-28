@@ -224,6 +224,53 @@ static func cloud_files() -> Array:
 	]
 
 
+static func morning_photo() -> Dictionary:
+	return {
+		"id": "p7",
+		"title": "아침 창밖",
+		"scene": "watch",
+		"taken": "12월 28일 06:40",
+		"place": "마포구 성미산로",
+		"file": "IMG_1850.JPG",
+		"caption": "맞은편에 사람이 서 있다. 302호 창의 불은 아직 켜져 있다.",
+	}
+
+
+static func morning_mail() -> Dictionary:
+	return {
+		"id": "morning",
+		"from": "서윤",
+		"subject": "아침에",
+		"time": "12월 28일 06:52",
+		"locked": false,
+		"body": "윤재가 오면 문을 열지 마.\n그는 폰을 가지러 오는 게 아니야.\n창밖을 먼저 봐.",
+	}
+
+
+static func morning_ending(ending_id: String) -> Dictionary:
+	match ending_id:
+		"open":
+			return {
+				"title": "아침의 문",
+				"body": "문을 열자 윤재가 서 있습니다. 그는 폰을 받아 들고, 창밖은 보지 않습니다.\n\n맞은편에 서 있던 사람은 그사이 자리를 비웠습니다.",
+			}
+		"truth":
+			return {
+				"title": "다음 날",
+				"body": "한서윤은 12월 25일 새벽에 302호에 들어갔습니다. 창만 봤다는 편지는, 그 사실을 숨기려고 쓰였습니다.\n\n수신인을 이 주소의 거주자로 적은 이유는, 그 방에 남은 사람이 먼저 폰을 열게 하기 위해서였습니다.",
+			}
+		"wait":
+			return {
+				"title": "아직 아침",
+				"body": "답하지 못한 채로 아침이 남아 있습니다.\n\n클라우드의 기록과 아침 창밖 사진은 아직 한 문장으로 이어지지 않았습니다.",
+			}
+		_:
+			return {
+				"title": "켜 둔 아침",
+				"body": "문은 열리지 않았습니다. 302호의 불은 아침에도 켜져 있습니다.\n\n맞은편의 사람은, 불이 꺼질 때까지 자리를 뜨지 않았습니다.",
+			}
+
+
 static func ending(ending_id: String) -> Dictionary:
 	match ending_id:
 		"door":
