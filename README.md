@@ -34,6 +34,8 @@
 
 이야기 시계는 창이 앞에 있을 때만 흐릅니다.
 
+진행은 약 1초마다 자동으로 저장되고, 다시 열면 이어집니다. 문자, 통화 기록, 찍은 사진, 푼 암호, 시각과 아직 오지 않은 연락까지 남습니다. 앱은 닫힌 채 홈 화면이나 잠금화면에서 시작하고, 보내지 않은 답장은 남지 않습니다. 처음부터 하려면 상태바 왼쪽 시계를 길게 눌러 "처음부터"를 고릅니다. 웹에서는 그 브라우저에만 저장되므로 주소나 포트가 바뀌면 이어지지 않습니다.
+
 ## 실행
 
 Godot 4.8이 필요합니다.
@@ -56,6 +58,7 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory build/web
 - `scripts/phone_shell.gd`: 터치 판정, 시스템 제스처, 앱 창
 - `scripts/story_director.gd`: 전화, 문자, 결말이 언제 오는지
 - `scripts/case_data.gd`, `case_runtime.gd`: 사건 내용과 진행 상태
+- `scripts/autosave.gd`: 자동 저장. 사건 내용이 바뀌어 예전 저장과 맞지 않으면 `VERSION`을 올립니다. 이야기에 필요한 예약은 `StoryDirector.later()`로 걸어야 저장됩니다.
 - `scripts/apps/`: 앱 화면
 - `assets/photos/*.jpg`: 이미지 생성 AI로 만든 사진과 배경화면. 실제 장소나 인물이 아닙니다. 메모의 손글씨는 게임이 글꼴로 씁니다.
 - `tools/make_art.py`: 앱 아이콘, 기호, 지도를 그립니다. 배경화면을 바꾸면 `godot --headless --path . --script res://tools/make_blur.gd`도 실행합니다.
@@ -68,10 +71,10 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory build/web
 godot --path . --resolution 480x960 res://tests/playthrough.tscn -- --fast=1.6
 ```
 
-`--only=edges`, `endings`, `switcher`, `tour`, `album`으로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다.
+`--only=edges`, `endings`, `switcher`, `tour`, `album`, `sender`, `saves`로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다.
 
 ## 아직 아닌 것
 
-진행 상황은 저장되지 않습니다. 전화 상대의 말은 음성 대신 자막으로 나옵니다. 전화번호는 이야기 안에서만 쓰이며 실제로 연결되지 않습니다.
+전화 상대의 말은 음성 대신 자막으로 나옵니다. 전화번호는 이야기 안에서만 쓰이며 실제로 연결되지 않습니다.
 
 글꼴은 Noto Sans KR과 나눔손글씨 펜이며 둘 다 SIL OFL입니다 (`assets/fonts/`).
