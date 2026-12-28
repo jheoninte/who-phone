@@ -4,7 +4,7 @@ extends SceneTree
 
 
 func _init() -> void:
-	for wall in ["wallpaper", "lost_wallpaper"]:
+	for wall in ["wallpaper", "lost_wallpaper", "room_wallpaper"]:
 		var picture := (load("res://assets/photos/%s.jpg" % wall) as Texture2D).get_image()
 		picture.convert(Image.FORMAT_RGB8)
 		picture.resize(195, 422, Image.INTERPOLATE_LANCZOS)
