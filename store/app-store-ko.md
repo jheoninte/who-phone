@@ -73,6 +73,8 @@
 5. 누구에게 줄지 당신이 정한다
 6. 결말은 하나로 끝나지 않는다
 
+파일은 `store/screenshots/iphone-6.3/01.png`부터 `06.png`까지입니다. 크기는 1206×2622이고, 알파 없는 PNG입니다. App Store Connect의 iPhone with Dynamic Island (medium display)에 이 순서로 올립니다. 큰 화면용 같은 여섯 장은 `store/screenshots/iphone-6.9/`에 1320×2868로 있습니다.
+
 미리보기 영상은 15초에서 30초로, 잠금 화면, 도착한 문자, 사진 한 장, 걸려 오는 전화 순서로 보여 줍니다. 결말 화면은 넣지 않습니다.
 
 ### 카테고리와 등급
