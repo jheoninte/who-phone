@@ -66,11 +66,20 @@ func photo_seen(pid: String) -> void:
 		"p2":
 			run.saw_entrance = true
 			check_final()
+			_offer_sender_question()
+		"p3":
+			run.saw_cable = true
+			_offer_sender_question()
 		"p7":
 			run.morning_photo_seen = true
 			check_morning()
 		"d1":
 			run.deleted_seen = true
+
+
+func _offer_sender_question() -> void:
+	if run.offer_sender_question():
+		os.refresh_app("messages")
 
 
 func note_opened() -> void:
@@ -159,7 +168,7 @@ func _try_call() -> void:
 func _after_answer(reply: Dictionary) -> void:
 	if reply.has("morning"):
 		run.choose_morning(reply["morning"])
-		after(3.0, func() -> void: _finish(CaseData.morning_ending(run.morning_ending)))
+		after(3.0, func() -> void: _finish(CaseData.morning_ending(run.morning_ending), run.morning_ending))
 	elif reply.has("ending"):
 		run.choose_ending(reply["ending"])
 		if run.ending_id == "light":
@@ -172,14 +181,15 @@ func _after_answer(reply: Dictionary) -> void:
 func _show_branch() -> void:
 	var card := CaseData.ending(run.ending_id)
 	if run.ending_id != "light":
-		_finish(card)
+		_finish(card, run.ending_id)
 		return
 	if run.cloud_opened:
 		card["body"] += "\n\n클라우드에서 복구한 기록은, 창만 봤다는 편지와 맞지 않습니다."
 	os.ending.present(card, "다음 날 아침", _begin_morning)
 
 
-func _finish(card: Dictionary) -> void:
+func _finish(card: Dictionary, card_id: String) -> void:
+	card["body"] += run.closing_note(card_id)
 	os.ending.present(card, "기록 다시 보기", os.go_home, true)
 
 

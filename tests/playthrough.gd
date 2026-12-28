@@ -1,6 +1,6 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . res://tests/playthrough.tscn -- [--shots=/dir] [--fast=6] [--only=edges|tour|switcher|endings|album]
+## godot --path . res://tests/playthrough.tscn -- [--shots=/dir] [--fast=6] [--only=edges|tour|switcher|endings|album|sender]
 
 var phone: PhoneShell
 var shots := ""
@@ -102,17 +102,18 @@ func story() -> void:
 	await edge_back()
 	await wait(0.6)
 	await snap("thread_list")
-	await go_home()
-	await tap_text("사진")
+	await tap_text("알 수 없음")
 	await wait(0.8)
-	await snap("photos")
-	await tap(Vector2(65, 154 + 65 + 131))
+	await snap("received_photos")
+	await tap(Vector2(100, 330))
 	await wait(0.8)
 	await snap("viewer")
-	while not phone.run.saw_entrance and phone.cards["photos"].view.pages.size() > 1:
-		await swipe(Vector2(320, 400), Vector2(60, 400), 0.15)
+	if not phone.run.saw_entrance:
+		await swipe(Vector2(60, 400), Vector2(320, 400), 0.15)
 		await wait(0.9)
 	await snap("viewer_entrance")
+	check("door photo seen", phone.run.saw_entrance)
+	check("a message under the open photo is not marked read", not phone.is_reading("unknown"))
 	await until("final message", banner_up)
 	await wait(0.8)
 	await tap(Vector2(195, 90))
@@ -529,10 +530,53 @@ func album() -> void:
 		await swipe(Vector2(320, 400), Vector2(60, 400), 0.15)
 		await wait(0.9)
 	await go_home()
+	check("received photos are not in the library", not phone.run.library().any(func(photo: Dictionary) -> bool: return photo["scene"] in ["door", "cable"]))
 	phone.open_app("camera")
 	await wait(1.0)
 	await snap("camera")
 	phone.toggle_torch()
 	await wait(0.6)
 	await snap("camera_torch")
+	finished = true
+
+
+## The two photos taken by someone else: view both, ask who took them, and get the longer ending.
+func sender() -> void:
+	phone.director._call_armed = true
+	await until("first contact arrives", func() -> bool: return not phone.lock.asleep)
+	await wait(0.8)
+	await snap("lock")
+	phone.lock.ask_passcode({"app": "messages", "thread": "unknown"})
+	await wait(0.6)
+	await digits("0308")
+	await wait(1.4)
+	await snap("thread")
+	check("no question before the photos are seen", find_label(phone, "사진은 누가 찍었어요?") == null)
+	await tap(Vector2(100, 330))
+	await wait(0.8)
+	await snap("cable")
+	check("cable photo opened first", phone.run.saw_cable and not phone.run.saw_entrance)
+	await swipe(Vector2(60, 400), Vector2(320, 400), 0.15)
+	await wait(0.9)
+	await snap("door")
+	await tap_text("뒤로")
+	await wait(0.8)
+	check("back returns to the thread", phone.is_reading("unknown"))
+	await snap("question")
+	await tap_text("사진은 누가 찍었어요?")
+	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
+	await tap_node(phone.cards["messages"].view._send)
+	await until("answered", func() -> bool: return phone.run.thread_by_id("unknown")["messages"].back()["text"].begins_with("폰이 놓이는"))
+	await wait(0.8)
+	await snap("answer")
+	await tap(Vector2(100, 200))
+	await wait(0.8)
+	if phone.cards["messages"].view.pages.size() > 2:
+		await swipe(Vector2(195, 300), Vector2(195, 640), 0.15)
+		await wait(0.6)
+		check("pulling the photo down returns to the thread", phone.is_reading("unknown"))
+	for id in ["police", "door", "truth"]:
+		phone.director._finish(CaseData.morning_ending(id) if id == "truth" else CaseData.ending(id), id)
+		await wait(7.5)
+		await snap("ending_" + id)
 	finished = true

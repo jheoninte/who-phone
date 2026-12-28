@@ -7,6 +7,7 @@ const PASSCODE := "0308"
 const BIRTHDAY_LABEL := "2001년 3월 8일"
 const ADDRESS := "서울 마포구 성미산로 12, 302호"
 const FIRST_CONTACT := "그 주소, 불이 아직 켜져 있더라."
+const CABLE_TEXT := "충전선은 같이 묶어 뒀어. 꺼지면 안 되니까."
 const EMERGENCY_NAME := "이 주소의 거주자"
 
 const PASSCODE_HINT := "의료 정보에 적힌 생일의 월과 일을 네 자리로 넣으면 됩니다."
@@ -28,7 +29,7 @@ static func threads() -> Array:
 				{"from": "them", "text": "서윤아 전화 좀 받아. 집 앞이야?", "time": "23:16"},
 			],
 			"replies": [
-				{"label": "지금 받을게요.", "answer": "다행이다. 문 앞에 두고 갈게. 누구한테도 말하지 마."},
+				{"label": "지금 받을게요.", "answer": "다행이다. 문 앞에 폰이 없어서 놀랐어. 누구한테도 말하지 마."},
 				{"label": "누구세요?", "answer": "…서윤이 아니야? 이 번호 맞지?"},
 			],
 		},
@@ -51,11 +52,14 @@ static func threads() -> Array:
 		{
 			"id": "unknown",
 			"name": "알 수 없음",
-			"preview": "서윤아. 폰 두고 가면 내가 주운 사람이 열 거야.",
-			"time": "22:41",
-			"unread": false,
+			"preview": CABLE_TEXT,
+			"time": "22:54",
+			"unread": true,
 			"messages": [
-				{"from": "them", "text": "서윤아. 폰 두고 가면 내가 주운 사람이 열 거야.", "time": "22:41"},
+				{"from": "them", "text": "서윤아. 폰을 두고 가면, 주운 사람이 열어 볼 거야.", "time": "22:41"},
+				{"from": "them", "text": "", "photo": 0, "time": "22:52"},
+				{"from": "them", "text": "", "photo": 1, "time": "22:54"},
+				{"from": "them", "text": CABLE_TEXT, "time": "22:54"},
 			],
 			"replies": [
 				{"label": "누구세요?", "answer": "주인을 찾는 사람. 너는 주인이 아니지."},
@@ -68,11 +72,18 @@ static func threads() -> Array:
 static func photos() -> Array:
 	return [
 		{"id": "p1", "title": "창밖", "scene": "window", "tone": Color(0.16, 0.22, 0.34), "taken": "12월 27일 22:48", "place": "마포구 성미산로", "file": "IMG_1842.JPG", "caption": "맞은편 건물, 302호 창에만 불이 켜져 있다."},
-		{"id": "p2", "title": "현관 앞", "scene": "door", "tone": Color(0.28, 0.24, 0.20), "taken": "12월 27일 22:51", "place": "성미산로 12", "file": "IMG_1843.JPG", "caption": "302호 문 앞 바닥에 폰이 놓여 있다."},
-		{"id": "p3", "title": "충전 케이블", "scene": "cable", "tone": Color(0.20, 0.20, 0.22), "taken": "12월 27일 22:53", "place": "위치 없음", "file": "IMG_1844.JPG", "caption": "폰에 케이블이 감겨 있다. 전원은 켜진 채로 보인다."},
 		{"id": "p4", "title": "메모 사진", "scene": "paper", "tone": Color(0.42, 0.36, 0.28), "taken": "12월 26일 18:05", "place": "위치 없음", "file": "IMG_1830.JPG", "caption": "전원을 끄지 말라는 손글씨. 긴급 연락처를 이 주소로 바꾸라는 문장."},
 		{"id": "p5", "title": "버스 창", "scene": "bus", "tone": Color(0.18, 0.28, 0.32), "taken": "12월 26일 23:14", "place": "마포구", "file": "IMG_1831.JPG", "caption": "전날 밤, 마포 쪽 버스 창에 비친 얼굴."},
 		{"id": "p6", "title": "빈 방", "scene": "room", "tone": Color(0.24, 0.22, 0.28), "taken": "12월 25일 01:09", "place": "위치 없음", "file": "IMG_1804.JPG", "caption": "불이 하나 남은 빈 방."},
+	]
+
+
+## Sent by the unknown number. The first was taken in the minute this phone reached the door,
+## and the cable only appears in the second, so whoever took them also handled the phone.
+static func received_photos() -> Array:
+	return [
+		{"id": "p2", "title": "문 앞", "scene": "door", "taken": "12월 27일 22:51", "place": "성미산로 12", "file": "IMG_0417.JPG", "camera": "iPhone 12", "caption": "302호 문 앞에 놓인 이 폰. 찍은 건 다른 폰이다."},
+		{"id": "p3", "title": "케이블", "scene": "cable", "taken": "12월 27일 22:53", "place": "성미산로 12", "file": "IMG_0418.JPG", "camera": "iPhone 12", "caption": "2분 뒤. 앞 사진에는 없던 케이블이 감겨 있다."},
 	]
 
 
@@ -151,7 +162,7 @@ static func places() -> Array:
 			"id": "last",
 			"name": "성미산로 12",
 			"when": "12월 27일 22:51",
-			"detail": "마지막 위치. 이 뒤로 위치 서비스가 끊겼다.",
+			"detail": "마지막 위치. 받은 문 앞 사진과 같은 시각이다. 이 뒤로 위치 서비스가 끊겼다.",
 			"x": 0.62,
 			"y": 0.56,
 		},
@@ -198,7 +209,7 @@ static func mails() -> Array:
 			"subject": "이 주소의 거주자에게",
 			"time": "12월 27일 22:30",
 			"locked": true,
-			"body": "이 주소의 거주자에게.\n\n폰을 끄지 말아 주세요.\n끄면, 위치를 잃은 사람이 마지막으로 켜져 있던 곳으로 옵니다.\n\n나는 그 집에 들어간 적이 없습니다. 창만 봤습니다.\n윤재에게는 말하지 마세요. 그는 폰을 돌려주러 온 줄 압니다.\n\n문을 열지 마세요.",
+			"body": "이 주소의 거주자에게.\n\n폰을 끄지 말아 주세요.\n끄면, 위치를 잃은 사람이 마지막으로 켜져 있던 곳으로 옵니다.\n\n나는 그 집에 들어간 적이 없습니다. 창만 봤습니다.\n윤재에게는 말하지 마세요. 그는 폰을 찾으러 왔다고 할 겁니다.\n\n문을 열지 마세요.",
 		},
 	]
 
@@ -228,7 +239,7 @@ static func cloud_files() -> Array:
 
 ## Yunjae's side of the call, shown as live captions because the game has no voice acting.
 static func call_lines() -> Array:
-	return ["여보세요? 서윤이 맞지.", "…왜 말이 없어.", "문 앞에 폰 두고 간다.", "누구한테도 말하지 마."]
+	return ["여보세요? 서윤이 맞지.", "…왜 말이 없어.", "문 앞에 있던 폰, 누가 가져갔어?", "누구한테도 말하지 마."]
 
 
 static func morning_photo() -> Dictionary:

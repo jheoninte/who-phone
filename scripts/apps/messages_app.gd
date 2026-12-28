@@ -28,6 +28,8 @@ func build() -> void:
 
 func opened(what: Dictionary) -> void:
 	var tid := str(what.get("thread", ""))
+	if tid != "" and tid == open_thread and pages.size() > 2:
+		pop()
 	if tid == "" or tid == open_thread:
 		_mark_read()
 		return
@@ -42,7 +44,14 @@ func left() -> void:
 		_lift_keys(0.0)
 
 
+func is_showing(tid: String) -> bool:
+	return open_thread == tid and pages.size() == 2
+
+
 func page_popped() -> void:
+	if pages.size() > 1:
+		_mark_read()
+		return
 	_forget_thread()
 	refresh()
 	os.director.stepped_away()
@@ -226,7 +235,7 @@ func _fill_thread(animated: bool) -> void:
 			y += 32.0
 		var mine: bool = message["from"] == "me"
 		var ends: bool = i == messages.size() - 1 or messages[i + 1]["from"] != message["from"] or CaseRuntime.stamp(messages[i + 1]) - CaseRuntime.stamp(message) > 15
-		var bubble := _bubble(content, message["text"], mine, ends, y)
+		var bubble := _photo(content, message["photo"], y) if message.has("photo") else _bubble(content, message["text"], mine, ends, y)
 		if animated and i >= before:
 			_pop_in(bubble, mine)
 		y += bubble.size.y + (9.0 if ends else 3.0)
@@ -243,6 +252,15 @@ func _fill_thread(animated: bool) -> void:
 	_thread_pan.set_extent(y + 6.0)
 	if animated:
 		_thread_pan.to_end(true)
+
+
+func _photo(parent: Node, index: int, y: float) -> Control:
+	var photos := CaseData.received_photos()
+	var spot := Rect2(16, y, 186, 248)
+	var node := Ui.touch(parent, spot, func() -> void:
+		PhotoViewer.open(self, photos, index, Rect2(spot.position + Vector2(0, THREAD_TOP - _thread_pan.offset), spot.size)))
+	PhotoScene.make(node, photos[index]["scene"], Rect2(Vector2.ZERO, spot.size)).radius = 18.0
+	return node
 
 
 func _bubble(parent: Node, text: String, mine: bool, tail: bool, y: float) -> Control:

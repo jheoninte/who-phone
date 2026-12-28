@@ -16,6 +16,8 @@ var call_handled := false
 var call_accepted := false
 var saw_medical := false
 var saw_entrance := false
+var saw_cable := false
+var sender_asked := false
 var note_opened := false
 var saw_map := false
 var mail_opened := false
@@ -90,7 +92,7 @@ func log_call(who: String, kind: String) -> void:
 
 
 func add_capture() -> Dictionary:
-	var number := 1845 + captures.size()
+	var number := 1843 + captures.size()
 	if number >= 1850:
 		number += 1
 	var photo := {
@@ -129,13 +131,36 @@ func call_followup(accepted: bool) -> Dictionary:
 		return {
 			"thread": "yunjae",
 			"name": "윤재",
-			"text": "문 앞에 두고 간다. 가져갔으면 답해. 누구한테도 말하지 마.",
+			"text": "문 앞에 폰이 없어. 가져갔으면 답해. 누구한테도 말하지 마.",
 		}
 	return {
 		"thread": "yunjae",
 		"name": "윤재",
 		"text": "왜 안 받아. 아직 집 앞이야.",
 	}
+
+
+## Once both photos have been looked at, the player can ask who took them.
+func offer_sender_question() -> bool:
+	if sender_asked or choice_offered or morning or not (saw_entrance and saw_cable):
+		return false
+	sender_asked = true
+	thread_by_id("unknown")["replies"].push_front({"label": "사진은 누가 찍었어요?", "answer": "폰이 놓이는 걸 본 사람. 25일에도 여기 있었어."})
+	return true
+
+
+## Extra closing lines for players who noticed the photos came from another phone.
+func closing_note(card_id: String) -> String:
+	if not (saw_entrance and saw_cable):
+		return ""
+	match card_id:
+		"police":
+			return "\n\n받은 사진 두 장도 함께 넘어갑니다. 찍은 폰의 기종과 시각이 남아 있어, 그 시각 문 앞에 있던 사람을 찾기 시작합니다."
+		"door":
+			return "\n\n윤재는 문 앞 사진을 처음 본다고 합니다. 22:51에 거기 있던 사람은 따로 있습니다."
+		"truth":
+			return "\n\n문 앞의 폰을 찍은 사람은 그 새벽에도 맞은편에서 보고 있었습니다. 아침에 서 있던 사람도 그 사람입니다."
+	return ""
 
 
 func can_send_final() -> bool:
@@ -210,7 +235,9 @@ func choose_morning(ending: String) -> void:
 func clue_lines() -> PackedStringArray:
 	var lines: PackedStringArray = []
 	if saw_entrance:
-		lines.append("현관 앞 사진")
+		lines.append("문 앞 사진")
+	if saw_cable:
+		lines.append("2분 뒤의 케이블")
 	if note_opened:
 		lines.append("잠긴 메모")
 	if saw_map:
@@ -244,7 +271,7 @@ func hint_text(unlocked: bool) -> String:
 	if not call_handled:
 		return "잠금을 풀고 잠시 기다리면 윤재의 전화가 옵니다. 받거나 거절한 뒤의 문자를 보세요."
 	if not saw_entrance and not note_opened:
-		return "사진의 현관 앞, 또는 잠긴 메모를 열어 기록을 맞춰 보세요."
+		return "알 수 없는 번호가 보낸 문 앞 사진, 또는 잠긴 메모를 열어 기록을 맞춰 보세요."
 	if not replied.has("yunjae") and not replied.has("unknown"):
 		return "윤재나 알 수 없는 번호에 답장하면 다음 연락이 옵니다."
 	if not final_sent:

@@ -84,6 +84,7 @@ func _ready() -> void:
 	notices = [
 		{"app": "messages", "title": "윤재", "body": "서윤아 전화 좀 받아. 집 앞이야?", "thread": "yunjae", "time": "23:16"},
 		{"app": "phone", "title": "윤재", "body": "부재중 전화 (3)", "time": "23:16"},
+		{"app": "messages", "title": "알 수 없음", "body": CaseData.CABLE_TEXT, "thread": "unknown", "time": "22:54"},
 	]
 	status = StatusBar.new()
 	_wall = Ui.wallpaper(self)
@@ -261,7 +262,7 @@ func clear_notices(app_id: String, thread := "") -> void:
 
 
 func is_reading(tid: String) -> bool:
-	return not locked and front == "messages" and not switching and cards.has("messages") and cards["messages"].view.open_thread == tid
+	return not locked and front == "messages" and not switching and cards.has("messages") and cards["messages"].view.is_showing(tid)
 
 
 func show_typing(tid: String, on: bool) -> void:
