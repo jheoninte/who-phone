@@ -3,6 +3,7 @@ extends Control
 ## A few pages before a fresh phone, so the player knows whose night this is and what to look for.
 
 signal finished
+signal left
 
 const TALL := Vector2(390, 844)
 const WIDE := Vector2(980, 640)
@@ -13,6 +14,9 @@ var heading := ""
 var _board: Control
 var _wide := false
 var _index := 0
+var _down := false
+var _origin := Vector2.ZERO
+var _turned := false
 
 
 func _ready() -> void:
@@ -36,6 +40,7 @@ func _build() -> void:
 	else:
 		PhotoScene.make(_board, page["scene"], Rect2(0, 0, space.x, 360)).radius = 0.0
 		_copy(page, 28, 384, space.x - 56, last)
+	_button("사건 목록", Rect2(16, 14, 96, 32), Color(0.05, 0.05, 0.07, 0.72), _leave)
 	_fit()
 
 
@@ -53,7 +58,14 @@ func _copy(page: Dictionary, x: float, y: float, width: float, last: bool) -> vo
 
 
 func _advance() -> void:
-	_index += 1
+	_turn(1)
+
+
+func _turn(step: int) -> void:
+	var next := _index + step
+	if next < 0 or next >= pages.size():
+		return
+	_index = next
 	_build()
 
 
@@ -65,6 +77,29 @@ func _skip() -> void:
 func _open_phone() -> void:
 	Analytics.track("prologue_done", CaseFile.current.id)
 	finished.emit()
+
+
+func _leave() -> void:
+	left.emit()
+
+
+## A sideways drag turns the page, including the last pages, without pressing 계속.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_down = true
+			_origin = event.position
+			_turned = false
+		elif _down:
+			_down = false
+			if _turned:
+				get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and _down and not _turned:
+		var delta: Vector2 = event.position - _origin
+		if absf(delta.x) > 48.0 and absf(delta.x) > absf(delta.y):
+			_turned = true
+			_turn(-1 if delta.x > 0.0 else 1)
+			get_viewport().set_input_as_handled()
 
 
 func _fit() -> void:

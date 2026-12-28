@@ -46,6 +46,7 @@ func _begin(case: CaseFile) -> void:
 		_prologue.pages = case.prologue
 		add_child(_prologue)
 		_prologue.finished.connect(_after_prologue, CONNECT_ONE_SHOT)
+		_prologue.left.connect(_leave_prologue, CONNECT_ONE_SHOT)
 		return
 	_pick_up(case)
 	if _shelf == null:
@@ -57,8 +58,12 @@ func _after_prologue() -> void:
 	_prologue.queue_free()
 	_prologue = null
 	_pick_up(CaseFile.current)
-	_body.modulate.a = 0.0
-	create_tween().tween_property(_body, "modulate:a", 1.0, 0.35)
+
+
+## The prologue has not opened the phone yet, so leaving only puts the case down.
+func _leave_prologue() -> void:
+	CaseShelf.remember("")
+	get_tree().reload_current_scene()
 
 
 func _pick_up(case: CaseFile) -> void:

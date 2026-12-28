@@ -47,6 +47,9 @@ func setup(shell: PhoneShell) -> void:
 	_hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 	_pass = Ui.layer(self)
 	_pass.visible = false
+	var leave := Ui.panel(self, Rect2(14, 56, 108, 30), Color(0, 0, 0, 0.38), 15)
+	Ui.text_button(self, "사건 목록", Rect2(14, 56, 108, 30), Color.WHITE, os.put_down, 14, 600)
+	leave.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tapped.connect(func() -> void:
 		if asleep:
 			wake())

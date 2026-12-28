@@ -348,6 +348,11 @@ func tour() -> void:
 	await snap("notices")
 	await swipe(Vector2(195, 835), Vector2(195, 400), 0.15)
 	await wait(0.6)
+	phone.open_app("notes")
+	await wait(0.7)
+	await swipe(Vector2(195, 780), Vector2(195, 560), 0.12)
+	await wait(0.8)
+	check("a swipe from above the bottom edge goes home", phone.front == "")
 	phone.side_button()
 	await wait(0.6)
 	check("side button locks", phone.locked)
@@ -1323,6 +1328,10 @@ func shelf() -> void:
 	check("a fresh case 2 starts with the prologue", get_tree().current_scene._prologue != null and phone == null)
 	check("the prologue asks who may take the phone", find_label(get_tree().current_scene, "누구에게 줄지") == null)
 	await snap("prologue")
+	await prologue_swipe(-1)
+	check("a swipe opens the second prologue page", find_label(get_tree().current_scene, "먼저 열어 봐 달라는 메모") != null)
+	await prologue_swipe(1)
+	check("a swipe back returns to the first prologue page", find_label(get_tree().current_scene, "막차가 떠난 뒤") != null)
 	for page in 4:
 		await tap_scene("계속")
 		await wait(0.2)
@@ -1338,7 +1347,12 @@ func shelf() -> void:
 	await wait(0.6)
 	await digits("0926")
 	await wait(1.0)
+	await snap("home_case2")
 	StoryClock.minute = 59
+	await load_game(tap_text.bind("사건 목록"))
+	check("the home screen returns to the case list", phone == null and get_tree().current_scene._shelf != null)
+	await load_from_list(1)
+	check("leaving from home keeps the open phone", phone != null and not phone.locked and StoryClock.day == 12)
 	phone.open_menu()
 	await wait(0.4)
 	await snap("menu")
@@ -1358,6 +1372,18 @@ func shelf() -> void:
 	check("a fresh case 1 starts with the prologue", get_tree().current_scene._prologue != null)
 	check("the first case prologue names the address", find_label(get_tree().current_scene, "이 주소로 온 폰") != null)
 	await snap("prologue_case1")
+	for page in 3:
+		await prologue_swipe(-1)
+		await wait(0.15)
+	check("the fourth prologue page is reachable by swiping", find_label(get_tree().current_scene, "누구한테도 말하지 마") != null)
+	await snap("prologue_case1_4")
+	await prologue_swipe(-1)
+	check("the fifth prologue page is reachable by swiping", find_label(get_tree().current_scene, "전원을 끄지 말 것") != null)
+	await snap("prologue_case1_5")
+	await load_game(tap_scene.bind("사건 목록"))
+	check("the prologue can put the case down", phone == null and get_tree().current_scene._shelf != null)
+	await open_from_list(0)
+	check("leaving the prologue does not start the phone", get_tree().current_scene._prologue != null)
 	for page in 4:
 		await tap_scene("계속")
 		await wait(0.2)
@@ -1368,6 +1394,11 @@ func shelf() -> void:
 	phone = get_tree().current_scene._phone
 	await wait(0.6)
 	check("first phone opens fresh", CaseFile.current.id == "addressee" and phone.locked and StoryClock.day == 27 and StoryClock.hour == 23)
+	await snap("lock_case1")
+	await load_game(tap_text.bind("사건 목록"))
+	check("the lock screen returns to the case list", phone == null and get_tree().current_scene._shelf != null)
+	await load_from_list(0)
+	check("the opened case is still locked", phone != null and phone.locked)
 	await reopen("with the first phone open")
 	check("a reload stays in the open phone", phone != null and CaseFile.current.id == "addressee")
 	phone.open_menu()
@@ -1385,8 +1416,10 @@ func shelf() -> void:
 	check("starting over keeps the phone open", phone != null and CaseFile.current.id == "lost" and phone.locked)
 	check("and leaves the other case alone", not AutoSave.read(AddresseeCase.new()).is_empty())
 	check_events("analytics follows the list and the prologues", [
-		"case_open:lost:fresh", "prologue_done:lost:", "unlock_ok:lost:", "hint_open:lost:",
-		"case_open:addressee:fresh", "prologue_done:addressee:", "case_open:lost:continue", "prologue_skip:lost:1",
+		"case_open:lost:fresh", "prologue_done:lost:", "unlock_ok:lost:",
+		"case_open:lost:continue", "hint_open:lost:",
+		"case_open:addressee:fresh", "case_open:addressee:fresh", "prologue_done:addressee:",
+		"case_open:addressee:continue", "case_open:lost:continue", "prologue_skip:lost:1",
 	])
 	EndingRecord.add("lost_hand")
 	Analytics.collecting = true
@@ -1445,6 +1478,28 @@ func pass_prologue() -> void:
 		return
 	await tap_scene("건너뛰기")
 	await until("prologue ends", func() -> bool: return get_tree().current_scene._phone != null)
+
+
+## Prologue drags use the window, because the phone is not open yet.
+func prologue_swipe(direction: int) -> void:
+	var mid := get_viewport().get_visible_rect().size * 0.5
+	var from := mid - Vector2(80.0 * direction, -20)
+	var to := mid + Vector2(100.0 * direction, 20)
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = from if down else to
+		get_viewport().push_input(event, true)
+		if down:
+			var steps := 8
+			for i in steps:
+				await get_tree().process_frame
+				var motion := InputEventMouseMotion.new()
+				motion.position = from.lerp(to, float(i + 1) / steps)
+				motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+				get_viewport().push_input(motion, true)
+	await wait(0.2)
 
 
 func tap_scene(text: String) -> void:
