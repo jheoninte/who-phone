@@ -50,6 +50,16 @@
 - 재현의 전화, 잠긴 메모, 결정문을 모두 확인하면 그가 역 앞에서 폰을 달라고 합니다. "본인에게만 드립니다"로 끝난 밤은 아침으로 이어지고, 진짜 언니가 사진을 보낸 뒤 다시 묻습니다.
 - 콩이의 나이를 물었거나 엄마에게 확인했으면 일부 결말에 문장이 더해집니다.
 
+### 기다려 주지 않는 상대
+
+재현은 플레이어의 진행과 상관없이 이야기 시계(8초에 1분)를 따라 역으로 옵니다. 무시해도 게임이 끝나지는 않습니다.
+
+- 이름을 바꿔 가며 연락하므로 두 번호가 동시에 쓰는 일은 없습니다. 재현 쪽의 입력 중 표시가 멈추면 "언니"가 문자를 보냅니다.
+- 문자를 읽고 답하지 않은 것과 아예 읽지 않은 것을 구분합니다. 읽지 않으면 다시 전화하고, 여러 번 무시하면 마지막 물음의 말투가 달라집니다.
+- 답장에 따라 다음 연락이 몇 분 빨라지거나 늦어집니다. 터미널에 간 이유를 물으면 집 안의 표를 봤다고 말합니다.
+- 역에 도착하면 언니 번호로 보낸 문자를 취소하고 같은 말을 자기 번호로 다시 보냅니다. 그 뒤 역 앞과 역무실 창문을 찍어 보내고, 언니 번호로 전화를 겁니다.
+- 재현의 전화, 잠긴 메모, 결정문을 먼저 다 확인하면 재현이 일찍 도착합니다. 마지막 물음은 도착한 뒤에만 나옵니다.
+
 ## 결말과 저장
 
 결말은 사건마다 여섯 개입니다. 하나라도 본 뒤에는 마지막 화면이나 수사 메뉴(시계 길게 누르기)에서 "결말 기록"을 열어 밤이나 아침의 물음으로 돌아가 다르게 답할 수 있습니다. 본 결말의 기록은 처음부터 다시 해도 남습니다.
@@ -80,7 +90,7 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory build/web
 - `scripts/phone_shell.gd`: 터치 판정, 시스템 제스처, 앱 창
 - `scripts/story_director.gd`: 전화, 문자, 결말이 언제 오는지
 - `scripts/case_file.gd`: 폰 한 대에 필요한 내용의 틀. 화면은 모두 `CaseFile.current`에서 읽습니다.
-- `scripts/cases/`: 사건마다 내용(`_case`), 진행 상태와 힌트(`_run`), 고유한 전개(`_story`)
+- `scripts/cases/`: 사건마다 내용(`_case`), 진행 상태와 힌트(`_run`), 고유한 전개(`_story`). 이야기 시계에 맞춰 스스로 움직이는 인물은 `minute_passed()`에서 다룹니다.
 - `scripts/case_runtime.gd`: 두 사건이 함께 쓰는 진행 상태
 - `scripts/case_shelf.gd`, `shelf_screen.gd`: 사건 목록. 사건을 열 수 있는지는 `CaseShelf.can_open()` 한 곳에서 정하며, 구매 확인을 붙일 자리입니다. 지금은 항상 열립니다.
 - `scripts/autosave.gd`: 자동 저장. 사건 내용이 바뀌어 예전 저장과 맞지 않으면 `VERSION`을 올립니다. 이야기에 필요한 예약은 `StoryDirector.later()`로 걸어야 저장됩니다.
@@ -97,7 +107,7 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory build/web
 godot --path . --resolution 480x960 res://tests/playthrough.tscn -- --fast=1.6
 ```
 
-`--only=edges`, `endings`, `switcher`, `tour`, `album`, `sender`, `saves`, `rewind`, `shelf`, `lost`, `lost_endings`, `lost_records`로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다.
+`--only=edges`, `endings`, `switcher`, `tour`, `album`, `sender`, `saves`, `rewind`, `shelf`, `lost`, `lost_endings`, `lost_records`, `lost_silence`, `lost_replies`로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다.
 
 ## 아직 아닌 것
 
