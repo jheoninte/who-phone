@@ -1,6 +1,6 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . res://tests/playthrough.tscn -- [--shots=/dir] [--fast=6] [--only=edges|tour|switcher|endings|album|sender|saves|rewind|shelf|lost|lost_endings|lost_records]
+## godot --path . res://tests/playthrough.tscn -- [--shots=/dir] [--fast=6] [--only=edges|tour|switcher|endings|album|sender|saves|rewind|shelf|lost|lost_endings|lost_records|lost_silence|lost_replies]
 
 var phone: PhoneShell
 var shots := ""
@@ -852,7 +852,7 @@ func back_to(moment: String) -> void:
 	var tid: String = CaseFile.current.moments[moment]["thread"]
 	await until("back at the %s question" % moment, func() -> bool: return phone.is_reading(tid))
 	check("three answers again", phone.run.thread_by_id(tid)["replies"].size() == 3)
-	check("question is the last message", phone.run.thread_by_id(tid)["messages"].back()["text"] == CaseFile.current.moments[moment]["question"])
+	check("question is the last message", phone.run.thread_by_id(tid)["messages"].back()["text"] == phone.run.question(moment))
 
 
 func find_buttons(text: String) -> Array:
@@ -960,7 +960,9 @@ func lost() -> void:
 	check("order open", phone.run.mail_opened)
 	await snap("order")
 	await go_home()
-	await until("night question", func() -> bool: return banner_up() and phone.run.choice_offered)
+	check("he is still on his way", not phone.run.arrived and not phone.run.choice_offered)
+	await until("he arrives early for someone who has read it all", func() -> bool: return phone.run.arrived, 60)
+	await until("night question", func() -> bool: return banner_up() and phone.run.choice_offered, 60)
 	await reply_unknown("본인에게만 드립니다.", "night", "jaehyun")
 	await until("keep ending", func() -> bool: return phone.ending.visible, 40)
 	await wait(6.0)
@@ -1015,6 +1017,7 @@ func lost_endings() -> void:
 	phone.run.note_opened = true
 	phone.run.mail_opened = true
 	phone.run.asked_age = true
+	phone.run.arrived = true
 	phone.director.progressed()
 	await until("night question", func() -> bool: return phone.run.checkpoints.has("night"))
 	phone.open_app("messages", {"thread": "jaehyun"})
@@ -1054,6 +1057,171 @@ func lost_endings() -> void:
 	await snap("record_full")
 	check("all six recorded", EndingRecord.seen_in(CaseFile.current).size() == 6)
 	check("the other case is untouched", EndingRecord.seen_in(AddresseeCase.new()).is_empty())
+	finished = true
+
+
+func open_lost_phone() -> void:
+	await until("first contact arrives", func() -> bool: return not phone.lock.asleep)
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0926")
+	await wait(1.0)
+	phone.status.low_power = true
+
+
+func last_from(tid: String) -> String:
+	return phone.run.thread_by_id(tid)["messages"].back()["text"]
+
+
+## Lets story minutes go by until something happens.
+func pass_time(what: String, ready: Callable, minutes := 20) -> void:
+	for i in minutes:
+		if ready.call():
+			break
+		if phone.run.beats.is_empty() and phone.can_ring():
+			StoryClock.advance()
+		await wait(1.0)
+	await until(what, ready, 12)
+
+
+## A player who never answers: he notices, comes anyway, and the night still ends normally.
+func lost_silence() -> void:
+	await open_lost_phone()
+	await until("call rings", func() -> bool: return phone.phone_call.visible)
+	await wait(0.6)
+	await tap_text("거절")
+	await until("follow-up", func() -> bool: return last_from("jaehyun") == CaseFile.current.followup["declined"])
+	await pass_time("the sister says he got no answer", func() -> bool: return last_from("new") == LostCase.SISTER_PUSH_IGNORED)
+	await pass_time("he leaves the terminal", func() -> bool: return last_from("jaehyun") == LostCase.TERMINAL)
+	await pass_time("he calls again when nothing is read", func() -> bool: return phone.phone_call.visible)
+	await reopen("while he calls again")
+	await pass_time("the second call survives a reload", func() -> bool: return phone.phone_call.visible)
+	await wait(0.6)
+	await tap_text("거절")
+	await until("second refusal", func() -> bool: return last_from("jaehyun") == LostCase.SECOND_CALL_DECLINED)
+	await pass_time("the wrong number says he is here", func() -> bool: return last_from("new") == LostCase.HERE)
+	await wait(1.0)
+	check("a banner shows it", banner_up())
+	await snap("here_from_sister")
+	await until("he takes it back", func() -> bool: return phone.run.saw_unsent)
+	await wait(0.6)
+	check("its notification is gone", not banner_up() and not phone.notices.any(func(notice: Dictionary) -> bool: return notice.get("thread", "") == "new"))
+	await reopen("between the two messages")
+	await until("he sends it from his own number", func() -> bool: return phone.run.arrived and phone.run.thread_by_id("jaehyun")["messages"].any(func(entry: Dictionary) -> bool: return entry["text"] == LostCase.HERE))
+	await until("with a photo", func() -> bool: return phone.run.thread_by_id("jaehyun")["messages"].back().has("photo"))
+	phone.open_app("messages", {"thread": "new"})
+	await wait(1.0)
+	check("the gap is still there", find_label(phone, "저장되지 않은 번호님이 메시지 전송을 취소했습니다.") != null)
+	await snap("unsent")
+	await say("new", "방금 뭘 지우셨어요?")
+	await go_home()
+	await pass_time("he photographs the window", func() -> bool: return last_from("jaehyun") == LostCase.SEEN_IGNORED)
+	phone.open_app("messages", {"thread": "jaehyun"})
+	await wait(1.0)
+	await snap("window_thread")
+	var pan: Pan = phone.cards["messages"].view._thread_pan
+	await tap(Vector2(100, 106 + pan.size.y - 150))
+	await wait(1.0)
+	await snap("window_photo")
+	check("window photo opens", find_label(phone, "역무실 창문. 안에 서 있는 사람은 당신이다.") != null)
+	await swipe(Vector2(60, 400), Vector2(320, 400), 0.15)
+	await wait(0.9)
+	await snap("exit_photo")
+	check("only photos he has sent", find_label(phone, "재현이 보낸 사진. 1번 출구의 셔터가 내려가 있다.") != null)
+	await swipe(Vector2(60, 400), Vector2(320, 400), 0.15)
+	await wait(0.9)
+	check("the morning photo is not in there", find_label(phone, "콩이의 목걸이. 언니가 가지고 있다던 그것이다.") == null)
+	await tap_text("뒤로")
+	await wait(0.6)
+	await go_home()
+	await pass_time("the sister's number calls", func() -> bool: return phone.phone_call.visible)
+	check("from her number", phone.phone_call.who == "저장되지 않은 번호")
+	await tap_text("응답")
+	await until("a man speaks", func() -> bool: return find_label(phone.phone_call, "(남자 목소리) …여보세요.") != null)
+	await snap("wrong_call")
+	await until("the excuse", func() -> bool: return last_from("new") == LostCase.WRONG_CALL_TAKEN)
+	check("the voice is a clue", phone.run.heard_man)
+	var count: int = phone.run.thread_by_id("jaehyun")["messages"].size()
+	for i in 20:
+		StoryClock.advance()
+	check("then he only waits", phone.run.beats.is_empty() and phone.run.thread_by_id("jaehyun")["messages"].size() == count)
+	phone.run.note_opened = true
+	phone.run.mail_opened = true
+	phone.director.progressed()
+	await until("a harder question", func() -> bool: return last_from("jaehyun") == LostCase.QUESTION_IGNORED)
+	phone.open_app("messages", {"thread": "jaehyun"})
+	await wait(1.0)
+	await snap("night_ignored")
+	await pass_time("he sees that it was read", func() -> bool: return last_from("jaehyun") == LostCase.NUDGE_READ)
+	check("the answers are still offered", phone.run.thread_by_id("jaehyun")["replies"].size() == 3)
+	await answer("본인에게만 드립니다.", "lost_keep", 7.0)
+	await snap("keep_window")
+	check("the photo is part of the ending", phone.run.closing_note("lost_keep") != "")
+	await tap_text("아침까지 기다리기")
+	await wait(3.0)
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0926")
+	await wait(1.0)
+	await pass_time("he is still there in the morning", func() -> bool: return last_from("jaehyun") == LostCase.MORNING_PUSH)
+	finished = true
+
+
+## A player who keeps him talking: what he lets slip, how replies move him, and a reply cut short.
+func lost_replies() -> void:
+	await open_lost_phone()
+	await until("call rings", func() -> bool: return phone.phone_call.visible)
+	await wait(0.6)
+	await tap_text("거절")
+	await until("follow-up", func() -> bool: return last_from("jaehyun") == CaseFile.current.followup["declined"])
+	phone.open_app("messages", {"thread": "jaehyun"})
+	await wait(0.9)
+	await say("jaehyun", "본인만 찾아갈 수 있어요.")
+	await pass_time("his dots", func() -> bool: return phone.cards["messages"].view._typing.get("jaehyun", false))
+	await wait(0.8)
+	await snap("dots")
+	await until("stop, and the sister writes", func() -> bool: return last_from("new") == LostCase.SISTER_PUSH)
+	check("nothing came under his name", not phone.cards["messages"].view._typing.get("jaehyun", false))
+	await wait(0.8)
+	await snap("sister_instead")
+	await pass_time("he leaves the terminal", func() -> bool: return last_from("jaehyun") == LostCase.TERMINAL)
+	await wait(0.6)
+	await snap("terminal")
+	await say("jaehyun", "터미널은 왜요?")
+	check("he has been inside", phone.run.knows_inside)
+	await snap("ticket")
+	check("an older question can still be asked", find_label(phone, "어떤 사이세요?") != null)
+	await pass_time("on the road", func() -> bool: return last_from("jaehyun") == LostCase.ON_THE_ROAD)
+	phone.run.knows_unmarried = true
+	phone.run.mom_at = StoryClock.total()
+	await pass_time("he has called her mother", func() -> bool: return last_from("mom") == LostCase.MOM_CALLED)
+	await pass_time("he arrives", func() -> bool: return last_from("jaehyun") == "" and phone.run.arrived)
+	await wait(0.8)
+	await snap("arrived")
+	var due: int = phone.run.step_at
+	await say("jaehyun", "확인하고 연락드릴게요.")
+	check("he gives the player a little longer", phone.run.step_at == due + 4)
+	await tap_text("어떤 사이세요?")
+	await wait(0.3)
+	phone.run.note_opened = true
+	phone.run.mail_opened = true
+	phone.director._offer_choice()
+	await wait(1.2)
+	var view: MessagesApp = phone.cards["messages"].view
+	check("a half-typed reply gives way to the question", view._draft.is_empty() and not view._send.visible and view._raise < 0.01)
+	check("he asks politely", last_from("jaehyun") == CaseFile.current.moments["night"]["question"])
+	await swipe(Vector2(195, 300), Vector2(195, 560), 0.3)
+	await wait(5.0)
+	var spot := view._thread_pan.offset
+	phone.director.message("new", "…")
+	await wait(0.8)
+	check("reading back is not interrupted by another conversation", is_equal_approx(view._thread_pan.offset, spot) and spot < view._thread_pan.limit() - 20.0)
+	await answer("경찰을 부르겠습니다.", "lost_police", 7.0)
+	await snap("police_ticket")
+	phone.run.asked_age = true
+	phone.director._show_ending("lost_witness")
+	await wait(8.0)
+	await snap("witness_longest")
 	finished = true
 
 
