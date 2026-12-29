@@ -1,6 +1,6 @@
 class_name DormStory
 extends StoryDirector
-## 민재 comes down for the phone on the story clock. The roommate waits in the lobby.
+## 윤미경 comes down for the phone on the story clock. The roommate waits in the lobby.
 
 enum Step { COME, SILENCE, ARRIVE, DONE }
 

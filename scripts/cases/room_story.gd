@@ -1,6 +1,6 @@
 class_name RoomStory
 extends StoryDirector
-## 서하 comes down for the phone on the story clock. The wife waits in the lobby.
+## 한소영 comes down for the phone on the story clock. 문채원 waits in the lobby.
 
 enum Step { COME, SILENCE, ARRIVE, DONE }
 

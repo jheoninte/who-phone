@@ -1,6 +1,6 @@
 class_name TaxiStory
 extends StoryDirector
-## 준호 comes for the phone on the story clock. The sister waits at the house.
+## 오하린 comes for the phone on the story clock. The Mangwon caller waits.
 
 enum Step { COME, SILENCE, ARRIVE, DONE }
 
