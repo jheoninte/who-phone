@@ -74,13 +74,25 @@ static func won(amount: int) -> String:
 
 
 ## Records a non-consumable purchase. Starting a case over does not clear it.
-static func grant(product_id: String) -> void:
+## Returns true when the purchase is new to this device.
+static func grant(product_id: String) -> bool:
 	if product_id == "" or product_id not in product_ids():
-		return
+		return false
 	_load()
 	if product_id in _owned:
-		return
+		return false
 	_owned.append(product_id)
+	AutoSave.store(AutoSave.folder + OWNED, "\n".join(_owned).to_utf8_buffer())
+	return true
+
+
+## Takes back a purchase the App Store refunded.
+static func revoke(product_id: String) -> void:
+	_load()
+	var at := _owned.find(product_id)
+	if at < 0:
+		return
+	_owned.remove_at(at)
 	AutoSave.store(AutoSave.folder + OWNED, "\n".join(_owned).to_utf8_buffer())
 
 
