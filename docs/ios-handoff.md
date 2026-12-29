@@ -80,16 +80,17 @@ StoreKit 2를 쓰는 [godot_ios_plugin_iap](https://github.com/hrk4649/godot_ios
 - `ios/plugins/admob/`에는 `addons/admob_ios/admob.gdip`과 `poing-godot-admob-ads.debug.xcframework`, `poing-godot-admob-ads.release.xcframework`를 둡니다. 저장소에는 넣지 않습니다.
 - `addons/admob_ios/export.gd`가 내보낼 때 Google Mobile Ads 13.13.0, User Messaging Platform 3.1.0을 Swift 패키지로 더하고, `Info.plist`에 앱 ID와 SKAdNetwork 목록을 넣습니다. 플러그인을 다시 빌드할 때는 버전을 같이 맞춥니다.
 - Xcode가 처음 빌드할 때 GitHub에서 두 패키지를 받습니다.
-- 앱 ID와 광고 유닛 ID는 `project.godot`의 `[ads]`에 있습니다. **지금 값은 Google의 테스트 ID입니다.** 테스트 ID로 출시용 프로젝트를 내보내면 경고가 나옵니다. 그 빌드는 심사에 내지 않습니다.
+- 앱 ID와 광고 유닛 ID는 `project.godot`의 `[ads]`에 있습니다. 2026-12-29에 AdMob에 만든 iOS 앱 "수신인: 남의 폰"과 보상형 유닛 `passcode_rewarded_ios`의 실제 ID입니다. Google 테스트 ID로 바꿔 출시용으로 내보내면 경고가 나옵니다.
 - 디버그 빌드는 언제나 테스트 광고를 씁니다. 실제 ID가 든 TestFlight 빌드에서는 자기 광고를 누르지 않습니다. AdMob 계정이 제한될 수 있습니다.
-- 추적 허용(ATT)은 아직 묻지 않습니다. 그런데 Google SDK 13.13.0의 개인정보 파일은 기기 ID를 추적에 쓴다고 적고 있습니다. 라벨에서 "추적에 사용"을 켜면 ATT도 물어야 하므로, 심사 전에 둘을 같이 정합니다. ATT를 넣으면 처리방침의 IDFA 문장도 고칩니다.
+- 추적 허용(ATT) 팝업은 AD를 처음 누를 때, 동의 화면 다음에 나옵니다. 답하기 전에는 광고 SDK를 시작하지 않습니다. 플러그인에 이 기능이 없어 `addons/admob_ios/tracking.patch`로 더했습니다. 플러그인을 빌드하기 전에 `git apply`로 넣습니다. 팝업의 문구는 `export.gd`의 `TRACKING`입니다.
 - 유럽 등 동의가 필요한 지역의 선택 화면은 AdMob의 "개인정보 보호 및 메시지"에서 이 앱에 맞춰 게시해야 나옵니다.
 
 2026-12-29에 커밋 `424247e`로 1.1 (7) 아카이브까지 만들었고, SDK와 두 플러그인이 모두 연결된 것을 확인했습니다. 올리지는 않았고, 실제 아이폰에서 광고가 나오는지는 확인하지 않았습니다. 앱은 빌드 6보다 약 3.7MB 큽니다.
 
-지금 쓰는 맥의 소스는 `~/dev-build/plugins/godot-admob-plugin`에 있습니다. 소스는 고치지 않았습니다. `platforms/ios`에서 `src/mediation`과 `Package.resolved`를 폴더 밖으로 옮긴 뒤 실행한 명령입니다. 아래 순서 그대로 다시 돌려 보지는 않았습니다.
+지금 쓰는 맥의 소스는 `~/dev-build/plugins/godot-admob-plugin`에 있습니다. `platforms/ios`에서 `src/mediation`과 `Package.resolved`를 폴더 밖으로 옮긴 뒤 실행한 명령입니다. 아래 순서 그대로 다시 돌려 보지는 않았습니다.
 
 ```bash
+git -C ../.. apply ~/dev-build/who-phone/addons/admob_ios/tracking.patch
 mkdir -p godot && swift package resolve && rmdir godot
 ln -s ~/dev-build/plugins/godot_ios_plugin_iap/godot_ios_plugin_iap/godot godot
 mkdir -p bin/static_libraries/ads/release bin/static_libraries/ads/debug bin/xcframeworks/ads
@@ -122,9 +123,9 @@ done
 3. 심사 결과 확인. 거절되면 사유를 보고 고칩니다. 심사 대기 중에 빌드를 바꾸려면 먼저 이 버전을 심사에서 빼야 합니다.
 4. 아이폰에서 시작 시간과 구입 항목 복원 확인
 5. 1.0에 들어간 빌드 5에는 예전 임시 가격(₩2,200, ₩5,500)이 들어 있어, App Store 가격이 도착하기 전에 잠깐 보일 수 있습니다. 빌드 6부터는 새 가격입니다.
-6. AdMob에 iOS 앱과 보상형 광고 유닛을 만들고 `project.godot`의 `[ads]`를 실제 ID로 바꾸기. 앱이 출시되면 AdMob에서 App Store 앱과 연결해 승인을 받습니다. 그 전에는 광고가 제한됩니다. 2026-12-29에 확인했을 때 이 게임은 AdMob에 없었습니다.
+6. 앱이 출시되면 AdMob에서 App Store 앱과 연결해 승인을 받기. 그 전에는 광고가 제한되어 나오지 않을 수 있습니다.
 7. 광고가 든 버전을 심사에 낼 때 같이 고칠 것. 1.0에는 광고 SDK가 없으므로 그 전에는 고치지 않습니다.
-   - 개인정보 라벨: 대략적인 위치, 기기 ID, 제품 상호 작용, 광고 데이터, 충돌 데이터, 성능 데이터, 기타 진단 데이터. 용도는 [Google의 안내](https://developers.google.com/admob/ios/privacy/data-disclosure)와 SDK의 `PrivacyInfo.xcprivacy`를 따름. 기기 ID의 추적 여부는 위 "광고 플러그인"의 ATT와 같이 정함
+   - 개인정보 라벨: 대략적인 위치, 기기 ID, 제품 상호 작용, 광고 데이터, 충돌 데이터, 성능 데이터, 기타 진단 데이터. 용도는 [Google의 안내](https://developers.google.com/admob/ios/privacy/data-disclosure)와 SDK의 `PrivacyInfo.xcprivacy`를 따름. 기기 ID는 추적에도 쓴다고 표시함
    - 연령 등급 설문의 광고 항목
    - 공개한 개인정보 처리방침 (`store/privacy-ko.md`)
 

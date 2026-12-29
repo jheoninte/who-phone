@@ -1,6 +1,7 @@
 extends Node
 ## Plays a rewarded Google AdMob ad when the iOS ad plugin is in the build.
-## Consent is checked at launch. The ad SDK starts only once a screen that offers an ad opens.
+## Consent is checked at launch. The first tap on an ad asks for consent where it is required,
+## then for permission to track. The ad SDK starts only after both are answered.
 
 signal changed
 
@@ -27,6 +28,8 @@ var _answer: Callable
 var _consent_checked := false
 var _form_done := false
 var _form_open := false
+var _tracking_open := false
+var _tracking_done := false
 var _started := false
 var _loading := -1
 var _ready_ad := -1
@@ -50,6 +53,7 @@ func attach(mobile: Object, rewarded: Object, consent: Object, forms: Object) ->
 	_rewarded = rewarded
 	_consent = consent
 	_forms = forms
+	_mobile.on_tracking_answered.connect(_on_tracking_answered.unbind(1), CONNECT_DEFERRED)
 	_consent.on_consent_info_updated_success.connect(_on_consent_checked, CONNECT_DEFERRED)
 	_consent.on_consent_info_updated_failure.connect(_on_consent_checked.unbind(1), CONNECT_DEFERRED)
 	_forms.on_consent_form_load_success_listener.connect(_on_form_loaded, CONNECT_DEFERRED)
@@ -76,7 +80,7 @@ static func unit() -> String:
 
 ## Gets an ad ready while the player looks at a screen that offers one.
 func warm() -> void:
-	if _rewarded != null and _consent_checked and _consent.can_request_ads():
+	if _rewarded != null and _consent_checked and _consent.can_request_ads() and _tracking_answered():
 		_load()
 
 
@@ -112,7 +116,7 @@ func _check_consent() -> void:
 
 
 func _step() -> void:
-	if not _answer.is_valid() or not _consent_checked or _form_open or _showing >= 0:
+	if not _answer.is_valid() or not _consent_checked or _form_open or _tracking_open or _showing >= 0:
 		return
 	if not _form_done and _consent.get_consent_status() == REQUIRED and _consent.get_is_consent_form_available():
 		_form_open = true
@@ -121,10 +125,20 @@ func _step() -> void:
 	if not _consent.can_request_ads():
 		_finish(Result.NONE)
 		return
+	if not _tracking_answered():
+		_tracking_open = true
+		_wait += 1
+		_mobile.request_tracking()
+		return
 	if _ready_ad >= 0 and Time.get_ticks_msec() - _ready_at < FRESH_MSEC:
 		_show()
 		return
 	_load()
+
+
+## The system asks only once per install. If it could not ask, the ad plays without tracking.
+func _tracking_answered() -> bool:
+	return _tracking_done or _mobile.get_tracking_status() != 0
 
 
 func _load() -> void:
@@ -185,6 +199,14 @@ func _on_form_closed() -> void:
 	_form_open = false
 	_form_done = true
 	changed.emit()
+	if _answer.is_valid():
+		_start_waiting()
+		_step()
+
+
+func _on_tracking_answered() -> void:
+	_tracking_open = false
+	_tracking_done = true
 	if _answer.is_valid():
 		_start_waiting()
 		_step()

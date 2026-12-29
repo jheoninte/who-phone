@@ -17,8 +17,8 @@ config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [ads]
 
-ios/app_id="ca-app-pub-3940256099942544~1458002511"
-ios/rewarded_unit="ca-app-pub-3940256099942544/1712485313"
+ios/app_id="ca-app-pub-6762072012517736~6874276247"
+ios/rewarded_unit="ca-app-pub-6762072012517736/5071762494"
 
 [autoload]
 

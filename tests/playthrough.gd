@@ -1569,6 +1569,7 @@ func store() -> void:
 
 ## Stand-ins for the AdMob plugin's four objects. They answer on another thread, as the SDK may.
 class FakeAdPart extends RefCounted:
+	signal on_tracking_answered(status: int)
 	signal on_consent_info_updated_success
 	signal on_consent_info_updated_failure(error: Dictionary)
 	signal on_consent_form_load_success_listener(form: int)
@@ -1585,6 +1586,7 @@ class FakeAdPart extends RefCounted:
 	var status := 0
 	var allowed := false
 	var options := 0
+	var tracking := 0
 
 	func say(name: String, args := []) -> void:
 		var thread := Thread.new()
@@ -1600,6 +1602,8 @@ class FakeAdPart extends RefCounted:
 	func show_privacy_options_form() -> void: asked.append("options")
 	func set_request_configuration(_what: Dictionary, _devices: PackedStringArray) -> void: asked.append("configure")
 	func set_ios_app_pause_on_background(_on: bool) -> void: asked.append("pause")
+	func get_tracking_status() -> int: return tracking
+	func request_tracking() -> void: asked.append("tracking")
 	func initialize() -> void: asked.append("initialize")
 	func create() -> int:
 		made += 1
@@ -1638,6 +1642,10 @@ func ads() -> void:
 	consent.status = 3
 	consent.allowed = true
 	forms.say("on_consent_form_dismissed", [0, {}])
+	await wait(0.2)
+	check("then the system asks about tracking, before the SDK starts", mobile.asked == PackedStringArray(["tracking"]) and rewarded.asked.is_empty())
+	mobile.tracking = 2
+	mobile.say("on_tracking_answered", [2])
 	await wait(0.2)
 	check("then the SDK starts and one ad loads", mobile.asked[-1] == "initialize" and rewarded.asked == PackedStringArray(["load 0 " + Ads.TEST_UNIT]))
 	rewarded.say("on_rewarded_ad_loaded", [0])
@@ -1692,6 +1700,7 @@ func ads() -> void:
 	await get_tree().create_timer(Ads.PATIENCE + 1.0, true, false, true).timeout
 	Engine.time_scale = fast
 	check("a silent network does not hold the player", find_label(phone.hint_ad, "광고 없이 바로 알려 드립니다.") != null)
+	check("tracking is asked about once", Array(mobile.asked).count("tracking") == 1)
 	check("the reveals are counted once each", Array(events).filter(func(event: String) -> bool: return event.begins_with("passcode_reveal:")).size() == 3)
 	await load_game(phone.put_down)
 	check("the list offers the ad privacy choices where they are required", _scene_button("광고 개인정보 설정") != null)
