@@ -20,7 +20,7 @@ func _init() -> void:
 	id = "addressee"
 	save_name = "case.save"
 	title = "수신인"
-	blurb = "모르는 사람의 아이폰이 도착했습니다. 긴급 연락처에는 당신의 주소가 적혀 있습니다."
+	blurb = "모르는 사람의 휴대폰이 도착했습니다. 긴급 연락처에는 당신의 주소가 적혀 있습니다."
 	price = "무료"
 	clock = [27, 23, 17, 46]
 	morning_clock = [28, 7, 12, 24]
@@ -36,7 +36,7 @@ func _init() -> void:
 		{
 			"scene": "hall",
 			"title": "이 주소로 온 폰",
-			"body": "12월 27일, 밤 11시.\n모르는 사람의 아이폰이\n당신의 집 앞에 놓여 있습니다.\n\n의료 정보의 긴급 연락처에는\n이 주소가 적혀 있습니다.\n저장된 이름은 없습니다.",
+			"body": "12월 27일, 밤 11시.\n모르는 사람의 휴대폰이\n당신의 집 앞에 놓여 있습니다.\n\n의료 정보의 긴급 연락처에는\n이 주소가 적혀 있습니다.\n저장된 이름은 없습니다.",
 		},
 		{
 			"scene": "wallpaper",
@@ -120,7 +120,7 @@ func _init() -> void:
 	wifi = {
 		"name": "성미산로-302",
 		"rows": [{"title": "성미산로-302", "sub": "마지막 연결 12월 27일 22:51"}, {"title": "자동 연결", "value": "켬"}, {"title": "처음 연결한 날", "value": "12월 25일"}],
-		"footer": "이 네트워크의 암호가 이 iPhone에 저장되어 있습니다.",
+		"footer": "이 네트워크의 암호가 이 휴대폰에 저장되어 있습니다.",
 	}
 	charged = "12월 27일 22:30까지"
 	location = {"on": false, "rows": [{"title": "위치 서비스"}], "footer": "12월 27일 22:51 이후 꺼져 있습니다. 이전 기록은 지도에 남아 있습니다."}
@@ -212,8 +212,8 @@ func photos() -> Array:
 ## and the cable only appears in the second, so whoever took them also handled the phone.
 func received_photos() -> Array:
 	return [
-		{"id": "p2", "title": "문 앞", "scene": "door", "taken": "12월 27일 22:51", "place": "성미산로 12", "file": "IMG_0417.JPG", "camera": "iPhone 12", "caption": "302호 문 앞에 놓인 이 폰. 찍은 건 다른 폰이다."},
-		{"id": "p3", "title": "케이블", "scene": "cable", "taken": "12월 27일 22:53", "place": "성미산로 12", "file": "IMG_0418.JPG", "camera": "iPhone 12", "caption": "2분 뒤. 앞 사진에는 없던 케이블이 감겨 있다."},
+		{"id": "p2", "title": "문 앞", "scene": "door", "taken": "12월 27일 22:51", "place": "성미산로 12", "file": "IMG_0417.JPG", "camera": "모델 12", "caption": "302호 문 앞에 놓인 이 폰. 찍은 건 다른 폰이다."},
+		{"id": "p3", "title": "케이블", "scene": "cable", "taken": "12월 27일 22:53", "place": "성미산로 12", "file": "IMG_0418.JPG", "camera": "모델 12", "caption": "2분 뒤. 앞 사진에는 없던 케이블이 감겨 있다."},
 	]
 
 

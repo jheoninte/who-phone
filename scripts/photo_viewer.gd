@@ -84,7 +84,7 @@ static func open(app: AppView, photos: Array, start: int, from: Rect2) -> void:
 		place.text = photo["place"]
 		date.text = photo["taken"]
 		caption.text = photo["caption"]
-		facts.text = "%s  ·  %s  ·  12MP" % [photo["file"], photo.get("camera", "iPhone 15")]
+		facts.text = "%s  ·  %s  ·  12MP" % [photo["file"], photo.get("camera", "모델 15")]
 		app.os.director.photo_seen(photo["id"])
 	var dim := func(dark: bool) -> void:
 		node.set_meta("dark", dark)

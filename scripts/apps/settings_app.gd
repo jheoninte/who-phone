@@ -26,7 +26,7 @@ func refresh() -> void:
 	var profile := Ui.panel(content, Rect2(16, 156, Ui.W - 32, 80), Color.WHITE, 12)
 	Ui.avatar(profile, CaseFile.current.owner_short, Vector2(46, 40), 56)
 	Ui.label(profile, CaseFile.current.owner, Rect2(86, 14, 240, 30), 20, Ui.INK, 600)
-	Ui.label(profile, "Apple 계정, iCloud", Rect2(86, 42, 240, 22), 13, Ui.GRAY)
+	Ui.label(profile, "계정, 클라우드", Rect2(86, 42, 240, 22), 13, Ui.GRAY)
 	var y := group(content, 262, [
 		{"icon": "wifi", "tint": Ui.BLUE, "title": "Wi-Fi", "value": CaseFile.current.wifi["name"] if os.status.wifi_on else "끔", "action": _wifi},
 		{"icon": "bluetooth", "tint": Ui.BLUE, "title": "Bluetooth", "toggle": os.bluetooth_on, "change": func(on: bool) -> bool:
@@ -42,7 +42,7 @@ func refresh() -> void:
 	y = group(content, y, [
 		{"icon": "location", "tint": Ui.BLUE, "title": "위치 서비스", "value": "켬" if CaseFile.current.location["on"] else "끔", "action": _location},
 		{"icon": "heart", "tint": Ui.RED, "title": "의료 정보", "action": _medical},
-		{"icon": "info", "tint": Color("8e8e93"), "title": "이 iPhone에 관하여", "action": _about},
+		{"icon": "info", "tint": Color("8e8e93"), "title": "이 휴대폰에 관하여", "action": _about},
 	])
 	_pan.set_extent(maxf(y + 50.0, Ui.H + 1.0))
 
@@ -69,7 +69,7 @@ func _battery() -> void:
 			os.status.queue_redraw()
 			return true},
 	])
-	group(content, y, [{"title": "마지막 충전", "value": CaseFile.current.charged}], "이 iPhone은 충전 중이 아닙니다.")
+	group(content, y, [{"title": "마지막 충전", "value": CaseFile.current.charged}], "이 휴대폰은 충전 중이 아닙니다.")
 	made["pan"].set_extent(Ui.H + 1.0)
 	push(made["page"])
 
@@ -97,8 +97,8 @@ func _medical() -> void:
 func _about() -> void:
 	var made := list_page("정보", "설정", Ui.PAPER)
 	group(made["pan"].content, 160, [
-		{"title": "이름", "value": "%s의 iPhone" % CaseFile.current.owner},
-		{"title": "모델명", "value": "iPhone 15"},
+		{"title": "이름", "value": "%s의 휴대폰" % CaseFile.current.owner},
+		{"title": "모델명", "value": "모델 15"},
 		{"title": "사진", "value": "%d" % os.run.library().size()},
 		{"title": "저장 공간", "value": "128GB 중 101GB 사용"},
 	])

@@ -53,6 +53,8 @@ func message(tid: String, text: String, photo := -1) -> void:
 	os.show_typing(tid, false)
 	run.deliver(tid, text, StoryClock.clock_text(), photo)
 	var thread := run.thread_by_id(tid)
+	if thread.is_empty():
+		return
 	if os.is_reading(tid):
 		thread["unread"] = false
 		os.sound.alert("receive")

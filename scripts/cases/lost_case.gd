@@ -47,12 +47,12 @@ func _init() -> void:
 	title = "유실물"
 	blurb = "당신은 봉화산역의 야간 근무자입니다. 막차에서 나온 폰을 두고, 가족이라는 사람이 둘 연락해 옵니다."
 	notice = "스토킹 피해를 다룹니다."
-	price = "공개 전 무료"
+	price = "무료"
 	prologue = [
 		{
 			"scene": "lost_platform",
 			"title": "막차가 떠난 뒤",
-			"body": "12월 12일, 0시 48분.\n당신은 봉화산역의 야간 근무자입니다.\n\n막차가 떠난 승강장, 끝 칸 좌석에\n아이폰이 남아 있습니다.\n주인은 보이지 않고, 화면만 켜져 있습니다.",
+			"body": "12월 12일, 0시 48분.\n당신은 봉화산역의 야간 근무자입니다.\n\n막차가 떠난 승강장, 끝 칸 좌석에\n휴대폰이 남아 있습니다.\n주인은 보이지 않고, 화면만 켜져 있습니다.",
 		},
 		{
 			"scene": "lost_wallpaper",
@@ -279,9 +279,9 @@ func photos() -> Array:
 
 func received_photos() -> Array:
 	return [
-		{"id": "collar", "title": "목걸이", "scene": "lost_collar", "taken": "12월 12일 07:48", "place": "위치 없음", "file": "IMG_1190.JPG", "camera": "iPhone 14", "caption": "콩이의 목걸이. 언니가 가지고 있다던 그것이다."},
-		{"id": "exit", "title": "1번 출구", "scene": "lost_exit", "taken": "", "place": "위치 없음", "file": "IMG_5518.JPG", "camera": "iPhone 14 Pro", "caption": "재현이 보낸 사진. 1번 출구의 셔터가 내려가 있다."},
-		{"id": "window", "title": "역무실 창문", "scene": "lost_window", "taken": "", "place": "위치 없음", "file": "IMG_5521.JPG", "camera": "iPhone 14 Pro", "caption": "역무실 창문. 안에 서 있는 사람은 당신이다."},
+		{"id": "collar", "title": "목걸이", "scene": "lost_collar", "taken": "12월 12일 07:48", "place": "위치 없음", "file": "IMG_1190.JPG", "camera": "모델 14", "caption": "콩이의 목걸이. 언니가 가지고 있다던 그것이다."},
+		{"id": "exit", "title": "1번 출구", "scene": "lost_exit", "taken": "", "place": "위치 없음", "file": "IMG_5518.JPG", "camera": "모델 14 프로", "caption": "재현이 보낸 사진. 1번 출구의 셔터가 내려가 있다."},
+		{"id": "window", "title": "역무실 창문", "scene": "lost_window", "taken": "", "place": "위치 없음", "file": "IMG_5521.JPG", "camera": "모델 14 프로", "caption": "역무실 창문. 안에 서 있는 사람은 당신이다."},
 	]
 
 

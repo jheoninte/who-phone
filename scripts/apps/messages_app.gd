@@ -161,7 +161,7 @@ func _open(tid: String) -> void:
 
 
 func _set_field(text: String) -> void:
-	_field.text = text if text != "" else "iMessage"
+	_field.text = text if text != "" else "메시지"
 	_field.add_theme_color_override("font_color", Ui.INK if text != "" else Color("b9b9bf"))
 
 

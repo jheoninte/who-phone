@@ -26,7 +26,7 @@ func _init() -> void:
 	title = "객실 614"
 	blurb = "당신은 호텔 야간 프런트입니다. 돌아오지 않은 손님의 폰을 두고, 아내와 다른 사람이 폰을 달라고 합니다."
 	notice = "실종과 불륜을 다룹니다."
-	price = "공개 전 무료"
+	price = "무료"
 	prologue = [
 		{
 			"scene": "room_desk",
@@ -36,7 +36,7 @@ func _init() -> void:
 		{
 			"scene": "room_bed",
 			"title": "침대 위의 폰",
-			"body": "객실에는 아이폰만 남아 있습니다.\n화면은 켜져 있고,\n같은 문자가 잠금 화면에 떠 있습니다.\n\n아직 거기 있어?\n아내가 아래에 왔어.",
+			"body": "객실에는 휴대폰만 남아 있습니다.\n화면은 켜져 있고,\n같은 문자가 잠금 화면에 떠 있습니다.\n\n아직 거기 있어?\n아내가 아래에 왔어.",
 		},
 		{
 			"scene": "room_lobby",
@@ -228,7 +228,7 @@ func photos() -> Array:
 
 func received_photos() -> Array:
 	return [
-		{"id": "lobby", "title": "로비", "scene": "room_lobby", "taken": "", "place": "위치 없음", "file": "IMG_2204.JPG", "camera": "iPhone 15", "caption": "서하가 보낸 사진. 아직 호텔 로비다."},
+		{"id": "lobby", "title": "로비", "scene": "room_lobby", "taken": "", "place": "위치 없음", "file": "IMG_2204.JPG", "camera": "모델 15", "caption": "서하가 보낸 사진. 아직 호텔 로비다."},
 	]
 
 

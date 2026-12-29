@@ -10,7 +10,8 @@
 | App Store Connect 앱 | 만들어짐. Apple ID `6853355164`, SKU `whophone` |
 | TestFlight | 0.1.0 (3)이 내부 그룹 "내부 테스트"에 연결됨 |
 | 빌드 3이 담은 코드 | 커밋 `45b1d42`. **객실 614는 들어 있지 않음** |
-| 다음 빌드 번호 | 4 |
+| 다음 빌드 번호 | 4. 프리셋의 `application/version`은 이미 4입니다 |
+| 스토어 버전 | 프리셋의 `application/short_version`은 1.0입니다. App Store Connect의 버전 1.0과 맞습니다 |
 | 심사 제출 | 하지 않음 |
 
 빌드 3의 시작 속도는 실제 아이폰에서 아직 확인되지 않았습니다.
@@ -40,7 +41,7 @@
 
 순서:
 
-1. `main`을 받고, iOS 프리셋의 `application/version`을 4로 올려 커밋합니다. 같은 번호는 다시 올릴 수 없습니다.
+1. `main`을 받습니다. iOS 프리셋의 `application/version`이 올릴 번호와 같은지 확인합니다. 지금 값은 4입니다. 같은 번호는 다시 올릴 수 없습니다.
 2. 맥에서만 `application/app_store_team_id`를 채웁니다. 커밋하지 않습니다.
 3. Xcode 프로젝트를 만듭니다. 프리셋은 `export_project_only=true`라 여기까지만 합니다.
 
@@ -67,15 +68,16 @@
 ## 출시 전에 남은 일
 
 1. 빌드 3의 시작 시간 확인
-2. 빌드 4 만들기. 설명과 스크린샷 5번에는 객실 614가 나오지만 빌드 3에는 없습니다.
-3. 버전 맞추기. App Store Connect는 1.0, 프리셋의 `application/short_version`은 0.1.0입니다.
-4. 이 게임의 개인정보 처리방침 URL과 지원 URL
+2. 빌드 4 만들기. 설명과 스크린샷 5번에는 객실 614가 나오지만 빌드 3에는 없습니다. 빌드 4에는 객실 614와, 제품명 문구를 고친 화면이 들어갑니다.
+3. App Store Connect에 고친 문안과 스크린샷을 다시 넣기. 저장소의 문안과 스크린샷은 제품명을 빼 두었습니다. Connect에 저장된 값은 아직 이전 문안일 수 있습니다.
+4. 이 게임의 개인정보 처리방침 URL과 지원 URL. 문안은 `store/privacy-ko.md`, `store/support-ko.md`에 있고, 공개 주소는 아직 없습니다.
 5. 연령 등급 설문. 답할 내용은 `store/app-store-ko.md`에 있습니다.
 6. 앱 개인정보 라벨. 이용 통계는 웹 빌드에서만 동작하고 아이폰에서는 보내지 않습니다.
 7. 가격과 출시 국가
 8. 심사 제출은 jun의 확인을 받은 뒤에 합니다.
 
-심사에서 걸릴 수 있는 점:
+프리셋 버전은 1.0 (4)로 맞춰 두었습니다. 사건 목록의 가격 표시는 세 사건 모두 무료입니다.
 
-- 화면이 iPhone과 많이 닮았고, 게임, 문안, 키워드, 스크린샷에 "iPhone", "아이폰", "iMessage", "Apple 계정, iCloud"가 나옵니다. 심사 지침 5.2.1과 5.2.5에 걸릴 수 있습니다. 게임 쪽 문구는 `scripts/apps/settings_app.gd`, `scripts/apps/messages_app.gd`, `scripts/photo_viewer.gd`, `scripts/cases/`에 있습니다.
-- 사건 목록의 "공개 전 무료"(`scripts/cases/room_case.gd`, `lost_case.gd`)는 출시 전 제품처럼 보입니다.
+심사에서 남을 수 있는 점:
+
+- 화면의 잠금 화면, 홈 화면, 문자 화면은 실제 휴대폰과 닮았습니다. 제품명 문구는 게임과 스토어 문안에서 빼 두었습니다.

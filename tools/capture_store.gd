@@ -88,7 +88,11 @@ func _open(id: String) -> void:
 	CaseShelf.remember(id)
 	var tree := get_tree()
 	await tree.process_frame
+	var previous := tree.current_scene
 	tree.current_scene = null
+	if previous != null and previous != self:
+		previous.queue_free()
+		await tree.process_frame
 	await _load(tree.change_scene_to_file.bind("res://scenes/main.tscn"))
 	Engine.time_scale = 1.6
 	await until("case opens", func() -> bool:
