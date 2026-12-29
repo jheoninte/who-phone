@@ -334,6 +334,9 @@ func nudge_volume(step: float) -> void:
 
 
 func notify(notice: Dictionary) -> void:
+	if not bool(notice.get("stall", false)):
+		_stall_quiet = 0
+		_stall_sent = ""
 	notice["time"] = StoryClock.clock_text()
 	notices = notices.filter(func(old: Dictionary) -> bool: return old.get("thread", "") != notice.get("thread", "-"))
 	notices.push_front(notice)
@@ -446,12 +449,15 @@ func passcode_ad(parent: Control, dark: bool, top: float, code: String) -> void:
 func _watch_stall() -> void:
 	var blocked := locked or ending.visible or phone_call.visible or alert.visible or hint_ad.visible
 	var hint: Dictionary = run.stall_hint()
+	## An unread message used to hold the quiet timer at zero, so a phone left alone
+	## never raised the reminder. The reminder itself waits until the story has gone quiet.
+	if run.unread_count() > 0:
+		hint = run.stall_note("messages", "메시지", "읽지 않은 문자가 있습니다. 열어서 확인하세요.")
 	var key := str(hint.get("body", ""))
-	## Unread mail can sit in the inbox all night. An unread message is still an event waiting to be read.
 	## A missing record can be pointed out while the next contact is still on the way.
 	## A reply or a question waits until the story itself has gone quiet.
 	var hold := bool(hint.get("wait", false)) and director.story_waiting()
-	if blocked or key == "" or run.unread_count() > 0 or hold:
+	if blocked or key == "" or hold:
 		_stall_quiet = 0
 		if key == "" or key != _stall_sent:
 			_stall_sent = ""
@@ -463,6 +469,7 @@ func _watch_stall() -> void:
 		return
 	_stall_quiet = 0
 	_stall_sent = key
+	hint["stall"] = true
 	Analytics.track("stall_hint", CaseFile.current.id)
 	notify(hint)
 
@@ -739,8 +746,10 @@ func _show_banner(notice: Dictionary) -> void:
 		_banner_motion.kill()
 	_banner_motion = create_tween()
 	_banner_motion.tween_property(holder, "position:y", 54.0, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_banner_motion.tween_interval(4.6)
-	_banner_motion.tween_callback(_hide_banner)
+	## A reminder for a phone left alone stays up. A story banner still leaves on its own.
+	if not bool(notice.get("stall", false)):
+		_banner_motion.tween_interval(4.6)
+		_banner_motion.tween_callback(_hide_banner)
 
 
 func _hide_banner() -> void:
