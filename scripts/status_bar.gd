@@ -1,6 +1,6 @@
 class_name StatusBar
 extends Control
-## Clock, dynamic island, signal, Wi-Fi and battery. Never takes touches.
+## Clock, signal, Wi-Fi and battery. Never takes touches.
 
 const WIFI := preload("res://assets/symbols/wifi.svg")
 
@@ -8,6 +8,7 @@ var ink := Color.WHITE:
 	set(value):
 		if ink != value:
 			ink = value
+			_paint_note()
 			queue_redraw()
 var show_clock := true:
 	set(value):
@@ -17,9 +18,9 @@ var show_clock := true:
 var wifi_on := true
 var low_power := false
 
-var _island: Panel
 var _note: Label
 var _note_icon: TextureRect
+var _note_tint := Color.WHITE
 var _pulse: Tween
 
 
@@ -27,10 +28,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	size = Vector2(Ui.W, 54)
-	_island = Ui.panel(self, Rect2(Ui.W * 0.5 - 62, 11, 124, 36), Color.BLACK, 18)
-	_island.clip_contents = true
-	_note_icon = Ui.symbol(_island, "lock", Rect2(12, 8, 20, 20))
-	_note = Ui.label(_island, "", Rect2(38, 0, 200, 36), 14, Color.WHITE, 500)
+	_note_icon = Ui.symbol(self, "lock", Rect2(Ui.W * 0.5 - 78, 17, 20, 20))
+	_note = Ui.label(self, "", Rect2(Ui.W * 0.5 - 54, 11, 150, 36), 14, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)
 	_note.modulate.a = 0.0
 	_note_icon.modulate.a = 0.0
 	StoryClock.minute_changed.connect(func(_h: int, _m: int) -> void: queue_redraw())
@@ -38,25 +37,31 @@ func _ready() -> void:
 
 func announce(icon: String, text: String, tint := Color.WHITE) -> void:
 	_note.text = text
-	_note.add_theme_color_override("font_color", tint)
+	_note_tint = tint
 	_note_icon.texture = load("res://assets/symbols/%s.svg" % icon)
-	var wide := 52.0 + Ui.measure(text, 14, 500).x + 6.0
+	var text_width := Ui.measure(text, 14, 500).x
+	var span := 24.0 + text_width
+	_note_icon.position.x = (Ui.W - span) * 0.5
+	_note.position.x = _note_icon.position.x + 24.0
+	_note.size.x = text_width + 4.0
+	_paint_note()
 	if _pulse:
 		_pulse.kill()
-	_pulse = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_pulse.tween_method(_stretch, 0.0, 1.0, 0.35).set_delay(0.01)
+	_pulse = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_pulse.tween_method(_fade_note, 0.0, 1.0, 0.22)
 	_pulse.tween_interval(1.3)
-	_pulse.set_trans(Tween.TRANS_QUART)
-	_pulse.tween_method(_stretch, 1.0, 0.0, 0.35)
-	_island.set_meta("wide", maxf(wide, 132.0))
+	_pulse.tween_method(_fade_note, 1.0, 0.0, 0.28)
 
 
-func _stretch(amount: float) -> void:
-	var width := lerpf(124.0, _island.get_meta("wide", 132.0), amount)
-	_island.size.x = width
-	_island.position.x = (Ui.W - width) * 0.5
-	_note.modulate.a = clampf(amount * 2.0 - 1.0, 0.0, 1.0)
-	_note_icon.modulate.a = _note.modulate.a
+func _fade_note(amount: float) -> void:
+	_note.modulate.a = amount
+	_note_icon.modulate.a = amount
+
+
+func _paint_note() -> void:
+	var tone := ink if _note_tint == Color.WHITE else _note_tint
+	_note.add_theme_color_override("font_color", tone)
+	_note_icon.modulate = Color(tone, _note_icon.modulate.a)
 
 
 func _draw() -> void:
