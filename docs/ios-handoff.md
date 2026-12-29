@@ -91,17 +91,17 @@ StoreKit 2를 쓰는 [godot_ios_plugin_iap](https://github.com/hrk4649/godot_ios
 6. 앱 가격(무료)과 출시 국가
 7. 심사 제출은 jun의 확인을 받은 뒤에 합니다.
 
-사건 목록에서 수신인은 무료이고, 나머지 사건은 ₩2,200, 남은 네 사건 묶음은 ₩5,500으로 표시됩니다.
+사건 목록에서 수신인은 무료이고, 나머지 사건은 ₩5,500, 남은 네 사건 묶음은 ₩11,000으로 표시됩니다.
 
-App Store Connect에 비소모품으로 등록한 상품입니다. 기준 가격은 대한민국이고, 다른 나라는 애플이 환산한 값입니다. 모든 국가에서 살 수 있게 했고 가족 공유는 꺼 두었습니다. 한국어 이름과 설명, 심사용 스크린샷(`store/iap-review/`, 묶음은 `lost.png`)을 넣었습니다. 상태는 "제출 준비 중"입니다.
+App Store Connect에 비소모품으로 등록한 상품입니다. 기준 가격은 대한민국이고, 다른 나라는 애플이 환산한 값입니다. 중국 본토를 뺀 174개 국가와 지역에서 살 수 있게 했고 가족 공유는 꺼 두었습니다. 한국어 이름과 설명, 심사용 스크린샷(`store/iap-review/`, 묶음은 `lost.png`)을 넣었습니다. 상태는 "제출 준비 중"입니다.
 
 | 상품 ID | 내용 | 가격 |
 | --- | --- | --- |
-| `com.interest.whophone.lost` | 유실물 | ₩2,200 |
-| `com.interest.whophone.room` | 객실 614 | ₩2,200 |
-| `com.interest.whophone.dorm` | 기숙사 518 | ₩2,200 |
-| `com.interest.whophone.taxi` | 야간 택시 | ₩2,200 |
-| `com.interest.whophone.pack` | 남은 사건 모두 | ₩5,500 |
+| `com.interest.whophone.lost` | 유실물 | ₩5,500 |
+| `com.interest.whophone.room` | 객실 614 | ₩5,500 |
+| `com.interest.whophone.dorm` | 기숙사 518 | ₩5,500 |
+| `com.interest.whophone.taxi` | 야간 택시 | ₩5,500 |
+| `com.interest.whophone.pack` | 남은 사건 모두 | ₩11,000 |
 
 게임에 나오는 가격은 App Store가 알려 준 값입니다. 답이 오기 전에는 위 표의 값을 보여 줍니다. 가격을 바꿀 때는 App Store Connect와 `scripts/case_shelf.gd`를 같이 고칩니다.
 
