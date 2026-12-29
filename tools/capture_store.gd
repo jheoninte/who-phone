@@ -14,6 +14,7 @@ func _ready() -> void:
 			out = arg.trim_prefix("--out=")
 		if arg.begins_with("--only="):
 			only = arg.trim_prefix("--only=")
+	IntroScreen.skip = true
 	DirAccess.make_dir_recursive_absolute(out)
 	AutoSave.folder = "user://store_capture/"
 	_wipe(AutoSave.folder)
