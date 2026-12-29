@@ -7,8 +7,8 @@ const OWNED := "owned.save"
 ## The first case stays free. The others open after a purchase, or after the pack.
 const FREE_ID := "addressee"
 const PACK_ID := "com.interest.whophone.pack"
-const CASE_WON := 2200
-const PACK_WON := 5500
+const CASE_WON := 5500
+const PACK_WON := 11000
 const PRODUCTS := {
 	"lost": "com.interest.whophone.lost",
 	"room": "com.interest.whophone.room",
