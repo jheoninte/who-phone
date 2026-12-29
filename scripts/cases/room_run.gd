@@ -24,7 +24,7 @@ func photo_marks(pid: String) -> void:
 		saw_bar = true
 	if pid == "door612" or pid == "morning612":
 		saw_612 = true
-	if pid in ["chaewon", "pairbar", "bedface"]:
+	if pid in ["chaewon", "pairbar", "bedface", "bedside", "bedwide", "slipface", "slipside", "slipwindow", "slipsit"]:
 		saw_hidden_photo = true
 
 
@@ -61,7 +61,7 @@ func closing_note(ending: String) -> String:
 			if saw_hidden_photo and named_seoha:
 				return "\n\n숨긴 앨범의 사진과, 자신을 한소영이라고 한 번호도 함께 적습니다."
 			if saw_612:
-				return "\n\n최근 삭제된 항목에 남아 있던 612호 문 사진도 함께 냅니다."
+				return "\n\n최근 삭제된 항목에 남아 있던 612호 문 사진과 거울 사진도 함께 냅니다."
 	return ""
 
 
@@ -121,11 +121,11 @@ func hint_text(unlocked: bool) -> String:
 	if not hidden_unlocked:
 		return "사진의 숨긴 항목을 여세요. 암호는 잠금과 같습니다. 채원이 숨기라고 한 사진이 있습니다."
 	if not saw_hidden_photo:
-		return "숨긴 항목의 사진을 보세요. 두 사람이 같이 있고, 침대에 있는 여자도 있습니다."
+		return "숨긴 항목의 사진을 보세요. 두 사람이 같이 있고, 침대와 창가에 있는 여자도 있습니다."
 	if not deleted_unlocked:
 		return "사진의 최근 삭제된 항목을 여세요. 암호는 잠금과 같습니다."
 	if not saw_612:
-		return "삭제된 사진을 보세요. 찍힌 문은 614호가 아닙니다."
+		return "삭제된 사진을 보세요. 612호 문과, 거울에 비친 두 사람이 있습니다."
 	if not mail_opened:
 		return "메일함의 잠긴 초안을 여세요. 암호는 오늘 밤의 방 번호입니다. 복도와 예약 메일을 보세요."
 	if not arrived and not choice_offered:

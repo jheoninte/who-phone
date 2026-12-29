@@ -144,7 +144,7 @@ func _init() -> void:
 	storage = "256GB 중 147GB 사용"
 	extras = ["bank", "news", "calendar", "transit"]
 	life = [
-		{"id": "life_face", "title": "정후", "scene": "room_face", "taken": "12월 17일 19:40", "place": "성동구", "file": "IMG_0718.JPG", "caption": "카페 테이블에 앉은 배정후. 남색 니트를 입고 잔을 들고 있다."},
+		{"id": "life_face", "title": "정후", "scene": "room_face", "taken": "12월 17일 19:40", "place": "성동구", "file": "IMG_0718.JPG", "caption": "카페 테이블에 앉은 배정후. 남색 니트를 입고 종이컵을 두 손으로 감싸고 있다."},
 		{"id": "life_coffee", "title": "커피", "scene": "life_dh_coffee", "taken": "12월 17일 09:12", "place": "성동구", "file": "IMG_0712.JPG", "caption": "테이블 위의 커피와 접어 둔 영수증."},
 		{"id": "life_jacket", "title": "의자", "scene": "life_dh_jacket", "taken": "12월 16일 22:40", "place": "위치 없음", "file": "IMG_0698.JPG", "caption": "의자에 걸쳐 둔 재킷과 시계."},
 		{"id": "life_desk", "title": "책상", "scene": "life_dh_desk", "taken": "12월 15일 17:28", "place": "강남구", "file": "IMG_0681.JPG", "caption": "퇴근 전의 책상."},
@@ -267,17 +267,23 @@ func calls() -> Array:
 
 func photos() -> Array:
 	return [
-		{"id": "bar", "title": "바", "scene": "room_bar", "taken": "12월 18일 22:14", "place": "성동구 성수동", "file": "IMG_0761.JPG", "caption": "호텔 바. 잔은 두 개. 사람은 찍히지 않았다. 계산은 22:14, 퇴실 뒤다."},
-		{"id": "hall", "title": "6층 복도", "scene": "room_hall", "taken": "12월 18일 22:51", "place": "성동구 성수동", "file": "IMG_0764.JPG", "caption": "복도 끝에 612호와 614호가 마주 보고, 왼쪽 벽에 616호가 있다. 보이는 문은 모두 닫혀 있다."},
-		{"id": "bed", "title": "614호", "scene": "room_bed", "taken": "12월 18일 23:06", "place": "성동구 성수동", "file": "IMG_0768.JPG", "caption": "퇴실한 뒤의 침대. 이불이 흐트러져 있고 폰이 놓여 있다. 사람은 없다."},
+		{"id": "bar", "title": "바", "scene": "room_bar", "taken": "12월 18일 22:14", "place": "성동구 성수동", "file": "IMG_0761.JPG", "caption": "바 테이블. 와인 잔이 두 개 있고, 뒤집힌 영수증과 카드 전표가 놓여 있다. 사람은 없다."},
+		{"id": "hall", "title": "6층 복도", "scene": "room_hall", "taken": "12월 18일 22:51", "place": "성동구 성수동", "file": "IMG_0764.JPG", "caption": "왼쪽 문에 612, 오른쪽 문에 614가 보인다. 두 문 모두 닫혀 있다."},
+		{"id": "bed", "title": "614호", "scene": "room_bed", "taken": "12월 18일 23:06", "place": "성동구 성수동", "file": "IMG_0768.JPG", "caption": "이불이 흐트러진 침대. 왼쪽 베개 위에 검은 휴대전화가 놓여 있다. 창밖은 밤이고, 사람은 없다."},
 	]
 
 
 func hidden_photos() -> Array:
 	return [
-		{"id": "chaewon", "title": "채원", "scene": "room_chaewon", "taken": "12월 12일 21:08", "place": "성동구 성수동", "file": "IMG_0644.JPG", "caption": "카페에 앉은 문채원. 베이지 가디건을 입고 있다. 연락처에 채원으로 저장된 사람이다."},
-		{"id": "pairbar", "title": "카페의 두 사람", "scene": "room_pair_bar", "taken": "12월 12일 21:26", "place": "성동구 성수동", "file": "IMG_0648.JPG", "caption": "카페 테이블. 배정후와 문채원이 와인 잔 두 개 앞에 앉아 있다."},
-		{"id": "bedface", "title": "침대", "scene": "room_bed_face", "taken": "12월 16일 23:18", "place": "위치 없음", "file": "IMG_0662.JPG", "caption": "호텔 침대. 베이지 가디건과 옅은 잠옷을 입은 문채원이 앉아 카메라를 본다."},
+		{"id": "pairbar", "title": "바의 두 사람", "scene": "room_pair_bar", "taken": "12월 12일 21:26", "place": "성동구 성수동", "file": "IMG_0648.JPG", "caption": "호텔 바. 배정후와 문채원이 와인 잔을 들고 카메라를 본다."},
+		{"id": "chaewon", "title": "채원", "scene": "room_chaewon", "taken": "12월 12일 21:08", "place": "성동구 성수동", "file": "IMG_0644.JPG", "caption": "베이지 가디건을 입은 문채원이 안락의자에 앉아 카메라를 본다. 앞 탁자에 머그잔이 있다."},
+		{"id": "bedface", "title": "침대", "scene": "room_bed_face", "taken": "12월 16일 23:18", "place": "위치 없음", "file": "IMG_0662.JPG", "caption": "호텔 침대에 앉은 문채원. 베이지 가디건과 옅은 상의, 밝은 바지를 입고 카메라를 본다."},
+		{"id": "bedside", "title": "창가", "scene": "room_bed_side", "taken": "12월 16일 23:22", "place": "위치 없음", "file": "IMG_0663.JPG", "caption": "침대 끝에 앉은 문채원이 창밖을 본다. 베이지 가디건을 입었고, 창밖은 밤이다."},
+		{"id": "bedwide", "title": "객실", "scene": "room_bed_window", "taken": "12월 16일 23:26", "place": "위치 없음", "file": "IMG_0664.JPG", "caption": "호텔 침대 전체. 문채원이 베이지 가디건을 입고 침대 위에 앉아 있다. 오른쪽 창에는 빗물이 있고, 창밖은 밤 도시다."},
+		{"id": "slipface", "title": "슬립", "scene": "room_slip_face", "taken": "12월 16일 23:31", "place": "위치 없음", "file": "IMG_0655.JPG", "caption": "호텔 침대에 앉은 여자. 검은 슬립을 입고 카메라를 본다. 창밖은 밤이다."},
+		{"id": "slipside", "title": "슬립 옆모습", "scene": "room_slip_side", "taken": "12월 16일 23:34", "place": "위치 없음", "file": "IMG_0656.JPG", "caption": "침대 끝에 앉은 여자의 옆모습. 검은 슬립을 입고 창밖을 본다."},
+		{"id": "slipwindow", "title": "창가의 슬립", "scene": "room_slip_window", "taken": "12월 16일 23:37", "place": "위치 없음", "file": "IMG_0657.JPG", "caption": "비 오는 창 앞 침대. 검은 슬립을 입은 여자가 창을 본다."},
+		{"id": "slipsit", "title": "기대 앉은 여자", "scene": "room_slip_sit", "taken": "12월 16일 23:40", "place": "위치 없음", "file": "IMG_0658.JPG", "caption": "침대에 기대 앉은 여자. 검은 슬립을 입고 카메라를 본다. 창밖은 비 오는 밤이다."},
 	]
 
 
@@ -289,7 +295,8 @@ func received_photos() -> Array:
 
 func deleted_photos() -> Array:
 	return [
-		{"id": "door612", "title": "612호", "scene": "room_door612", "taken": "12월 18일 23:10", "place": "위치 없음", "file": "IMG_0769.JPG", "left": "29일", "caption": "614호가 아니다. 비어 있어야 할 612호의 문이다."},
+		{"id": "door612", "title": "612호", "scene": "room_door612", "taken": "12월 18일 23:10", "place": "위치 없음", "file": "IMG_0769.JPG", "left": "29일", "caption": "문에 612가 붙어 있다. 문은 닫혀 있다."},
+		{"id": "pairdel", "title": "거울", "scene": "room_pair_del", "taken": "12월 18일 23:09", "place": "위치 없음", "file": "IMG_0770.JPG", "left": "29일", "caption": "거울에 배정후와 문채원이 비친다. 정후는 남색 니트, 채원은 베이지 가디건이다. 뒤에는 침대와 여행 가방이 있다."},
 	]
 
 
@@ -445,11 +452,11 @@ func reaction(tid: String, item: String, run: CaseRuntime, again: bool) -> Dicti
 	if said == "":
 		return {"answer": _brush(tid)}
 	var reply := {"answer": said}
-	if item in ["bedface", "chaewon", "pairbar", "mail:stay612", "mail:sealed"] and tid == "wife":
+	if item in ["bedface", "bedside", "bedwide", "slipface", "slipside", "slipwindow", "slipsit", "chaewon", "pairbar", "pairdel", "mail:stay612", "mail:sealed"] and tid == "wife":
 		reply["wife_saw_photo"] = true
 	if item == "bar" and tid == "wife":
 		reply["wife_saw_bar"] = true
-	if item in ["bedface", "door612", "note:leave", "mail:sealed"] and tid in ["seoha", "unknown"]:
+	if item in ["bedface", "bedside", "bedwide", "slipface", "slipside", "slipwindow", "slipsit", "door612", "pairdel", "note:leave", "mail:sealed"] and tid in ["seoha", "unknown"]:
 		reply["asked_photo"] = true
 	return reply
 
@@ -481,7 +488,14 @@ func _said(tid: String, item: String) -> String:
 			"chaewon": "그 사진, 어디서 꺼냈어요. 숨긴 앨범이죠. 소영이 보기 전에 폰을 주세요.",
 			"pairbar": "우리 사진이네요. 아내라고 한 건, 폰을 받으려고 한 말이에요.",
 			"bedface": "그 사진은 안 돼요. 소영이 보면 끝나요. 폰을 지금 주세요.",
+			"bedside": "창가 사진까지 봤어요? 그 앨범은 닫아 주세요.",
+			"bedwide": "그 방이 어디인지 말하지 마세요. 폰을 주세요.",
+			"slipface": "그 사진도 앨범에 있어요. 닫아 주세요. 폰을 주세요.",
+			"slipside": "옆모습까지 봤어요? 그 앨범은 닫아 주세요.",
+			"slipwindow": "창이랑 침대까지 봤군요. 그 사진은 보내지 마세요.",
+			"slipsit": "그 옷차림 사진은 소영이 보면 안 돼요. 폰을 지금 주세요.",
 			"door612": "612호가 뭐예요. 제 방이 아니에요.",
+			"pairdel": "그 거울 사진은 지운 줄 알았어요. 소영한테는 보내지 마세요.",
 			"note:leave": "소영에게 말하려 했다고요. 그래서 그 메일을 찾으려는 거예요?",
 			"note:trip": "집에 가는 중이었다고요? 위치는 다시 호텔이었는데요.",
 			"mail:sealed": "그 메일, 보냈어요? 소영한테 갔으면 말해 줘요.",
@@ -497,7 +511,14 @@ func _said(tid: String, item: String) -> String:
 			"chaewon": "이 사람이 로비에 있는 사람이죠. 제 남편 폰에 왜 이 사진이 있어요.",
 			"pairbar": "정후 씨랑 이 여자가 같이 있네요. 출장이라고 했는데요.",
 			"bedface": "이 사진을 숨겨 뒀군요. 그 폰은 저한테 주세요.",
+			"bedside": "창가에 이 여자가 있네요. 출장이라고 했는데요.",
+			"bedwide": "같은 호텔 방 같아요. 정후 씨는 집에 온다고 했어요.",
+			"slipface": "검은 옷을 입은 여자가 있네요. 이 사람은 누구예요.",
+			"slipside": "창가에 이 여자가 있네요. 출장이라고 했는데요.",
+			"slipwindow": "같은 호텔 방의 다른 사진 같아요. 그 폰은 저한테 주세요.",
+			"slipsit": "이 사진도 숨겨 뒀군요. 정후 씨 폰에 왜 있어요.",
 			"door612": "그 문 사진은 정후 씨가 지운 거예요. 방에 누가 있었는지 알 것 같아요.",
+			"pairdel": "거울에 정후 씨와 이 여자가 같이 있네요. 그 폰은 저한테 주세요.",
 			"note:leave": "집에 가는 중이라더니, 집 앞에서 돌아섰군요.",
 			"note:trip": "19:16에도 이 폰으로 문자를 보냈네요. 배터리가 없다는 말은 거짓말이에요.",
 			"mail:sealed": "보내려다 만 말이네요. 그 폰은 저한테 주세요.",
@@ -511,7 +532,14 @@ func _said(tid: String, item: String) -> String:
 			"chaewon": "그 여자가 로비에 있어요. 숨긴 앨범에 있었죠.",
 			"pairbar": "정후 씨와 저 여자가 같이 있네요. 이제 아시겠죠.",
 			"bedface": "침대 사진까지 숨겨 뒀어요. 읽었으면 저한테 주세요.",
+			"bedside": "창가 사진의 여자도 로비에 있는 그 사람이에요.",
+			"bedwide": "침대와 창이 오늘 밤 사진과 같아요. 그 방에 있던 사람은 정후 씨가 아니에요.",
+			"slipface": "이 사진도 숨긴 앨범에 있었어요. 읽었으면 저한테 주세요.",
+			"slipside": "창가 사진이 또 있어요. 그 폰은 저한테 주세요.",
+			"slipwindow": "비 오는 창과 침대가 같이 찍혀 있어요. 그 방에 있던 사람은 정후 씨가 아니에요.",
+			"slipsit": "침대 사진이 더 있어요. 폰은 로비의 여자보다 제가 먼저 받아야 해요.",
 			"door612": "그 문 사진은 지워져 있었어요. 이제 봤으면 저한테 주세요.",
+			"pairdel": "거울 사진까지 지워져 있었어요. 두 사람이 같이 있었어요.",
 			"note:leave": "배터리 이야기와 집 앞 위치가 맞지 않죠.",
 			"mail:sealed": "읽었으면 알잖아요. 그 폰은 로비의 여자보다 제가 먼저 받아야 해요.",
 			"mail:stay612": "612호 예약자가 문채원이에요. 로비의 그 여자예요.",

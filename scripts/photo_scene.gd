@@ -54,7 +54,8 @@ func _draw() -> void:
 	if _texture == null or size.x < 1.0 or size.y < 1.0:
 		return
 	var full := _texture.get_size()
-	var zoom := maxf(size.x / full.x, size.y / full.y)
+	# Wide photos stay whole, so a room number at the edge is not cropped away.
+	var zoom := minf(size.x / full.x, size.y / full.y) if full.x / full.y > size.x / size.y else maxf(size.x / full.x, size.y / full.y)
 	var shown := full * zoom
 	var corner := (size - shown) * 0.5
 	draw_texture_rect(_texture, Rect2(corner, shown), false)
