@@ -992,7 +992,7 @@ func lost() -> void:
 	await wait(0.8)
 	await snap("map")
 	await check_drawn("map", Rect2(20, 120, 350, 300))
-	await swipe(Vector2(195, 770), Vector2(195, 520), 0.2)
+	await swipe(Vector2(195, 740), Vector2(195, 490), 0.2)
 	await wait(0.6)
 	await tap_text("신당동 상가 4층")
 	await wait(0.9)
