@@ -5,6 +5,12 @@ var saw_dash := false
 var saw_mirror := false
 var saw_face := false
 var saw_room := false
+var saw_chat := false
+var saw_selfie := false
+var watched_hidden := false
+var watched_chat := false
+var watched_note := false
+var shared_watch := false
 var sister_saw_secret := false
 var asked_secret := false
 var expose_truth := false
@@ -30,6 +36,10 @@ func photo_marks(pid: String) -> void:
 		saw_mirror = true
 	if pid == "face" or pid == "selfie":
 		saw_face = true
+	if pid == "selfie":
+		saw_selfie = true
+	if pid == "chat":
+		saw_chat = true
 	if pid == "room" or pid == "chat" or pid == "door":
 		saw_room = true
 
@@ -46,7 +56,7 @@ func mark_place(place_id: String) -> void:
 
 
 func has_everything() -> bool:
-	return call_handled and saw_face and saw_mirror and saw_room and note_opened and saw_sangsu and saw_hapjeong
+	return call_handled and saw_face and saw_mirror and saw_room and saw_chat and note_opened and saw_sangsu and saw_hapjeong
 
 
 func can_offer_choice() -> bool:
@@ -89,6 +99,8 @@ func clue_lines() -> PackedStringArray:
 		lines.append("긴 머리")
 	if saw_room:
 		lines.append("402호")
+	if saw_chat:
+		lines.append("01:21 캡처")
 	if expose_truth:
 		lines.append("하린이 아니라는 말")
 	if note_opened:
@@ -128,23 +140,32 @@ func hint_text(unlocked: bool) -> String:
 		return "합정 쪽 번호가 폰을 누구에게 줄지 묻습니다."
 	if not call_handled:
 		return "잠시 기다리면 저장되지 않은 번호의 전화가 옵니다. 받거나 거절한 뒤의 문자를 보세요."
+	if not _read_harin():
+		return "메시지에서 정하린을 보세요. 어젯밤 상수동 402호가 있습니다."
 	if not saw_face:
-		return "사진의 임지안을 보세요. 연락처의 정하린과 다른 사람입니다."
+		return "사진의 임지안을 보세요. 긴 머리인지, 전화한 사람과 같은지도 보세요."
+	if not saw_dash:
+		return "사진의 계기판을 보세요. 메모에는 합정 하차가 적혀 있습니다."
 	if not saw_sangsu or not saw_hapjeong:
 		return "지도를 보세요. 완료 알림은 망원이고, 마지막 위치는 합정입니다. 00:42의 위치는 상수동입니다."
 	if not deleted_unlocked or not hidden_unlocked:
 		return "사진의 숨긴 항목과 최근 삭제된 항목을 여세요. 암호는 정하린이 말한 402호입니다."
 	if not saw_room:
-		return "숨긴 사진의 빈 방과, 삭제된 캡처를 보세요."
+		return "숨긴 사진의 빈 방과, 삭제된 402호 문을 보세요."
+	if not saw_chat:
+		return "최근 삭제된 항목의 01:22 캡처를 보세요. 마지막 말은 01:21입니다."
 	if not saw_mirror:
 		return "사진의 백미러를 보세요. 뒷길이 비어 있습니다."
 	if not note_opened:
 		return "메모의 '절대 열지 말 것'을 여세요. 암호는 메일함에 적힌 사고 날짜입니다."
-	if not cloud_opened:
-		return "클라우드의 잠긴 백업을 보세요. 암호는 승차 안내의 시각입니다."
 	if not arrived and not choice_offered:
 		return "볼 것은 다 봤습니다. 두 번호가 곧 이쪽으로 옵니다."
-	return "망원 쪽 번호가 폰을 달라고 합니다. 그 답에 따라 밤이 갈립니다."
+	return "망원 쪽 번호가 폰을 달라고 합니다. 확인한 기록으로 물어볼 수 있고, 그 답에 따라 밤이 갈립니다."
+
+
+func _read_harin() -> bool:
+	var thread := thread_by_id("harin")
+	return not thread.is_empty() and not bool(thread["unread"])
 
 
 func stall_hint() -> Dictionary:
@@ -166,7 +187,7 @@ func stall_hint() -> Dictionary:
 		return {}
 	if not saw_sangsu or not saw_hapjeong:
 		return stall_note("map", "지도", "방문한 장소를 열어 완료 장소와 새벽의 위치를 비교해 보세요.")
-	if not deleted_unlocked or not hidden_unlocked or not saw_room:
+	if not deleted_unlocked or not hidden_unlocked or not saw_room or not saw_chat:
 		return stall_note("photos", "사진", "숨긴 항목과 최근 삭제된 항목을 확인해 보세요.")
 	if not note_opened:
 		return stall_note("notes", "메모", "잠긴 메모가 있습니다. 열어 보세요.")

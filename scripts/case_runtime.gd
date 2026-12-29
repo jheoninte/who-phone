@@ -210,6 +210,8 @@ func threads_by_time() -> Array:
 
 static func stamp(entry: Dictionary) -> int:
 	var parts := str(entry["time"]).split(":")
+	if parts.size() < 2:
+		return 0
 	return day_of(entry) * 1440 + int(parts[0]) * 60 + int(parts[1])
 
 

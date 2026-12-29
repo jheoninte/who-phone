@@ -2239,7 +2239,7 @@ func dorm() -> void:
 
 ## Case 5 from the taxi to the morning where the finder keeps the record and calls 112.
 func taxi() -> void:
-	await until("first contact arrives", func() -> bool: return not phone.lock.asleep)
+	await until("the lock lights", func() -> bool: return not phone.lock.asleep)
 	await wait(0.8)
 	await snap("taxi_lock")
 	await swipe(Vector2(195, 740), Vector2(195, 300), 0.2)
@@ -2306,6 +2306,11 @@ func taxi() -> void:
 	await tap(Vector2(65, 220))
 	await wait(0.8)
 	await snap("taxi_door")
+	await edge_back()
+	await wait(0.4)
+	await tap(Vector2(195, 220))
+	await wait(0.8)
+	check("chat capture seen", phone.run.saw_chat)
 	await go_home()
 	phone.open_app("map")
 	await wait(0.8)

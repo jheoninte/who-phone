@@ -7,12 +7,37 @@ enum Step { TEXTS, COME, SILENCE, ARRIVE, DONE }
 const NEVER := -1
 
 
+## The lock lights on the notices already there. Jian writes only after the call.
+func start() -> void:
+	later(3.0, _wake_for_the_night)
+
+
+func _wake_for_the_night() -> void:
+	if os.locked and os.lock.asleep:
+		os.lock.wake()
+		os.lock.refresh()
+
+
 func photo_seen(pid: String) -> void:
 	run.photo_marks(pid)
 	super(pid)
+	_refresh_questions()
+	_watch()
+
+
+func note_opened() -> void:
+	super()
+	_refresh_questions()
+	_watch()
+
+
+func call_finished(accepted: bool) -> void:
+	super(accepted)
+	later(5.0, _watch)
 
 
 func progressed() -> void:
+	_refresh_questions()
 	if run.has_everything() and not run.arrived and run.step <= Step.ARRIVE:
 		run.step = Step.ARRIVE
 		run.step_at = StoryClock.total()
@@ -67,9 +92,10 @@ func _take_step() -> void:
 	match run.step:
 		Step.TEXTS:
 			_next(3)
-			later(0.4, type_message.bind("unknown", TaxiCase.JIAN_LINES[0]))
-			later(4.2, type_message.bind("unknown", TaxiCase.JIAN_LINES[1]))
-			later(8.0, type_message.bind("unknown", TaxiCase.JIAN_LINES[2]))
+			later(0.4, type_message.bind("unknown", TaxiCase.FIRST_JIAN))
+			later(4.2, type_message.bind("unknown", TaxiCase.JIAN_LINES[0]))
+			later(8.0, type_message.bind("unknown", TaxiCase.JIAN_LINES[1]))
+			later(11.6, type_message.bind("unknown", TaxiCase.JIAN_LINES[2]))
 		Step.COME:
 			_next(4)
 			type_message("unknown", TaxiCase.HERE)
@@ -128,3 +154,59 @@ func _wait_in_the_morning(now: int) -> void:
 	elif run.morning_at != NEVER and now >= run.morning_at and run.morning_ending == "":
 		run.morning_at = NEVER
 		type_message("unknown", TaxiCase.MORNING_PUSH)
+
+
+## Contradiction questions appear only after the matching record has been opened.
+func _refresh_questions() -> void:
+	if run.choice_offered or run.morning or run.ending_id != "":
+		return
+	var thread: Dictionary = run.thread_by_id("sister")
+	if thread.is_empty():
+		return
+	var next: Array = []
+	if not _said("sister", TaxiCase.SAFE_REPLY["label"]):
+		next.append(TaxiCase.SAFE_REPLY.duplicate(true))
+	if run.saw_face and not _said("sister", TaxiCase.NAME_REPLY["label"]):
+		next.append(TaxiCase.NAME_REPLY.duplicate(true))
+	if (run.saw_dash or run.saw_hapjeong) and not _said("sister", TaxiCase.DROP_REPLY["label"]):
+		next.append(TaxiCase.DROP_REPLY.duplicate(true))
+	if run.note_opened and run.saw_chat and not _said("sister", TaxiCase.EXPOSE_REPLY["label"]):
+		next.append(TaxiCase.EXPOSE_REPLY.duplicate(true))
+	if _same_labels(thread["replies"], next):
+		return
+	thread["replies"] = next
+	os.refresh_app("messages")
+
+
+func _said(tid: String, label: String) -> bool:
+	for entry in run.thread_by_id(tid)["messages"]:
+		if entry["from"] == "me" and str(entry.get("text", "")) == label:
+			return true
+	return false
+
+
+func _same_labels(have: Array, want: Array) -> bool:
+	if have.size() != want.size():
+		return false
+	for i in have.size():
+		if str(have[i].get("label", "")) != str(want[i].get("label", "")):
+			return false
+	return true
+
+
+## Location sharing stays on, so opening a hidden record draws a text.
+func _watch() -> void:
+	if not run.call_handled or run.ending_id != "" or run.morning or os.phone_call.visible:
+		return
+	if not run.shared_watch and (run.hidden_seen or run.saw_chat or run.note_opened):
+		run.shared_watch = true
+		os.notify({"app": "settings", "title": "위치 공유", "body": "임도경 님과 위치 공유 중 · 현재 합정"})
+	if run.hidden_seen and not run.watched_hidden:
+		run.watched_hidden = true
+		later(2.2, type_message.bind("sister", TaxiCase.SAW_HIDDEN))
+	if run.saw_chat and not run.watched_chat:
+		run.watched_chat = true
+		later(2.6, type_message.bind("sister", TaxiCase.SAW_CHAT))
+	if run.note_opened and not run.watched_note:
+		run.watched_note = true
+		later(2.4, type_message.bind("sister", TaxiCase.SAW_NOTE))

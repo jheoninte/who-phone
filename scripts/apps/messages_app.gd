@@ -93,6 +93,8 @@ func _fill_list() -> void:
 		child.queue_free()
 	var y := 150.0
 	for thread in os.run.threads_by_time():
+		if thread["messages"].is_empty():
+			continue
 		var tid: String = thread["id"]
 		var row := Ui.touch(content, Rect2(0, y, Ui.W, 80), _open.bind(tid), TouchArea.Feedback.SHADE)
 		if thread["unread"]:
