@@ -10,12 +10,17 @@ const WIDE := Vector2(980, 640)
 const SLOP := 10.0
 const COMMIT := 0.22
 const FLING := 680.0
+const INK := Color(0.05, 0.055, 0.07)
 
 var pages: Array = []
 var heading := ""
 
 var _board: Control
 var _stage: Control
+var _chrome: Control
+var _dots: Control
+var _kicker: Label
+var _action: Button
 var _wide := false
 var _index := 0
 var _current: Control
@@ -47,50 +52,117 @@ func _build() -> void:
 	var space := WIDE if _wide else TALL
 	if _board:
 		_board.queue_free()
+	_incoming = null
+	_incoming_step = 0
+	_drag = 0.0
+	_dragging = false
+	_animating = false
+	_down = false
 	_board = Ui.blank(self, Rect2(Vector2.ZERO, space))
 	_stage = Ui.blank(_board, Rect2(Vector2.ZERO, space))
 	_stage.clip_contents = true
 	_current = _page(_index)
 	_stage.add_child(_current)
+	_build_chrome()
+	_sync_chrome()
 	_fit()
 
 
 func _page(index: int) -> Control:
 	var space := _board.size
 	var page: Dictionary = pages[index]
-	var last := index == pages.size() - 1
 	var node := Control.new()
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	node.size = space
 	var back := ColorRect.new()
-	back.color = Color(0.05, 0.055, 0.07)
+	back.color = INK
 	back.size = space
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	node.add_child(back)
 	if _wide:
 		PhotoScene.make(node, page["scene"], Rect2(36, 48, 420, 544)).radius = 28.0
-		_copy(node, page, index, 492, 72, 448, last)
+		_copy(node, page, 492, 72, 448)
 	else:
 		PhotoScene.make(node, page["scene"], Rect2(0, 0, space.x, 360)).radius = 0.0
-		_copy(node, page, index, 28, 384, space.x - 56, last)
-	_button(node, "사건 목록", Rect2(16, 14, 96, 32), Color(0.05, 0.05, 0.07, 0.72), _leave)
+		_copy(node, page, 28, 384, space.x - 56)
 	return node
 
 
-func _copy(node: Control, page: Dictionary, index: int, x: float, y: float, width: float, last: bool) -> void:
-	Ui.label(node, "%s  ·  %d / %d" % [heading, index + 1, pages.size()], Rect2(x, y, width - 88, 24), 14, Color(1, 1, 1, 0.5), 600)
-	var skip := _button(node, "건너뛰기", Rect2(x + width - 88, y - 6, 88, 32), Color(1, 1, 1, 0.12), _skip)
-	skip.add_theme_font_size_override("font_size", 13)
+func _copy(node: Control, page: Dictionary, x: float, y: float, width: float) -> void:
 	Ui.label(node, page["title"], Rect2(x, y + 36, width, 40), 26, Color.WHITE, 700)
 	Ui.para(node, page["body"], Vector2(x, y + 88), width, 16, Color(1, 1, 1, 0.82), 400, HORIZONTAL_ALIGNMENT_LEFT, 4)
-	var dots := ""
-	for i in pages.size():
-		dots += "●  " if i == index else "○  "
-	Ui.label(node, dots.strip_edges(), Rect2(x, (node.size.y - 118), width, 24), 12, Color(1, 1, 1, 0.45), 500, HORIZONTAL_ALIGNMENT_CENTER)
-	_button(node, "폰 열기" if last else "계속", Rect2(x, node.size.y - 78, width, 50), Ui.BLUE, _advance if not last else _open_phone)
+
+
+## Buttons, the page count and the dots stay put. Only the story pages move under them.
+func _build_chrome() -> void:
+	var space := _board.size
+	_chrome = Ui.blank(_board, Rect2(Vector2.ZERO, space))
+	var copy := _copy_box()
+	var foot_top := copy.position.y + (438.0 if _wide else 316.0)
+	var foot := ColorRect.new()
+	foot.color = INK
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot.position = Vector2(copy.position.x - (0.0 if _wide else 28.0), foot_top)
+	foot.size = Vector2(copy.size.x + (0.0 if _wide else 56.0), space.y - foot_top)
+	_chrome.add_child(foot)
+	_button(_chrome, "사건 목록", Rect2(16, 14, 96, 32), Color(0.05, 0.05, 0.07, 0.72), _leave)
+	_kicker = Ui.label(_chrome, "", Rect2(copy.position.x, copy.position.y, copy.size.x - 88, 24), 14, Color(1, 1, 1, 0.5), 600)
+	var skip := _button(_chrome, "건너뛰기", Rect2(copy.position.x + copy.size.x - 88, copy.position.y - 6, 88, 32), Color(1, 1, 1, 0.12), _skip)
+	skip.add_theme_font_size_override("font_size", 13)
+	_dots = Ui.blank(_chrome, Rect2(copy.position.x, space.y - 118, copy.size.x, 24))
+	_dots.name = "PagerDots"
+	_dots.draw.connect(_draw_dots)
+	_action = _button(_chrome, "계속", Rect2(copy.position.x, space.y - 78, copy.size.x, 50), Ui.BLUE, _advance)
+
+
+func _copy_box() -> Rect2:
+	if _wide:
+		return Rect2(492, 72, 448, 520)
+	return Rect2(28, 384, _board.size.x - 56, 420)
+
+
+func _draw_dots() -> void:
+	var count := pages.size()
+	if count <= 0:
+		return
+	var gap := 16.0
+	var span := float(count - 1) * gap
+	var origin := _dots.size.x * 0.5 - span * 0.5
+	var progress := _progress()
+	for i in count:
+		var near := clampf(1.0 - absf(progress - float(i)), 0.0, 1.0)
+		var radius := lerpf(3.2, 4.1, near)
+		_dots.draw_circle(Vector2(origin + float(i) * gap, _dots.size.y * 0.5), radius, Color(1, 1, 1, lerpf(0.32, 0.95, near)), true, -1.0, true)
+
+
+func _progress() -> float:
+	if _incoming == null or _board == null or _board.size.x <= 0.0:
+		return float(_index)
+	var travel := clampf(-_drag * float(_incoming_step) / _board.size.x, 0.0, 1.0)
+	return float(_index) + travel * float(_incoming_step)
+
+
+func _shown_index() -> int:
+	if _incoming != null and absf(_drag) > _board.size.x * 0.5:
+		return _index + _incoming_step
+	return _index
+
+
+func _sync_chrome() -> void:
+	if _kicker == null or _action == null:
+		return
+	var shown := _shown_index()
+	_kicker.text = "%s  ·  %d / %d" % [heading, shown + 1, pages.size()]
+	var last := _index == pages.size() - 1
+	_action.text = "폰 열기" if last else "계속"
+	if _dots:
+		_dots.queue_redraw()
 
 
 func _advance() -> void:
+	if _index >= pages.size() - 1:
+		_open_phone()
+		return
 	_turn(1)
 
 
@@ -143,7 +215,7 @@ func _follow(distance: float) -> void:
 	if next < 0 or next >= pages.size():
 		_clear_incoming()
 		_drag = distance * 0.28
-		_place(0.0)
+		_place(_drag)
 		return
 	if _incoming_step != step:
 		_prepare(step)
@@ -168,11 +240,11 @@ func _place(distance: float) -> void:
 		_incoming.position.x = distance + _board.size.x * _incoming_step
 		_incoming.modulate.a = 0.72 + 0.28 * clampf(absf(distance) / maxf(_board.size.x * 0.45, 1.0), 0.0, 1.0)
 	_current.modulate.a = 1.0 - 0.18 * clampf(absf(distance) / maxf(_board.size.x, 1.0), 0.0, 1.0)
+	_sync_chrome()
 
 
 func _release() -> void:
 	_dragging = false
-	_hold_buttons(false)
 	var width := _board.size.x
 	var flung := absf(_velocity) > FLING and signf(_velocity) != signf(_drag) and absf(_drag) > 24.0
 	var far := absf(_drag) > width * COMMIT
@@ -184,6 +256,7 @@ func _release() -> void:
 
 func _settle(commit: bool) -> void:
 	_animating = true
+	_hold_buttons(true)
 	var width := _board.size.x
 	var step := _incoming_step
 	var target := 0.0
@@ -191,7 +264,7 @@ func _settle(commit: bool) -> void:
 		target = -width * float(step)
 	elif _incoming == null:
 		target = 0.0
-	var start := _drag if _dragging or _drag != 0.0 else _current.position.x
+	var start := _drag if _drag != 0.0 else _current.position.x
 	var travel := absf(target - start)
 	var seconds := clampf(0.18 + travel / width * 0.22, 0.2, 0.38)
 	var tween := create_tween()
@@ -214,6 +287,7 @@ func _settle(commit: bool) -> void:
 			_current.modulate.a = 1.0
 		_drag = 0.0
 		_animating = false
+		_sync_chrome()
 		_hold_buttons(false))
 
 
@@ -225,13 +299,11 @@ func _clear_incoming() -> void:
 
 
 func _hold_buttons(held: bool) -> void:
-	for page in [_current, _incoming]:
-		if page == null:
-			continue
-		for child in page.get_children():
-			if child is Button:
-				child.disabled = held
-				child.mouse_filter = Control.MOUSE_FILTER_IGNORE if held else Control.MOUSE_FILTER_STOP
+	if _chrome == null:
+		return
+	for child in _chrome.get_children():
+		if child is Button:
+			child.mouse_filter = Control.MOUSE_FILTER_IGNORE if held else Control.MOUSE_FILTER_STOP
 
 
 func _skip() -> void:

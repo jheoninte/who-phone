@@ -1360,8 +1360,23 @@ func shelf() -> void:
 	check("a fresh case 2 starts with the prologue", get_tree().current_scene._prologue != null and phone == null)
 	check("the prologue asks who may take the phone", find_label(get_tree().current_scene, "누구에게 줄지") == null)
 	await snap("prologue")
-	await prologue_swipe(-1)
+	var action := _scene_button("계속")
+	var dots := get_tree().current_scene.find_child("PagerDots", true, false) as Control
+	var title := find_label(get_tree().current_scene, "막차가 떠난 뒤")
+	check("the prologue keeps its button and dots", action != null and dots != null and title != null)
+	var action_at := action.get_global_rect().position
+	var dots_at := dots.get_global_rect().position
+	var title_at := title.get_global_rect().position
+	await prologue_hold(-1)
+	check("a swipe moves the prologue page", find_label(get_tree().current_scene, "막차가 떠난 뒤").get_global_rect().position.x < title_at.x - 20.0)
+	check("the prologue button stays while the page moves", _scene_button("계속").get_global_rect().position.is_equal_approx(action_at))
+	check("the prologue dots stay while the page moves", dots.get_global_rect().position.is_equal_approx(dots_at))
+	await snap("prologue_swipe")
+	await prologue_drop(-1)
+	await prologue_idle()
 	check("a swipe opens the second prologue page", find_label(get_tree().current_scene, "먼저 열어 봐 달라는 메모") != null)
+	check("the prologue button stays after the page settles", _scene_button("계속").get_global_rect().position.is_equal_approx(action_at))
+	check("the prologue dots stay after the page settles", dots.get_global_rect().position.is_equal_approx(dots_at))
 	await prologue_swipe(1)
 	check("a swipe back returns to the first prologue page", find_label(get_tree().current_scene, "막차가 떠난 뒤") != null)
 	for page in 4:
@@ -1792,25 +1807,42 @@ func pass_prologue() -> void:
 
 
 ## Prologue drags use the window, because the phone is not open yet.
+var _prologue_from := Vector2.ZERO
+var _prologue_to := Vector2.ZERO
+
+
 func prologue_swipe(direction: int) -> void:
-	var mid := get_viewport().get_visible_rect().size * 0.5
-	var from := mid - Vector2(80.0 * direction, -20)
-	var to := mid + Vector2(100.0 * direction, 20)
-	for down in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.pressed = down
-		event.position = from if down else to
-		get_viewport().push_input(event, true)
-		if down:
-			var steps := 8
-			for i in steps:
-				await get_tree().process_frame
-				var motion := InputEventMouseMotion.new()
-				motion.position = from.lerp(to, float(i + 1) / steps)
-				motion.button_mask = MOUSE_BUTTON_MASK_LEFT
-				get_viewport().push_input(motion, true)
+	await prologue_hold(direction)
+	await prologue_drop(direction)
 	await prologue_idle()
+
+
+## Leaves the finger down halfway, so a test can see what stayed still.
+func prologue_hold(direction: int) -> void:
+	var mid := get_viewport().get_visible_rect().size * 0.5
+	_prologue_from = mid - Vector2(80.0 * direction, -20)
+	_prologue_to = mid + Vector2(100.0 * direction, 20)
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	event.position = _prologue_from
+	get_viewport().push_input(event, true)
+	var steps := 8
+	for i in steps:
+		await get_tree().process_frame
+		var motion := InputEventMouseMotion.new()
+		motion.position = _prologue_from.lerp(_prologue_to, float(i + 1) / steps)
+		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+		get_viewport().push_input(motion, true)
+
+
+func prologue_drop(direction: int) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = false
+	event.position = _prologue_to
+	get_viewport().push_input(event, true)
+	await get_tree().process_frame
 
 
 func prologue_idle() -> void:
