@@ -24,6 +24,7 @@ var home: HomeScreen
 var lock: LockScreen
 var shades: Shades
 var phone_call: CallScreen
+var _leave: Control
 var ending: EndingScreen
 var alert: AlertBox
 var status: StatusBar
@@ -148,6 +149,10 @@ func _ready() -> void:
 	add_child(phone_call)
 	phone_call.setup(self)
 	_banner_layer = Ui.layer(self)
+	_leave = Ui.layer(self)
+	Ui.panel(_leave, Rect2(0, 0, 108, 30), Color(0, 0, 0, 0.42), 15)
+	Ui.text_button(_leave, "사건 목록", Rect2(0, 0, 108, 30), Color.WHITE, put_down, 14, 600)
+	_leave.visible = false
 	ending = EndingScreen.new()
 	add_child(ending)
 	ending.setup(self)
@@ -180,6 +185,7 @@ func _process(_delta: float) -> void:
 		_bar.self_modulate = bar
 	_bar.visible = not alert.visible and not ending.visible
 	_wall.visible = home.visible or locked
+	_place_leave()
 	if _mode == Mode.WAIT and _from.y < 54.0 and _from.x < 130.0 and Time.get_ticks_msec() - _down_at > 550:
 		_mode = Mode.DEAD
 		_release_press(false)
@@ -366,8 +372,22 @@ func can_ring() -> bool:
 
 func ring(who: String, on_answer: Callable) -> void:
 	shades.close()
+	if front != "" and cards.has(front) and cards[front].sealed:
+		go_home()
 	phone_call.answered.connect(on_answer, CONNECT_ONE_SHOT)
 	phone_call.ringing(who)
+
+
+## Keeps 사건 목록 above banners, the lock cover, the home screen, and a call.
+func _place_leave() -> void:
+	var on_call := phone_call.visible
+	var on_lock := locked and lock.visible and lock.stage == LockScreen.Stage.COVER
+	var on_home := not locked and front == "" and not switching
+	_leave.visible = not alert.visible and not ending.visible and (on_call or on_lock or on_home)
+	if not _leave.visible:
+		return
+	_leave.position = Vector2(Ui.W - 122, 52) if on_home and not on_call else Vector2(14, 56)
+	move_child(_leave, get_child_count() - 1)
 
 
 func call_out(who: String, label := "", result := "응답 없음") -> void:

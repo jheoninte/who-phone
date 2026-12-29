@@ -37,9 +37,6 @@ func setup(shell: PhoneShell) -> void:
 		for i in 2:
 			var near := clampf(1.0 - absf(pan.offset / Ui.W - i), 0.0, 1.0)
 			_dots.draw_circle(Vector2(Ui.W * 0.5 - 8 + i * 16, 6), 3.6, Color(1, 1, 1, lerpf(0.4, 1.0, near)), true, -1.0, true))
-	var leave := Ui.panel(self, Rect2(Ui.W - 122, 52, 108, 26), Color(0, 0, 0, 0.38), 13)
-	Ui.text_button(self, "사건 목록", Rect2(Ui.W - 122, 52, 108, 26), Color.WHITE, os.put_down, 14, 600)
-	leave.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Ui.panel(self, Rect2(13, 728, Ui.W - 26, 90), Color(1, 1, 1, 0.24), 32)
 	for i in DOCK.size():
 		_icon(self, DOCK[i], Vector2(27 + i * 92, 743), false)
