@@ -1,6 +1,6 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . res://tests/playthrough.tscn -- [--shots=/dir] [--fast=6] [--only=edges|tour|switcher|endings|album|sender|saves|rewind|shelf|lost|lost_endings|lost_records|lost_silence|lost_replies|records|pressure|addressee_records|room|dorm|taxi]
+## godot --path . res://tests/playthrough.tscn -- [--shots=/dir] [--fast=6] [--only=edges|tour|switcher|endings|album|sender|saves|rewind|shelf|paywall|lost|lost_endings|lost_records|lost_silence|lost_replies|records|pressure|addressee_records|room|dorm|taxi]
 
 var phone: PhoneShell
 var shots := ""
@@ -27,7 +27,9 @@ func _ready() -> void:
 	AutoSave.folder = "user://playthrough_%s/" % only
 	DirAccess.make_dir_recursive_absolute(AutoSave.folder)
 	clean_up()
-	if only != "shelf":
+	if only != "paywall":
+		CaseShelf.grant_pack()
+	if only != "shelf" and only != "paywall":
 		CaseShelf.remember(_case_for(only))
 	var tree := get_tree()
 	await tree.process_frame
@@ -1448,6 +1450,54 @@ func shelf() -> void:
 	finished = true
 
 
+## Locked cases stay shut until a purchase, and the purchase survives a reload.
+func paywall() -> void:
+	var game := get_tree().current_scene
+	check("the list comes first", phone == null and game._shelf.visible)
+	check("only the first case is free", CaseShelf.can_open(AddresseeCase.new()) and not CaseShelf.can_open(LostCase.new()))
+	await wait(0.4)
+	check("the free case can be opened", find_open_buttons()[0].text == "폰 열기")
+	check("a paid case asks to be unlocked", find_open_buttons()[1].text == "해금")
+	await open_from_list(0)
+	check("the free case still opens", get_tree().current_scene._prologue != null)
+	await load_game(tap_scene.bind("사건 목록"))
+	check("back at the list", phone == null and get_tree().current_scene._shelf != null)
+	await tap_button(find_open_buttons()[1])
+	await wait(0.3)
+	check("a locked case does not open", get_tree().current_scene._prologue == null and get_tree().current_scene._phone == null)
+	check("the unlock sheet offers this case", _scene_button("이 사건 열기 · ₩2,200") != null)
+	await tap_scene("닫기")
+	await wait(0.2)
+	check("closing the sheet leaves the case locked", find_open_buttons()[1].text == "해금")
+	await tap_button(find_open_buttons()[1])
+	await wait(0.2)
+	await tap_scene("이 사건 열기 · ₩2,200")
+	await until("the bought case can be opened", func() -> bool: return find_open_buttons()[1].text == "폰 열기")
+	check("buying one case leaves the next one locked", find_open_buttons()[2].text == "해금")
+	await scroll_list(1)
+	await tap_button(find_open_buttons()[2])
+	await wait(0.2)
+	await tap_scene("남은 사건 모두 열기 · ₩5,500")
+	await until("the pack opens the rest", func() -> bool:
+		return find_open_buttons().all(func(button: Button) -> bool: return button.text == "폰 열기"))
+	await reopen("after the pack")
+	check("a reload keeps the purchased cases", find_open_buttons().all(func(button: Button) -> bool: return button.text == "폰 열기"))
+	await open_from_list(1)
+	check("the unlocked case starts", get_tree().current_scene._prologue != null and CaseShelf.can_open(LostCase.new()))
+	finished = true
+
+
+func tap_button(button: Button) -> void:
+	var spot := button.get_global_transform() * (button.size * 0.5)
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = spot
+		get_viewport().push_input(event, true)
+		await wait(0.1)
+
+
 func scroll_list(direction: int) -> void:
 	for _step in 8:
 		var event := InputEventMouseButton.new()
@@ -1460,7 +1510,11 @@ func scroll_list(direction: int) -> void:
 
 
 func find_open_buttons() -> Array:
-	return get_tree().current_scene._shelf.find_children("*", "Button", true, false)
+	var found: Array = []
+	for button in get_tree().current_scene._shelf.find_children("*", "Button", true, false):
+		if button.text in ["폰 열기", "이어하기", "해금"]:
+			found.append(button)
+	return found
 
 
 func open_from_list(index: int) -> void:

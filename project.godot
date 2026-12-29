@@ -19,6 +19,7 @@ config/features=PackedStringArray("4.8", "GL Compatibility")
 
 StoryClock="*res://scripts/story_clock.gd"
 Analytics="*res://scripts/analytics.gd"
+CaseStore="*res://scripts/case_store.gd"
 
 [display]
 

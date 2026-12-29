@@ -26,7 +26,7 @@ func _init() -> void:
 	title = "야간 택시"
 	blurb = "당신은 야간 택시 기사입니다. 내리지 않은 손님의 폰을 두고, 언니와 다른 사람이 폰을 달라고 합니다."
 	notice = "실종과 스토킹을 다룹니다."
-	price = "무료"
+	price = "₩2,200"
 	prologue = [
 		{
 			"scene": "taxi_wallpaper",

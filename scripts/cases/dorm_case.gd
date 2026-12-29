@@ -26,7 +26,7 @@ func _init() -> void:
 	title = "기숙사 518"
 	blurb = "당신은 생활관 야간 당직입니다. 돌아오지 않은 학생의 폰을 두고, 룸메이트와 다른 사람이 폰을 달라고 합니다."
 	notice = "실종과 스토킹을 다룹니다."
-	price = "무료"
+	price = "₩2,200"
 	prologue = [
 		{
 			"scene": "dorm_office",

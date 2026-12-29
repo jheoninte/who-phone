@@ -16,11 +16,18 @@ var _from := Vector2.ZERO
 var _at := Vector2.ZERO
 var _speed := Vector2.ZERO
 var _moved_at := 0
+var _note := ""
+var _veil: Control
+var _sheet_case: CaseFile
+var _status: Label
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	CaseStore.changed.connect(_store_changed)
+	CaseStore.notice.connect(_store_notice)
+	CaseStore.refresh()
 	_build()
 	resized.connect(_fit)
 
@@ -48,7 +55,7 @@ func _build() -> void:
 		origin = 8.0
 		var rows := cases.size() if not _wide else ceili(cases.size() / 3.0)
 		var row_h := 232.0 if _wide else 214.0
-		pan.content.size = Vector2(space.x, origin + rows * row_h + 50.0)
+		pan.content.size = Vector2(space.x, origin + rows * row_h + 124.0)
 		pan.set_extent(pan.content.size.y)
 	for i in cases.size():
 		var spot: Rect2
@@ -65,17 +72,34 @@ func _build() -> void:
 		_card(host, cases[i], spot)
 	var foot := 572.0 if _wide else (768.0 if many else 790.0)
 	if cases.size() > 3:
-		foot = host.size.y - 44.0
-	Ui.label(host, "다음 폰은 아직 도착하지 않았습니다.", Rect2(left, foot, space.x - left * 2.0, 26), 14, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
+		foot = host.size.y - 100.0
+	var foot_text := _note if _note != "" else "다음 폰은 아직 도착하지 않았습니다."
+	Ui.label(host, foot_text, Rect2(left, foot, space.x - left * 2.0, 26), 14, Color("e0a880") if _note != "" else Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
+	_text_button(host, "구입 항목 복원", Rect2(left, foot + 28.0, space.x - left * 2.0, 32), func() -> void: CaseStore.restore())
 	if Analytics.collecting:
-		Ui.label(host, "Google Analytics로 이용 통계를 수집합니다.", Rect2(left, foot + 25.0, space.x - left * 2.0, 20), 12, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
+		Ui.label(host, "Google Analytics로 이용 통계를 수집합니다.", Rect2(left, foot + 62.0, space.x - left * 2.0, 20), 12, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
 	_fit()
+
+
+func _store_changed() -> void:
+	if _sheet_case != null and CaseShelf.can_open(_sheet_case):
+		_close_sheet()
+	if visible:
+		_build()
+
+
+func _store_notice(text: String) -> void:
+	_note = text
+	if _status != null:
+		_status.text = text
+	elif visible:
+		_build()
 
 
 ## The list sits outside the phone, so it has to scroll itself. A drag that starts
 ## on a button still moves the list, and the button does not fire.
 func _input(event: InputEvent) -> void:
-	if _pan == null or not visible:
+	if _veil != null or _pan == null or not visible:
 		return
 	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		if event.pressed and _over_pan(event.position):
@@ -157,12 +181,15 @@ func _card(host: Control, case: CaseFile, spot: Rect2) -> void:
 	elif case.notice != "":
 		Ui.label(paper, case.notice, Rect2(x, y, width, 18), 11, Color("e0a880"))
 	var low := spot.size.y - (12.0 if compact else 20.0)
-	var facts: Array[String] = [case.price]
+	var facts: Array[String] = [CaseShelf.price_label(case)]
 	var seen := EndingRecord.seen_in(case).size()
 	if seen > 0:
 		facts.append("결말 %d/%d" % [seen, case.ending_ids().size()])
 	Ui.label(paper, " · ".join(facts), Rect2(x, low - (58.0 if compact else 76.0), width, 20), 12 if compact else 13, Color(1, 1, 1, 0.55))
-	_open_button(paper, "이어하기" if not saved.is_empty() else "폰 열기", Rect2(x, low - (36.0 if compact else 46.0), width, 36 if compact else 46), case)
+	var action := "해금"
+	if CaseShelf.can_open(case):
+		action = "이어하기" if not saved.is_empty() else "폰 열기"
+	_open_button(paper, action, Rect2(x, low - (36.0 if compact else 46.0), width, 36 if compact else 46), case)
 
 
 ## The lock screen as it was left, so a started case shows its own time.
@@ -190,7 +217,88 @@ func _open_button(parent: Control, text: String, spot: Rect2, case: CaseFile) ->
 	ring.set_expand_margin_all(3)
 	button.add_theme_stylebox_override("focus", ring)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.pressed.connect(func() -> void: chosen.emit(case))
+	button.pressed.connect(func() -> void:
+		if CaseShelf.can_open(case):
+			chosen.emit(case)
+		else:
+			_open_sheet(case))
 	parent.add_child(button)
 	button.position = spot.position
 	button.size = spot.size
+
+
+func _text_button(parent: Control, text: String, spot: Rect2, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.add_theme_font_override("font", Ui.font(500))
+	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_color_override("font_color", Color(1, 1, 1, 0.72))
+	button.add_theme_stylebox_override("normal", Ui.box(Color(1, 1, 1, 0.06), 10))
+	button.add_theme_stylebox_override("hover", Ui.box(Color(1, 1, 1, 0.12), 10))
+	button.add_theme_stylebox_override("pressed", Ui.box(Color(1, 1, 1, 0.16), 10))
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.pressed.connect(action)
+	parent.add_child(button)
+	button.position = spot.position
+	button.size = spot.size
+	return button
+
+
+func _open_sheet(case: CaseFile) -> void:
+	_close_sheet()
+	_sheet_case = case
+	_veil = Control.new()
+	_veil.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_veil)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.64)
+	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_veil.add_child(dim)
+	var room := size if size.x > 1.0 else get_viewport_rect().size
+	var card_w := minf(342.0, room.x - 28.0)
+	var card_h := 468.0 if OS.is_debug_build() and not CaseStore.store_ready() else 430.0
+	var card := Ui.panel(_veil, Rect2((room - Vector2(card_w, card_h)) * 0.5, Vector2(card_w, card_h)), Color("171a21"), 22)
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	Ui.label(card, case.title, Rect2(20, 18, card_w - 40.0, 32), 22, Color.WHITE, 700)
+	Ui.para(card, "이 사건은 한 번 열면 이 기기에서 계속 플레이할 수 있습니다.", Vector2(20, 54), card_w - 40.0, 14, Color(1, 1, 1, 0.72))
+	var y := 118.0
+	_sheet_button(card, "이 사건 열기 · %s" % CaseStore.price_of(CaseShelf.product_of(case)), Rect2(20, y, card_w - 40.0, 46), true, func() -> void:
+		CaseStore.buy(CaseShelf.product_of(case)))
+	y += 56.0
+	_sheet_button(card, "남은 사건 모두 열기 · %s" % CaseStore.price_of(CaseShelf.PACK_ID), Rect2(20, y, card_w - 40.0, 46), true, func() -> void:
+		CaseStore.buy(CaseShelf.PACK_ID))
+	y += 56.0
+	_sheet_button(card, "구입 항목 복원", Rect2(20, y, card_w - 40.0, 42), false, func() -> void: CaseStore.restore())
+	y += 50.0
+	_sheet_button(card, "닫기", Rect2(20, y, card_w - 40.0, 42), false, _close_sheet)
+	y += 52.0
+	if OS.is_debug_build() and not CaseStore.store_ready():
+		Ui.para(card, "테스트 빌드에서는 결제 없이 열립니다.", Vector2(20, y), card_w - 40.0, 13, Color("e0a880"))
+		y += 28.0
+	_status = Ui.para(card, _note, Vector2(20, y), card_w - 40.0, 13, Color(1, 1, 1, 0.62))
+
+
+func _sheet_button(parent: Control, text: String, spot: Rect2, primary: bool, action: Callable) -> void:
+	var button := Button.new()
+	button.text = text
+	button.add_theme_font_override("font", Ui.font(600))
+	button.add_theme_font_size_override("font_size", 15)
+	var fill := Ui.BLUE if primary else Color(1, 1, 1, 0.08)
+	button.add_theme_stylebox_override("normal", Ui.box(fill, 12))
+	button.add_theme_stylebox_override("hover", Ui.box(fill.lightened(0.1), 12))
+	button.add_theme_stylebox_override("pressed", Ui.box(fill.darkened(0.15), 12))
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.pressed.connect(action)
+	parent.add_child(button)
+	button.position = spot.position
+	button.size = spot.size
+
+
+func _close_sheet() -> void:
+	_sheet_case = null
+	_status = null
+	if _veil != null:
+		_veil.queue_free()
+		_veil = null

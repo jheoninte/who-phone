@@ -3,6 +3,21 @@ extends RefCounted
 ## Which cases exist, which one is open, and whether the player may open it.
 
 const FILE := "shelf.save"
+const OWNED := "owned.save"
+## The first case stays free. The others open after a purchase, or after the pack.
+const FREE_ID := "addressee"
+const PACK_ID := "com.interest.whophone.pack"
+const CASE_WON := 2200
+const PACK_WON := 5500
+const PRODUCTS := {
+	"lost": "com.interest.whophone.lost",
+	"room": "com.interest.whophone.room",
+	"dorm": "com.interest.whophone.dorm",
+	"taxi": "com.interest.whophone.taxi",
+}
+
+static var _folder := ""
+static var _owned := PackedStringArray()
 
 
 static func cases() -> Array[CaseFile]:
@@ -24,6 +39,69 @@ static func remember(id: String) -> void:
 	AutoSave.store(AutoSave.folder + FILE, id.to_utf8_buffer())
 
 
-## The only place that decides whether a case is available. A purchase check belongs here.
-static func can_open(_case: CaseFile) -> bool:
-	return true
+## The only place that decides whether a case is available.
+static func can_open(case: CaseFile) -> bool:
+	if case.id == FREE_ID:
+		return true
+	_load()
+	return PACK_ID in _owned or str(PRODUCTS.get(case.id, "")) in _owned
+
+
+static func product_of(case: CaseFile) -> String:
+	return str(PRODUCTS.get(case.id, ""))
+
+
+static func product_ids() -> PackedStringArray:
+	var ids := PackedStringArray([PACK_ID])
+	for id in PRODUCTS.values():
+		ids.append(str(id))
+	return ids
+
+
+static func price_label(case: CaseFile) -> String:
+	if case.id == FREE_ID:
+		return "무료"
+	if can_open(case):
+		return "구매함"
+	return CaseStore.price_of(product_of(case))
+
+
+static func won(amount: int) -> String:
+	var digits := str(amount)
+	if digits.length() > 3:
+		digits = digits.insert(digits.length() - 3, ",")
+	return "₩" + digits
+
+
+## Records a non-consumable purchase. Starting a case over does not clear it.
+static func grant(product_id: String) -> void:
+	if product_id == "" or product_id not in product_ids():
+		return
+	_load()
+	if product_id in _owned:
+		return
+	_owned.append(product_id)
+	AutoSave.store(AutoSave.folder + OWNED, "\n".join(_owned).to_utf8_buffer())
+
+
+static func grant_pack() -> void:
+	grant(PACK_ID)
+
+
+static func owns_any_paid() -> bool:
+	_load()
+	return not _owned.is_empty()
+
+
+static func _load() -> void:
+	if _folder == AutoSave.folder:
+		return
+	_folder = AutoSave.folder
+	_owned = PackedStringArray()
+	var target := AutoSave.folder + OWNED
+	if not FileAccess.file_exists(target):
+		return
+	for line in FileAccess.get_file_as_string(target).split("\n"):
+		var id := line.strip_edges()
+		if id != "" and id in product_ids() and id not in _owned:
+			_owned.append(id)
