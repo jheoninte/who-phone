@@ -73,14 +73,15 @@ func _room_choice() -> void:
 	await until("wife follow-up", func() -> bool: return phone.run.thread_by_id("wife")["preview"].begins_with("통화 고마워요"), 20)
 	phone.open_app("messages", {"thread": "wife"})
 	await wait(0.8)
-	await say("남편분 폰을 보관 중입니다.")
+	await say("폰을 보관 중입니다.")
 	phone.run.saw_bar = true
 	phone.run.saw_612 = true
+	phone.run.saw_hidden_photo = true
 	phone.run.note_opened = true
 	phone.run.call_handled = true
 	phone.director.progressed()
 	await until("night question", func() -> bool: return phone.run.choice_offered, 40)
-	phone.open_app("messages", {"thread": "wife"})
+	phone.open_app("messages", {"thread": "unknown"})
 	await wait(1.0)
 	await snap("05_choice")
 

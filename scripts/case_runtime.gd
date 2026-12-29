@@ -19,6 +19,8 @@ var mail_opened := false
 var cloud_opened := false
 var deleted_seen := false
 var deleted_unlocked := false
+var hidden_seen := false
+var hidden_unlocked := false
 var choice_offered := false
 var ending_id := ""
 var morning := false
@@ -138,6 +140,9 @@ func evidence() -> Array:
 	if deleted_unlocked:
 		for photo in CaseFile.current.deleted_photos():
 			items.append(_photo_item(photo, "삭제된 사진"))
+	if hidden_unlocked:
+		for photo in CaseFile.current.hidden_photos():
+			items.append(_photo_item(photo, "숨긴 사진"))
 	for note in CaseFile.current.notes():
 		if note["locked"] and not note_opened:
 			continue

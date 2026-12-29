@@ -128,6 +128,9 @@ func photo_seen(pid: String) -> void:
 	for photo in CaseFile.current.deleted_photos():
 		if photo["id"] == pid:
 			run.deleted_seen = true
+	for photo in CaseFile.current.hidden_photos():
+		if photo["id"] == pid:
+			run.hidden_seen = true
 	progressed()
 
 

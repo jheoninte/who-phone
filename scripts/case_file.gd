@@ -119,6 +119,11 @@ func deleted_photos() -> Array:
 	return []
 
 
+## A locked album inside Photos. Empty when the case has none.
+func hidden_photos() -> Array:
+	return []
+
+
 func notes() -> Array:
 	return []
 

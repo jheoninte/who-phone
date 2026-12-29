@@ -1,6 +1,6 @@
 class_name RoomStory
 extends StoryDirector
-## 한소영 comes down for the phone on the story clock. 문채원 waits in the lobby.
+## 한소영 comes for the phone. 문채원 waits in the lobby and asks that the hidden album stay closed.
 
 enum Step { COME, SILENCE, ARRIVE, DONE }
 
@@ -10,6 +10,9 @@ const NEVER := -1
 func photo_seen(pid: String) -> void:
 	run.photo_marks(pid)
 	super(pid)
+	if run.saw_hidden_photo and not run.hidden_asked and run.call_handled and run.ending_id == "":
+		run.hidden_asked = true
+		later(2.4, type_message.bind("wife", RoomCase.HIDDEN_ASK))
 
 
 func progressed() -> void:
@@ -22,10 +25,10 @@ func progressed() -> void:
 func _after_answer(reply: Dictionary) -> void:
 	if reply.has("named"):
 		run.named_seoha = true
-	if reply.has("wife_saw_612"):
-		run.wife_saw_612 = true
-	if reply.has("asked_612"):
-		run.asked_612 = true
+	if reply.has("wife_saw_photo"):
+		run.wife_saw_photo = true
+	if reply.has("asked_photo"):
+		run.asked_photo = true
 	if reply.has("waits"):
 		run.step_at += int(reply["waits"])
 	super(reply)
