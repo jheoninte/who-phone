@@ -64,8 +64,8 @@ func _init() -> void:
 	age = "만 27세"
 	birthday = "1999년 11월 8일"
 	passcode = "0240"
-	passcode_hint = "사진의 쪽지를 보세요. 적힌 시각이 암호입니다."
-	medical_memo = "이 폰을 열었다면, 오늘 밤 내가 어디서 내렸는지부터 봐 주세요.\n암호는 쪽지에 적힌 시각입니다."
+	passcode_hint = "잠금 화면 사진을 보세요. 쪽지에 적힌 시각이 암호입니다."
+	medical_memo = "이 폰을 열었다면, 오늘 밤 내가 어디서 내렸는지부터 봐 주세요.\n암호는 잠금 화면 쪽지의 시각입니다."
 	emergency_name = "언니"
 	emergency_detail = "이서연 · 휴대전화"
 	strangers = ["저장되지 않은 번호"]
