@@ -15,6 +15,15 @@ func photo_seen(pid: String) -> void:
 		later(2.4, type_message.bind("wife", RoomCase.HIDDEN_ASK))
 
 
+func mail_seen(mail: Dictionary) -> void:
+	super(mail)
+	if mail.get("locked", false) and not run.home_asked and run.ending_id == "":
+		run.home_asked = true
+		later(1.6, type_message.bind("seoha", "정후야, 아까 일곱 시에 집 앞까지 왔다가 왜 다시 성수 호텔로 갔어?"))
+		later(3.2, type_message.bind("seoha", "배터리 꺼졌다면서 위치는 계속 켜져 있더라. 나 지금 호텔 앞이야."))
+		later(4.8, type_message.bind("seoha", "프런트에 남편 폰 맡겨져 있나요?"))
+
+
 func progressed() -> void:
 	if run.has_everything() and not run.arrived and run.step <= Step.ARRIVE:
 		run.step = Step.ARRIVE

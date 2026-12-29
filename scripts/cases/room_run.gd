@@ -8,6 +8,7 @@ var named_seoha := false
 var wife_saw_photo := false
 var asked_photo := false
 var hidden_asked := false
+var home_asked := false
 var arrived := false
 var ignored := 0
 var step := 0
@@ -23,7 +24,7 @@ func photo_marks(pid: String) -> void:
 		saw_bar = true
 	if pid == "door612" or pid == "morning612":
 		saw_612 = true
-	if pid in ["chaewon", "pairbar", "pairroom", "bedface", "bedside", "bedwindow", "pairdel"]:
+	if pid in ["chaewon", "pairbar", "bedface"]:
 		saw_hidden_photo = true
 
 
@@ -33,7 +34,7 @@ func mark_place(place_id: String) -> void:
 
 
 func has_everything() -> bool:
-	return call_handled and note_opened and saw_612 and saw_hidden_photo
+	return call_handled and saw_612 and saw_hidden_photo and mail_opened
 
 
 func can_offer_choice() -> bool:
@@ -53,9 +54,9 @@ func closing_note(ending: String) -> String:
 				return "\n\n숨긴 사진을 본 뒤에 폰을 건넸다는 것은, 채원도 알고 있습니다."
 			if saw_bar:
 				return "\n\n잔이 두 개였다는 사진은, 채원이 폰을 받기 전에 이미 본 것입니다."
-		"room_police":
-			if asked_photo or named_seoha:
-				return "\n\n대신 당신이 한 줄을 덧붙입니다. 저장되지 않은 번호는 자신을 한소영이라고 했습니다."
+		"room_send":
+			if named_seoha:
+				return "\n\n저장되지 않은 번호는, 메일을 읽은 뒤 자신을 한소영이라고 했습니다."
 		"room_morning_police":
 			if saw_hidden_photo and named_seoha:
 				return "\n\n숨긴 앨범의 사진과, 자신을 한소영이라고 한 번호도 함께 적습니다."
@@ -85,7 +86,7 @@ func clue_lines() -> PackedStringArray:
 	if saw_map:
 		lines.append("호텔 위치")
 	if mail_opened:
-		lines.append("보내기 전에")
+		lines.append("소영에게")
 	if deleted_seen:
 		lines.append("삭제된 사진")
 	if hidden_unlocked:
@@ -93,7 +94,7 @@ func clue_lines() -> PackedStringArray:
 	if cloud_opened:
 		lines.append("숨긴 앨범 백업")
 	if arrived:
-		lines.append("로비의 사진")
+		lines.append("호텔 앞의 사진")
 	if morning_photo_seen:
 		lines.append("아침의 612호")
 	for id in [ending_id, morning_ending]:
@@ -113,7 +114,7 @@ func hint_text(unlocked: bool) -> String:
 		if not morning_mail_read:
 			return "메일함에 야간 키 기록이 있습니다."
 		if not cloud_opened:
-			return "클라우드의 잠긴 백업을 보세요. 암호는 사진에 찍힌, 614호가 아닌 방 번호입니다."
+			return "클라우드의 잠긴 백업을 보세요. 암호는 614호 침대 사진의 촬영 시각입니다."
 		return "저장되지 않은 번호가 폰을 누구에게 줄지 묻습니다."
 	if not call_handled:
 		return "잠시 기다리면 채원의 전화가 옵니다. 받거나 거절한 뒤의 문자를 보세요."
@@ -125,12 +126,10 @@ func hint_text(unlocked: bool) -> String:
 		return "사진의 최근 삭제된 항목을 여세요. 암호는 잠금과 같습니다."
 	if not saw_612:
 		return "삭제된 사진을 보세요. 찍힌 문은 614호가 아닙니다."
-	if not note_opened:
-		return "메모의 '오늘'을 여세요. 휴대폰 암호와 같습니다. 숨긴 사진과, 아직 보내지 않은 말이 적혀 있습니다."
 	if not mail_opened:
-		return "메일함의 잠긴 메모를 여세요. 암호는 침대 사진의 촬영 시각입니다."
+		return "메일함의 잠긴 초안을 여세요. 암호는 오늘 밤의 방 번호입니다. 복도와 예약 메일을 보세요."
 	if not arrived and not choice_offered:
-		return "볼 것은 다 봤습니다. 한소영이 곧 로비로 내려옵니다."
+		return "볼 것은 다 봤습니다. 한소영이 곧 호텔 앞에 옵니다."
 	return "저장되지 않은 번호가 폰을 누구에게 줄지 묻습니다. 그 답에 따라 밤이 갈립니다."
 
 
@@ -155,6 +154,6 @@ func stall_hint() -> Dictionary:
 		return stall_note("photos", "사진", "숨긴 항목을 확인해 보세요.")
 	if not deleted_unlocked or not saw_612:
 		return stall_note("photos", "사진", "최근 삭제된 항목을 확인해 보세요.")
-	if not note_opened:
-		return stall_note("notes", "메모", "잠긴 메모가 있습니다. 열어 보세요.")
+	if not mail_opened:
+		return stall_note("mail", "메일", "잠긴 초안이 있습니다. 오늘 밤의 방 번호를 넣어 보세요.")
 	return {}
