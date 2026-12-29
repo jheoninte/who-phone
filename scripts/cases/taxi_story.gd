@@ -31,6 +31,18 @@ func _after_answer(reply: Dictionary) -> void:
 	super(reply)
 
 
+func story_waiting() -> bool:
+	if super():
+		return true
+	if run.morning:
+		return run.morning_ending == "" and run.morning_at != NEVER
+	if run.ending_id != "":
+		return false
+	if run.choice_offered:
+		return run.nudge_at != NEVER
+	return run.step < Step.DONE
+
+
 func minute_passed() -> void:
 	if not run.call_handled or not run.beats.is_empty() or os.ending.visible or os.phone_call.visible:
 		return

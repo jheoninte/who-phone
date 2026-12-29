@@ -2,6 +2,22 @@ class_name AddresseeStory
 extends StoryDirector
 
 
+func story_waiting() -> bool:
+	if super():
+		return true
+	if run.mom_at > 0:
+		return true
+	if run.can_send_final():
+		return true
+	if run.morning:
+		return run.morning_ending == "" and not run.morning_photo_seen and run.morning_asked == false and run.morning_at > 0
+	if run.ended or run.ending_id != "":
+		return false
+	if not run.replied.has("yunjae") and not run.replied.has("unknown") and run.pressure < 2:
+		return true
+	return false
+
+
 ## 윤재 is outside. If the finder does not answer, he does not simply wait.
 func minute_passed() -> void:
 	if not run.beats.is_empty() or os.ending.visible or os.phone_call.visible:

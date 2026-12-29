@@ -155,3 +155,27 @@ func hint_text(unlocked: bool) -> String:
 	if not arrived and not choice_offered:
 		return "볼 것은 다 봤습니다. 재현이 곧 역 앞에 도착합니다."
 	return "재현이 역 앞에서 폰을 달라고 합니다. 그 답에 따라 밤이 갈립니다."
+
+
+func stall_hint() -> Dictionary:
+	if morning_ending != "" or (ending_id != "" and ending_id != CaseFile.current.continues):
+		return {}
+	if morning:
+		if not morning_photo_seen:
+			return stall_note("messages", "메시지", "언니가 아침에 사진을 보냈습니다. 열어 보세요.")
+		if not morning_mail_read:
+			return stall_note("mail", "메일", "메일함에 이 폰을 가진 사람에게 온 편지가 있습니다.")
+		if not cloud_opened:
+			return stall_note("cloud", "클라우드", "클라우드에 잠긴 백업이 있습니다. 열어 보세요.")
+		if choice_offered or morning_asked:
+			return stall_note("messages", "메시지", "언니의 물음에 답해 보세요.")
+		return {}
+	if choice_offered:
+		return stall_note("messages", "메시지", "재현의 물음에 답해 보세요. 그 답에 따라 밤이 갈립니다.")
+	if not call_handled or not arrived:
+		return {}
+	if not note_opened:
+		return stall_note("notes", "메모", "잠긴 메모가 있습니다. 휴대폰 암호로 열 수 있습니다.")
+	if not mail_opened:
+		return stall_note("mail", "메일", "메일함에 잠긴 기록이 있습니다. 암호는 지도에 남아 있습니다.")
+	return {}

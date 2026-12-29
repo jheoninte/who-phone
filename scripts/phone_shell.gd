@@ -35,6 +35,9 @@ var status: StatusBar
 var hint_ad: HintAd
 
 var locked := true
+## Story minutes with no call, message, or scheduled visit, while a record is still unopened.
+var _stall_quiet := 0
+var _stall_sent := ""
 var torch_on := false
 var bluetooth_on := true
 var brightness := 1.0
@@ -438,10 +441,40 @@ func passcode_ad(parent: Control, dark: bool, top: float, code: String) -> void:
 	Ui.label(face, "AD", Rect2(0, 0, spot.size.x, spot.size.y), 13, Color.WHITE if dark else Ui.INK, 700, HORIZONTAL_ALIGNMENT_CENTER)
 
 
+## After a quiet stretch, the phone points at the record that is holding the night still.
+func _watch_stall() -> void:
+	var blocked := locked or ending.visible or phone_call.visible or alert.visible or hint_ad.visible
+	var hint: Dictionary = run.stall_hint()
+	var key := str(hint.get("body", ""))
+	## Unread mail can sit in the inbox all night. An unread message is still an event waiting to be read.
+	if blocked or key == "" or run.unread_count() > 0 or director.story_waiting():
+		_stall_quiet = 0
+		if key == "" or key != _stall_sent:
+			_stall_sent = ""
+		return
+	if key == _stall_sent and _stall_notice_up(key):
+		return
+	_stall_quiet += 1
+	if _stall_quiet < 5:
+		return
+	_stall_quiet = 0
+	_stall_sent = key
+	Analytics.track("stall_hint", CaseFile.current.id)
+	notify(hint)
+
+
+func _stall_notice_up(body: String) -> bool:
+	for notice in notices:
+		if str(notice.get("body", "")) == body:
+			return true
+	return false
+
+
 func _on_minute(_hour: int, _minute: int) -> void:
 	if director.is_coming(director._show_card):
 		return
 	director.minute_passed()
+	_watch_stall()
 	if StoryClock.battery == 20 and StoryClock.minute % 4 == 0 and not status.low_power and can_ring() and not locked:
 		sound.alert("low")
 		alert.present("배터리 부족", "배터리 잔량이 20%입니다.", [

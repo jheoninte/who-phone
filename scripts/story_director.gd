@@ -83,6 +83,15 @@ func minute_passed() -> void:
 	pass
 
 
+## True while a call, message, or scheduled visit is still on its way.
+func story_waiting() -> bool:
+	if not run.beats.is_empty():
+		return true
+	if not run.call_handled and run.ending_id == "":
+		return true
+	return false
+
+
 # --- What the player does ---------------------------------------------------
 
 ## Called after anything that may have completed the picture. Cases decide what comes next.

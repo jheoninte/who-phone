@@ -326,3 +326,13 @@ func clue_lines() -> PackedStringArray:
 
 func hint_text(_unlocked: bool) -> String:
 	return ""
+
+
+## A short pointer when the night has gone quiet because a record is still unopened.
+## Empty while the story is still about to speak, or when the next step is already on screen.
+func stall_hint() -> Dictionary:
+	return {}
+
+
+func stall_note(app: String, title: String, body: String) -> Dictionary:
+	return {"app": app, "title": title, "body": body}
