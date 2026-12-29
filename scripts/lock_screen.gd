@@ -198,6 +198,7 @@ func _build_pass() -> void:
 			pad._title.text = "긴급에서 의료 정보를 볼 수 있습니다")
 	Ui.text_button(_pass, "긴급", Rect2(34, 752, 90, 40), Color.WHITE, _open_emergency, 17)
 	Ui.text_button(_pass, "취소", Rect2(Ui.W - 124, 752, 90, 40), Color.WHITE, back, 17)
+	os.passcode_ad(_pass, true, 64.0, CaseFile.current.passcode)
 
 
 func _open_sheet(color: Color) -> void:

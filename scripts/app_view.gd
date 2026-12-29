@@ -218,6 +218,7 @@ func lock_page(title: String, message: String, code: String, wrong: String, back
 	pad.accepted.connect(func() -> void:
 		os.sound.play("unlock")
 		on_open.call())
+	os.passcode_ad(node, false, 104.0, code)
 	return node
 
 

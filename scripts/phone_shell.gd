@@ -28,6 +28,7 @@ var _leave: Control
 var ending: EndingScreen
 var alert: AlertBox
 var status: StatusBar
+var hint_ad: HintAd
 
 var locked := true
 var torch_on := false
@@ -160,6 +161,9 @@ func _ready() -> void:
 	add_child(alert)
 	alert.setup()
 	add_child(status)
+	hint_ad = HintAd.new()
+	add_child(hint_ad)
+	hint_ad.setup()
 	_bar = Ui.panel(self, Rect2(Ui.W * 0.5 - 70, Ui.H - 13, 140, 5), Color.WHITE, 3)
 	_hud = Ui.panel(self, Rect2(14, 214, 8, 150), Color(0, 0, 0, 0.35), 4)
 	Ui.panel(_hud, Rect2(0, 0, 8, 150), Color.WHITE, 4)
@@ -367,7 +371,7 @@ func refresh_app(app_id: String) -> void:
 
 
 func can_ring() -> bool:
-	return not (ending.visible or alert.visible or phone_call.visible or _mode != Mode.IDLE)
+	return not (ending.visible or alert.visible or phone_call.visible or hint_ad.visible or _mode != Mode.IDLE)
 
 
 func ring(who: String, on_answer: Callable) -> void:
@@ -417,6 +421,17 @@ func open_menu() -> void:
 func _show_hint() -> void:
 	Analytics.track("hint_open", CaseFile.current.id)
 	alert.present("힌트", run.hint_text(not locked), [["확인", Callable()]])
+
+
+## Corner mark on a four-digit pad. The code is shown only after the ad finishes.
+func passcode_ad(parent: Control, dark: bool, top: float, code: String) -> void:
+	var spot := Rect2(Ui.W - 56, top, 44, 32)
+	var button := Ui.touch(parent, spot, func() -> void:
+		hint_ad.present(func() -> void:
+			Analytics.track("passcode_reveal", CaseFile.current.id)
+			alert.present("암호", code, [["확인", Callable()]]), "광고를 끝까지 보면\n암호를 알려 줍니다"))
+	var face := Ui.panel(button, Rect2(0, 0, spot.size.x, spot.size.y), Color(1, 1, 1, 0.16) if dark else Color(0, 0, 0, 0.08), 8)
+	Ui.label(face, "AD", Rect2(0, 0, spot.size.x, spot.size.y), 13, Color.WHITE if dark else Ui.INK, 700, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _on_minute(_hour: int, _minute: int) -> void:
@@ -830,7 +845,7 @@ func _claim(total: Vector2) -> void:
 	_release_press(false)
 	_mode = Mode.DEAD
 	var upright := absf(total.y) > absf(total.x)
-	var modal := phone_call.visible or ending.visible or alert.visible
+	var modal := phone_call.visible or ending.visible or alert.visible or hint_ad.visible
 	if not modal:
 		if _from.y > Ui.H - HOME_EDGE and total.y < 0.0 and upright:
 			_mode = _home_mode()
