@@ -88,11 +88,11 @@
 5. 뭐라고 답할지 당신이 정한다
 6. 수신인. 결말은 하나로 끝나지 않는다
 
-규격은 886×1920, 30fps, H.264 약 11Mbps, 스테레오 AAC입니다. 6.9형과 6.3형에 같은 파일을 씁니다. 용량이 커서(약 41MB) 저장소에는 넣지 않고, 아래 순서로 다시 만듭니다. 화면이 바뀌면 다시 녹화합니다.
+규격은 886×1920, 30fps, H.264 약 11Mbps, 스테레오 AAC입니다. 6.9형과 6.3형에 같은 파일을 씁니다. 파일은 `store/previews/who-phone-preview.mp4`(약 41MB)입니다. 화면이 바뀌면 아래 순서로 다시 만듭니다. 용량이 크니 꼭 필요할 때만 새 파일을 커밋합니다.
 
 ```bash
 tools/capture_preview.sh
-python3 tools/compose_preview.py /tmp/who-phone-preview.mp4
+python3 tools/compose_preview.py store/previews/who-phone-preview.mp4
 ```
 
 Godot 4.8, ffmpeg, Python의 Pillow와 numpy가 필요합니다. 소리는 게임의 알림음과 벨소리, 스크립트가 만든 빗소리뿐이라 따로 받을 음원 허락이 없습니다.
