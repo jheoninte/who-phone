@@ -447,7 +447,10 @@ func _watch_stall() -> void:
 	var hint: Dictionary = run.stall_hint()
 	var key := str(hint.get("body", ""))
 	## Unread mail can sit in the inbox all night. An unread message is still an event waiting to be read.
-	if blocked or key == "" or run.unread_count() > 0 or director.story_waiting():
+	## A missing record can be pointed out while the next contact is still on the way.
+	## A reply or a question waits until the story itself has gone quiet.
+	var hold := bool(hint.get("wait", false)) and director.story_waiting()
+	if blocked or key == "" or run.unread_count() > 0 or hold:
 		_stall_quiet = 0
 		if key == "" or key != _stall_sent:
 			_stall_sent = ""
@@ -759,6 +762,7 @@ func _input(event: InputEvent) -> void:
 		var local := _local(event.position)
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed and Rect2(Vector2.ZERO, size).has_point(local):
+				_stall_quiet = 0
 				_down(event.position)
 				get_viewport().set_input_as_handled()
 			elif not event.pressed and _mode != Mode.IDLE:
@@ -771,6 +775,7 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _mode != Mode.IDLE:
 		_move(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo:
+		_stall_quiet = 0
 		_key(event)
 
 

@@ -168,14 +168,14 @@ func stall_hint() -> Dictionary:
 		if not cloud_opened:
 			return stall_note("cloud", "클라우드", "클라우드에 잠긴 백업이 있습니다. 열어 보세요.")
 		if choice_offered or morning_asked:
-			return stall_note("messages", "메시지", "언니의 물음에 답해 보세요.")
+			return stall_note("messages", "메시지", "언니의 물음에 답해 보세요.", true)
 		return {}
 	if choice_offered:
-		return stall_note("messages", "메시지", "재현의 물음에 답해 보세요. 그 답에 따라 밤이 갈립니다.")
-	if not call_handled or not arrived:
+		return stall_note("messages", "메시지", "재현의 물음에 답해 보세요. 그 답에 따라 밤이 갈립니다.", true)
+	if not call_handled:
 		return {}
 	if not note_opened:
-		return stall_note("notes", "메모", "잠긴 메모가 있습니다. 휴대폰 암호로 열 수 있습니다.")
+		return stall_note("notes", "메모", "잠긴 메모가 있습니다. 열어 보세요.")
 	if not mail_opened:
 		return stall_note("mail", "메일", "메일함에 잠긴 기록이 있습니다. 암호는 지도에 남아 있습니다.")
 	return {}

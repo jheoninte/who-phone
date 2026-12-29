@@ -334,5 +334,6 @@ func stall_hint() -> Dictionary:
 	return {}
 
 
-func stall_note(app: String, title: String, body: String) -> Dictionary:
-	return {"app": app, "title": title, "body": body}
+## wait is for a reply or a question the story will still ask about on its own.
+func stall_note(app: String, title: String, body: String, wait := false) -> Dictionary:
+	return {"app": app, "title": title, "body": body, "wait": wait}

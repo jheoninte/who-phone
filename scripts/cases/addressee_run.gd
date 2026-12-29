@@ -155,20 +155,20 @@ func stall_hint() -> Dictionary:
 		if not cloud_opened:
 			return stall_note("cloud", "클라우드", "클라우드에 잠긴 백업이 있습니다. 열어 보세요.")
 		if choice_offered or morning_asked:
-			return stall_note("messages", "메시지", "알 수 없는 번호의 물음에 답해 보세요.")
+			return stall_note("messages", "메시지", "알 수 없는 번호의 물음에 답해 보세요.", true)
 		return {}
 	if choice_offered:
-		return stall_note("messages", "메시지", "알 수 없는 번호의 물음에 답해 보세요. 그 답에 따라 밤이 갈립니다.")
+		return stall_note("messages", "메시지", "알 수 없는 번호의 물음에 답해 보세요. 그 답에 따라 밤이 갈립니다.", true)
 	if not call_handled:
 		return {}
 	if not replied.has("yunjae") and not replied.has("unknown"):
 		if pressure >= 2:
-			return stall_note("messages", "메시지", "온 문자에 답장하면 다음 연락이 옵니다.")
+			return stall_note("messages", "메시지", "온 문자에 답장하면 다음 연락이 옵니다.", true)
 		return {}
 	if not saw_entrance and not note_opened:
 		return stall_note("messages", "메시지", "알 수 없는 번호가 보낸 사진을 보거나, 잠긴 메모를 열어 보세요.")
 	if final_sent and not ended:
-		return stall_note("messages", "메시지", "마지막 문자를 확인한 뒤, 대화에서 나가 보세요.")
+		return stall_note("messages", "메시지", "마지막 문자를 확인한 뒤, 대화에서 나가 보세요.", true)
 	if ended and not mail_opened:
 		return stall_note("mail", "메일", "메일함에 잠긴 편지가 있습니다. 열어 보세요.")
 	return {}
