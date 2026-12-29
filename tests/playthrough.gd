@@ -21,6 +21,7 @@ func _ready() -> void:
 			fast = float(arg.trim_prefix("--fast="))
 		if arg.begins_with("--only="):
 			only = arg.trim_prefix("--only=")
+	IntroScreen.skip = true
 	Analytics.tracked.connect(func(event_name: String, case_id: String, detail: String) -> void:
 		events.append("%s:%s:%s" % [event_name, case_id, detail]))
 	AutoSave.folder = "user://playthrough_%s/" % only
@@ -1334,7 +1335,7 @@ func shelf() -> void:
 	check("a swipe back returns to the first prologue page", find_label(get_tree().current_scene, "막차가 떠난 뒤") != null)
 	for page in 4:
 		await tap_scene("계속")
-		await wait(0.2)
+		await prologue_idle()
 		await snap("prologue_%d" % (page + 2))
 	check("the last page is the choice", find_label(get_tree().current_scene, "누구에게 줄지") != null)
 	await snap("prologue_last")
@@ -1374,7 +1375,6 @@ func shelf() -> void:
 	await snap("prologue_case1")
 	for page in 3:
 		await prologue_swipe(-1)
-		await wait(0.15)
 	check("the fourth prologue page is reachable by swiping", find_label(get_tree().current_scene, "누구한테도 말하지 마") != null)
 	await snap("prologue_case1_4")
 	await prologue_swipe(-1)
@@ -1386,7 +1386,7 @@ func shelf() -> void:
 	check("leaving the prologue does not start the phone", get_tree().current_scene._prologue != null)
 	for page in 4:
 		await tap_scene("계속")
-		await wait(0.2)
+		await prologue_idle()
 		await snap("prologue_case1_%d" % (page + 2))
 	check("the last page is the note", find_label(get_tree().current_scene, "전원을 끄지 말 것") != null)
 	await tap_scene("폰 열기")
@@ -1499,7 +1499,13 @@ func prologue_swipe(direction: int) -> void:
 				motion.position = from.lerp(to, float(i + 1) / steps)
 				motion.button_mask = MOUSE_BUTTON_MASK_LEFT
 				get_viewport().push_input(motion, true)
-	await wait(0.2)
+	await prologue_idle()
+
+
+func prologue_idle() -> void:
+	await until("prologue settles", func() -> bool:
+		var prologue = get_tree().current_scene._prologue
+		return prologue == null or prologue.is_idle())
 
 
 func tap_scene(text: String) -> void:

@@ -6,6 +6,7 @@ const BODY := Color("050506")
 var _phone: PhoneShell
 var _shelf: ShelfScreen
 var _prologue: PrologueScreen
+var _intro: IntroScreen
 var _body: Control
 
 
@@ -13,6 +14,21 @@ func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	resized.connect(_fit)
+	if IntroScreen.wanted():
+		_intro = IntroScreen.new()
+		add_child(_intro)
+		_intro.finished.connect(_after_intro, CONNECT_ONE_SHOT)
+		return
+	_open_start()
+
+
+func _after_intro() -> void:
+	_intro.queue_free()
+	_intro = null
+	_open_start()
+
+
+func _open_start() -> void:
 	var case := CaseShelf.open_case()
 	if case:
 		_begin(case)
