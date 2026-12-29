@@ -20,6 +20,7 @@ var _note := ""
 var _veil: Control
 var _sheet_case: CaseFile
 var _status: Label
+var _ad_privacy := false
 
 
 func _ready() -> void:
@@ -27,6 +28,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	CaseStore.changed.connect(_store_changed)
 	CaseStore.notice.connect(_store_notice)
+	Ads.changed.connect(_ads_changed)
 	CaseStore.refresh()
 	_build()
 	resized.connect(_fit)
@@ -76,6 +78,9 @@ func _build() -> void:
 	var foot_text := _note if _note != "" else "다음 폰은 아직 도착하지 않았습니다."
 	Ui.label(host, foot_text, Rect2(left, foot, space.x - left * 2.0, 26), 14, Color("e0a880") if _note != "" else Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
 	_text_button(host, "구입 항목 복원", Rect2(left, foot + 28.0, space.x - left * 2.0, 32), func() -> void: CaseStore.restore())
+	_ad_privacy = Ads.needs_privacy_options()
+	if _ad_privacy:
+		_text_button(host, "광고 개인정보 설정", Rect2(left, foot + 66.0, space.x - left * 2.0, 32), Ads.show_privacy_options)
 	if Analytics.collecting:
 		Ui.label(host, "Google Analytics로 이용 통계를 수집합니다.", Rect2(left, foot + 62.0, space.x - left * 2.0, 20), 12, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
 	if _veil != null:
@@ -92,6 +97,11 @@ func _store_changed() -> void:
 	# The sheet may show an old price.
 	if asked != null and not CaseShelf.can_open(asked):
 		_open_sheet(asked)
+
+
+func _ads_changed() -> void:
+	if visible and _ad_privacy != Ads.needs_privacy_options():
+		_build()
 
 
 func _store_notice(text: String) -> void:

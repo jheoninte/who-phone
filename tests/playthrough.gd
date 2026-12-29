@@ -1567,6 +1567,156 @@ func store() -> void:
 	finished = true
 
 
+## Stand-ins for the AdMob plugin's four objects. They answer on another thread, as the SDK may.
+class FakeAdPart extends RefCounted:
+	signal on_tracking_answered(status: int)
+	signal on_consent_info_updated_success
+	signal on_consent_info_updated_failure(error: Dictionary)
+	signal on_consent_form_load_success_listener(form: int)
+	signal on_consent_form_load_failure_listener(error: Dictionary)
+	signal on_consent_form_dismissed(form: int, error: Dictionary)
+	signal on_privacy_options_form_dismissed_listener(error: Dictionary)
+	signal on_rewarded_ad_loaded(ad: int)
+	signal on_rewarded_ad_failed_to_load(ad: int, error: Dictionary)
+	signal on_rewarded_ad_user_earned_reward(ad: int, item: Dictionary)
+	signal on_rewarded_ad_dismissed_full_screen_content(ad: int)
+	signal on_rewarded_ad_failed_to_show_full_screen_content(ad: int, error: Dictionary)
+	var asked := PackedStringArray()
+	var made := 0
+	var status := 0
+	var allowed := false
+	var options := 0
+	var tracking := 0
+
+	func say(name: String, args := []) -> void:
+		var thread := Thread.new()
+		thread.start(func() -> void: callv("emit_signal", [name] + args))
+		thread.wait_to_finish()
+
+	func update(_what: Dictionary) -> void: asked.append("update")
+	func get_consent_status() -> int: return status
+	func get_is_consent_form_available() -> bool: return status >= 2
+	func can_request_ads() -> bool: return allowed
+	func get_privacy_options_requirement_status() -> int: return options
+	func load_consent_form() -> void: asked.append("load_form")
+	func show_privacy_options_form() -> void: asked.append("options")
+	func set_request_configuration(_what: Dictionary, _devices: PackedStringArray) -> void: asked.append("configure")
+	func set_ios_app_pause_on_background(_on: bool) -> void: asked.append("pause")
+	func get_tracking_status() -> int: return tracking
+	func request_tracking() -> void: asked.append("tracking")
+	func initialize() -> void: asked.append("initialize")
+	func create() -> int:
+		made += 1
+		return made - 1
+	func load(unit: String, _request: Dictionary, _words: PackedStringArray, ad: int) -> void: asked.append("load %d %s" % [ad, unit])
+	func show(id: int) -> void: asked.append("show %d" % id)
+	func destroy(ad: int) -> void: asked.append("destroy %d" % ad)
+
+
+## The ad on the passcode pad, without the ad network.
+func ads() -> void:
+	var mobile := FakeAdPart.new()
+	var rewarded := FakeAdPart.new()
+	var consent := FakeAdPart.new()
+	var forms := FakeAdPart.new()
+	Ads.attach(mobile, rewarded, consent, forms)
+	var code := CaseFile.current.passcode
+	var shown := func() -> bool: return phone.alert.visible and find_label(phone.alert, code) != null
+	check("consent is checked at launch", consent.asked == PackedStringArray(["update"]))
+	phone.lock.ask_passcode({})
+	await wait(1.0)
+	check("nothing goes to the ad network before consent is known", mobile.asked.is_empty() and rewarded.asked.is_empty())
+	var pad := func() -> void: await tap(Vector2(Ui.W - 34, 80))
+	await pad.call()
+	await wait(0.4)
+	check("the ad screen waits", phone.hint_ad.visible and find_label(phone.hint_ad, "광고를 불러오는 중") != null)
+	await snap("ad_waiting")
+	consent.status = 2
+	consent.options = 2
+	consent.say("on_consent_info_updated_success")
+	await wait(0.2)
+	check("where consent is required, the form comes first", forms.asked == PackedStringArray(["load_form"]) and rewarded.asked.is_empty())
+	forms.say("on_consent_form_load_success_listener", [0])
+	await wait(0.2)
+	check("the consent form opens", forms.asked[-1] == "show 0")
+	consent.status = 3
+	consent.allowed = true
+	forms.say("on_consent_form_dismissed", [0, {}])
+	await wait(0.2)
+	check("then the system asks about tracking, before the SDK starts", mobile.asked == PackedStringArray(["tracking"]) and rewarded.asked.is_empty())
+	mobile.tracking = 2
+	mobile.say("on_tracking_answered", [2])
+	await wait(0.2)
+	check("then the SDK starts and one ad loads", mobile.asked[-1] == "initialize" and rewarded.asked == PackedStringArray(["load 0 " + Ads.TEST_UNIT]))
+	rewarded.say("on_rewarded_ad_loaded", [0])
+	await wait(0.2)
+	check("the loaded ad plays", rewarded.asked[-1] == "show 0")
+	rewarded.say("on_rewarded_ad_dismissed_full_screen_content", [0])
+	await wait(0.3)
+	check("leaving the ad early shows no code", not phone.hint_ad.visible and not phone.alert.visible)
+	await pad.call()
+	await wait(0.3)
+	rewarded.say("on_rewarded_ad_loaded", [1])
+	await wait(0.2)
+	rewarded.say("on_rewarded_ad_user_earned_reward", [1, {}])
+	await wait(0.2)
+	check("the code waits until the ad closes", not phone.alert.visible)
+	rewarded.say("on_rewarded_ad_dismissed_full_screen_content", [1])
+	await wait(0.4)
+	check("a watched ad shows the code", shown.call() and not phone.hint_ad.visible)
+	await tap_text("확인")
+	await wait(0.5)
+	await pad.call()
+	await wait(0.3)
+	rewarded.say("on_rewarded_ad_failed_to_load", [2, {}])
+	await wait(0.3)
+	check("with no ad to show, the screen says so", find_label(phone.hint_ad, "광고 없이 바로 알려 드립니다.") != null and not phone.alert.visible)
+	await snap("ad_none")
+	await tap(Vector2(Ui.W * 0.5, 542))
+	await wait(0.4)
+	check("and the code still comes", shown.call())
+	await tap_text("확인")
+	await wait(0.5)
+	await pad.call()
+	await wait(0.3)
+	await tap(Vector2(Ui.W * 0.5, 542))
+	await wait(0.3)
+	check("closing while it loads goes back to the pad", not phone.hint_ad.visible and not phone.alert.visible)
+	rewarded.say("on_rewarded_ad_loaded", [3])
+	await wait(0.3)
+	check("a late ad does not pop up", not rewarded.asked.has("show 3"))
+	await pad.call()
+	await wait(0.3)
+	check("it plays on the next tap", rewarded.asked[-1] == "show 3")
+	rewarded.say("on_rewarded_ad_failed_to_show_full_screen_content", [3, {}])
+	await wait(0.3)
+	check("an ad that cannot open counts as no ad", find_label(phone.hint_ad, "광고 없이 바로 알려 드립니다.") != null)
+	await tap(Vector2(Ui.W * 0.5, 542))
+	await wait(0.4)
+	await tap_text("확인")
+	await wait(0.5)
+	await pad.call()
+	Engine.time_scale = 1.0
+	await get_tree().create_timer(Ads.PATIENCE + 1.0, true, false, true).timeout
+	Engine.time_scale = fast
+	check("a silent network does not hold the player", find_label(phone.hint_ad, "광고 없이 바로 알려 드립니다.") != null)
+	check("tracking is asked about once", Array(mobile.asked).count("tracking") == 1)
+	check("the reveals are counted once each", Array(events).filter(func(event: String) -> bool: return event.begins_with("passcode_reveal:")).size() == 3)
+	await load_game(phone.put_down)
+	check("the list offers the ad privacy choices where they are required", _scene_button("광고 개인정보 설정") != null)
+	await scroll_list(1)
+	await scroll_list(1)
+	await snap("ad_privacy")
+	await tap_scene("광고 개인정보 설정")
+	await wait(0.2)
+	check("and opens them", forms.asked[-1] == "options")
+	consent.options = 1
+	forms.say("on_privacy_options_form_dismissed_listener", [{}])
+	await wait(0.2)
+	check("elsewhere the button is not there", _scene_button("광고 개인정보 설정") == null)
+	finished = true
+
+
 func tap_button(button: Button) -> void:
 	var spot := button.get_global_transform() * (button.size * 0.5)
 	for down in [true, false]:

@@ -1,0 +1,56 @@
+diff --git a/platforms/ios/src/ads/PoingGodotAdMob.h b/platforms/ios/src/ads/PoingGodotAdMob.h
+index 1668ecc..caf7c81 100644
+--- a/platforms/ios/src/ads/PoingGodotAdMob.h
++++ b/platforms/ios/src/ads/PoingGodotAdMob.h
+@@ -57,6 +57,8 @@ public:
+     void disable_sdk_crash_reporting();
+     String get_platform_version();
+     void open_ad_inspector();
++    int get_tracking_status();
++    void request_tracking();
+ 
+     static PoingGodotAdMob *get_singleton();
+ 
+diff --git a/platforms/ios/src/ads/PoingGodotAdMob.mm b/platforms/ios/src/ads/PoingGodotAdMob.mm
+index 70b8044..e045f1c 100644
+--- a/platforms/ios/src/ads/PoingGodotAdMob.mm
++++ b/platforms/ios/src/ads/PoingGodotAdMob.mm
+@@ -21,6 +21,7 @@
+ // SOFTWARE.
+ 
+ #import "PoingGodotAdMob.h"
++#import <AppTrackingTransparency/AppTrackingTransparency.h>
+ 
+ PoingGodotAdMob *PoingGodotAdMob::instance = NULL;
+ 
+@@ -189,7 +190,30 @@ void PoingGodotAdMob::open_ad_inspector() {
+     }];
+ }
+ 
++// 0 not asked yet, 1 restricted, 2 denied, 3 allowed. The same numbers as ATTrackingManagerAuthorizationStatus.
++int PoingGodotAdMob::get_tracking_status() {
++    if (@available(iOS 14, *)) {
++        return (int)[ATTrackingManager trackingAuthorizationStatus];
++    }
++    return 3;
++}
++
++void PoingGodotAdMob::request_tracking() {
++    if (@available(iOS 14, *)) {
++        [ATTrackingManager requestTrackingAuthorizationWithCompletionHandler:^(ATTrackingManagerAuthorizationStatus status) {
++            dispatch_async(dispatch_get_main_queue(), ^{
++                emit_signal("on_tracking_answered", (int)status);
++            });
++        }];
++        return;
++    }
++    emit_signal("on_tracking_answered", 3);
++}
++
+ void PoingGodotAdMob::_bind_methods() {
++    ADD_SIGNAL(MethodInfo("on_tracking_answered", PropertyInfo(Variant::INT, "status")));
++    ClassDB::bind_method(D_METHOD("get_tracking_status"), &PoingGodotAdMob::get_tracking_status);
++    ClassDB::bind_method(D_METHOD("request_tracking"), &PoingGodotAdMob::request_tracking);
+     ADD_SIGNAL(MethodInfo("on_initialization_complete", PropertyInfo(Variant::DICTIONARY, "initialization_status_dictionary")));
+     ADD_SIGNAL(MethodInfo("on_ad_inspector_closed", PropertyInfo(Variant::DICTIONARY, "error_dictionary")));
+ 

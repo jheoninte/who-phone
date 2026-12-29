@@ -19,7 +19,7 @@
 | 동작 | 방법 |
 | --- | --- |
 | 잠금 풀기 | 위로 쓸어 올린 뒤 암호 입력 (숫자 키도 됩니다) |
-| 암호 화면의 광고 | 네 자리 암호 화면 오른쪽 위의 AD. 광고를 끝까지 보면 그 화면의 암호를 알려 줌. 중간에 닫으면 알려 주지 않음 |
+| 암호 화면의 광고 | 네 자리 암호 화면 오른쪽 위의 AD. 광고를 끝까지 보면 그 화면의 암호를 알려 줌. 중간에 닫으면 알려 주지 않음. 아이폰에서 볼 광고가 없으면 바로 알려 줌 |
 | 홈 | 화면 아래쪽을 위로 쓸기, 또는 Esc |
 | 앱 전환 | 화면 아래쪽을 끌어 올려 잠깐 멈추기. 카드를 위로 던지면 종료 |
 | 프롤로그 | 좌우로 쓸어 장을 넘기기 |
@@ -160,7 +160,8 @@ open build/ios/who-phone.xcodeproj
 - `scripts/case_shelf.gd`, `shelf_screen.gd`, `case_store.gd`: 사건 목록과 해금. 사건을 열 수 있는지는 `CaseShelf.can_open()` 한 곳에서 정합니다. 수신인은 무료이고, 나머지는 사건 상품이나 묶음 상품을 산 뒤에 열립니다. 구입은 `owned.save`에 남고, 사건을 처음부터 해도 지워지지 않습니다. 아이폰에서는 `IOSInAppPurchase` 플러그인이 있을 때 App Store에 결제를 요청합니다.
 - `scripts/intro_screen.gd`: 처음 켤 때 나오는 짧은 인트로 영상.
 - `scripts/prologue_screen.gd`: 저장이 없는 사건 앞에 나오는 프롤로그. 좌우로 쓸면 페이지가 손가락을 따라갑니다.
-- `scripts/hint_ad.gd`: 네 자리 암호 화면의 광고. 끝까지 보면 그 화면의 암호를 알려 주고, 중간에 닫으면 알려 주지 않습니다.
+- `scripts/hint_ad.gd`: 네 자리 암호 화면의 광고. 끝까지 보면 그 화면의 암호를 알려 주고, 중간에 닫으면 알려 주지 않습니다. 아이폰에서는 `scripts/ads.gd`로 실제 광고를 틀고, 볼 광고가 없으면 바로 알려 줍니다. 웹과 데스크톱에서는 6초를 셉니다.
+- `scripts/ads.gd`: Google AdMob 보상형 광고와 동의 화면. 광고 플러그인이 든 아이폰 빌드에서만 동작합니다. 앱 ID와 광고 유닛 ID는 `project.godot`의 `[ads]`에 있습니다. `addons/admob_ios/`는 iOS로 내보낼 때 Google SDK와 `Info.plist` 값을 넣습니다.
 - `scripts/autosave.gd`: 자동 저장. 사건 내용이 바뀌어 예전 저장과 맞지 않으면 `VERSION`을 올립니다. 이야기에 필요한 예약은 `StoryDirector.later()`로 걸어야 저장됩니다.
 - `scripts/ending_record.gd`: 본 결말의 기록. 되돌아가기를 허용할지는 `can_rewind()` 한 곳에서 정합니다.
 - `scripts/apps/`: 앱 화면
@@ -219,10 +220,10 @@ perl -pi -e "s/'G-[A-Z0-9]+'/'G-L9417K9G57'/" build/web/index.html
 godot --path . --resolution 480x960 res://tests/playthrough.tscn -- --fast=1.6
 ```
 
-`--only=edges`, `endings`, `switcher`, `tour`, `album`, `sender`, `saves`, `rewind`, `shelf`, `paywall`, `store`, `lost`, `lost_endings`, `lost_records`, `lost_silence`, `lost_replies`, `records`, `pressure`, `addressee_records`, `room`, `dorm`, `taxi`로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다. `paywall`과 `store`를 빼면 테스트는 유료 사건을 연 상태로 시작합니다.
+`--only=edges`, `endings`, `switcher`, `tour`, `album`, `sender`, `saves`, `rewind`, `shelf`, `paywall`, `store`, `ads`, `lost`, `lost_endings`, `lost_records`, `lost_silence`, `lost_replies`, `records`, `pressure`, `addressee_records`, `room`, `dorm`, `taxi`로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다. `paywall`과 `store`를 빼면 테스트는 유료 사건을 연 상태로 시작합니다.
 
 ## 아직 아닌 것
 
-전화 상대의 말은 음성 대신 자막으로 나옵니다. 전화번호는 이야기 안에서만 쓰이며 실제로 연결되지 않습니다. 암호 화면의 광고는 게임 안의 시청 화면이며, 광고 네트워크에는 연결되지 않습니다.
+전화 상대의 말은 음성 대신 자막으로 나옵니다. 전화번호는 이야기 안에서만 쓰이며 실제로 연결되지 않습니다. 암호 화면의 광고는 아이폰 앱에서만 Google AdMob에 연결됩니다. 웹 빌드는 광고 네트워크에 연결하지 않습니다.
 
 글꼴은 Noto Sans KR과 나눔손글씨 펜이며 둘 다 SIL OFL입니다 (`assets/fonts/`).
