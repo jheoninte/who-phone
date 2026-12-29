@@ -58,7 +58,7 @@ func _open_hidden() -> void:
 	if os.run.hidden_unlocked:
 		push(_album_page("숨긴 항목", CaseFile.current.hidden_photos(), false))
 		return
-	push(lock_page("숨긴 항목", "휴대폰 암호를 입력하여\n앨범을 여십시오.", CaseFile.current.passcode, "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "보관함", Ui.BLUE, func() -> void:
+	push(lock_page("숨긴 항목", _album_prompt(), _album_code(), "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "보관함", Ui.BLUE, func() -> void:
 		os.run.hidden_unlocked = true
 		replace_top(_album_page("숨긴 항목", CaseFile.current.hidden_photos(), false))))
 
@@ -67,9 +67,17 @@ func _open_deleted() -> void:
 	if os.run.deleted_unlocked:
 		push(_album_page("최근 삭제된 항목", CaseFile.current.deleted_photos(), true))
 		return
-	push(lock_page("최근 삭제된 항목", "휴대폰 암호를 입력하여\n앨범을 여십시오.", CaseFile.current.passcode, "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "보관함", Ui.BLUE, func() -> void:
+	push(lock_page("최근 삭제된 항목", _album_prompt(), _album_code(), "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "보관함", Ui.BLUE, func() -> void:
 		os.run.deleted_unlocked = true
 		replace_top(_album_page("최근 삭제된 항목", CaseFile.current.deleted_photos(), true))))
+
+
+func _album_code() -> String:
+	return CaseFile.current.album_passcode if CaseFile.current.album_passcode != "" else CaseFile.current.passcode
+
+
+func _album_prompt() -> String:
+	return CaseFile.current.album_prompt if CaseFile.current.album_prompt != "" else "휴대폰 암호를 입력하여\n앨범을 여십시오."
 
 
 func _album_page(title: String, photos: Array, dated: bool) -> TouchArea:

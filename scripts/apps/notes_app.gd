@@ -38,7 +38,9 @@ func refresh() -> void:
 
 func _show(note: Dictionary) -> void:
 	if note["locked"] and not os.run.note_opened:
-		push(lock_page(note["title"], "이 메모는 잠겨 있습니다.\n휴대폰 암호를 입력하세요.", CaseFile.current.passcode, "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "메모", Ui.YELLOW, func() -> void:
+		var code := CaseFile.current.note_passcode if CaseFile.current.note_passcode != "" else CaseFile.current.passcode
+		var prompt := CaseFile.current.note_prompt if CaseFile.current.note_prompt != "" else "이 메모는 잠겨 있습니다.\n휴대폰 암호를 입력하세요."
+		push(lock_page(note["title"], prompt, code, "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "메모", Ui.YELLOW, func() -> void:
 			replace_top(_note_page(note))))
 		return
 	push(_note_page(note))

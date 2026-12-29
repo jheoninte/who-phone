@@ -1,8 +1,8 @@
 class_name TaxiStory
 extends StoryDirector
-## 오하린 comes for the phone on the story clock. 오세진 waits in Mangwon.
+## 010-****-9012 comes for the phone. 010-****-7741 asks for it from Mangwon.
 
-enum Step { COME, SILENCE, ARRIVE, DONE }
+enum Step { TEXTS, COME, SILENCE, ARRIVE, DONE }
 
 const NEVER := -1
 
@@ -20,8 +20,12 @@ func progressed() -> void:
 
 
 func _after_answer(reply: Dictionary) -> void:
-	if reply.has("named"):
-		run.named_harin = true
+	if reply.has("expose"):
+		run.expose_truth = true
+	if reply.has("caught_name"):
+		run.caught_name = true
+	if reply.has("caught_drop"):
+		run.caught_drop = true
 	if reply.has("sister_saw_secret"):
 		run.sister_saw_secret = true
 	if reply.has("asked_secret"):
@@ -54,16 +58,21 @@ func minute_passed() -> void:
 	elif run.choice_offered:
 		_wait_for_the_answer(now)
 	elif run.step_at == 0:
-		run.step_at = now + 3
+		run.step_at = now + 2
 	elif now >= run.step_at:
 		_take_step()
 
 
 func _take_step() -> void:
 	match run.step:
+		Step.TEXTS:
+			_next(3)
+			later(0.4, type_message.bind("unknown", TaxiCase.JIAN_LINES[0]))
+			later(4.2, type_message.bind("unknown", TaxiCase.JIAN_LINES[1]))
+			later(8.0, type_message.bind("unknown", TaxiCase.JIAN_LINES[2]))
 		Step.COME:
-			_next(5)
-			type_message("unknown", TaxiCase.COMING if run.replied.has("sister") else TaxiCase.COMING_IGNORED)
+			_next(4)
+			type_message("unknown", TaxiCase.HERE)
 		Step.SILENCE:
 			_notice_silence()
 		Step.ARRIVE:
@@ -79,15 +88,15 @@ func _notice_silence() -> void:
 	var thread: Dictionary = run.thread_by_id("unknown")
 	if thread["unread"]:
 		if os.can_ring():
-			place_call("저장되지 않은 번호", TaxiCase.SECOND_CALL, _second_call_over)
+			place_call("010-****-9012", TaxiCase.SECOND_CALL, _second_call_over)
 		return
-	_next(6)
+	_next(5)
 	run.ignored += 1
 	type_message("unknown", TaxiCase.READ_NO_ANSWER)
 
 
 func _second_call_over(accepted: bool) -> void:
-	_next(6)
+	_next(5)
 	if not accepted:
 		run.ignored += 1
 	later(3.0, message.bind("unknown", TaxiCase.SECOND_TAKEN if accepted else TaxiCase.SECOND_DECLINED))
@@ -98,7 +107,9 @@ func _arrive() -> void:
 	run.arrived = true
 	run.suggest("unknown", TaxiCase.HERE_REPLIES)
 	message("unknown", TaxiCase.HERE)
-	later(2.2, message.bind("unknown", "", TaxiCase.STREET_PHOTO))
+	var close := TaxiCase.SISTER_CLOSE if run.expose_truth else "기사님, 지금 어디세요? 망원 골목으로 오고 계시죠?"
+	later(1.6, message.bind("sister", close))
+	os.notify({"app": "map", "title": "위치 공유", "body": "임도경 님의 위치가 망원동을 출발해 합정 방면으로 이동 중입니다."})
 	progressed()
 
 
