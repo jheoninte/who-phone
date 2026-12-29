@@ -50,8 +50,14 @@ func refresh() -> void:
 
 func _show(mail: Dictionary) -> void:
 	if mail["locked"] and not os.run.mail_opened:
-		push(lock_page(mail["subject"], CaseFile.current.mail_prompt, CaseFile.current.mail_passcode, "암호가 틀렸습니다.\n네 자리를 다시 입력하세요.", CaseFile.current.mail_home, Ui.BLUE, func() -> void:
-			replace_top(_mail_page(mail))))
+		var locked := lock_page(mail["subject"], CaseFile.current.mail_prompt, CaseFile.current.mail_passcode, "암호가 틀렸습니다.\n네 자리를 다시 입력하세요.", CaseFile.current.mail_home, Ui.BLUE, func() -> void:
+			replace_top(_mail_page(mail)))
+		if CaseFile.current.mail_decoy != "":
+			var pad: LockPad = locked.get_meta("pad")
+			var retry := pad.wrong_text
+			pad.rejected.connect(func(_count: int) -> void:
+				pad._title.text = CaseFile.current.mail_decoy_hint if pad.last_try == CaseFile.current.mail_decoy else retry)
+		push(locked)
 		return
 	push(_mail_page(mail))
 

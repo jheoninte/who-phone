@@ -63,6 +63,9 @@ var mail_passcode := ""
 var mail_home := ""
 var mail_sealed := ""
 var mail_prompt := ""
+## A wrong mail code that should say more than the usual retry line. Empty means every miss uses the same line.
+var mail_decoy := ""
+var mail_decoy_hint := ""
 ## Empty means the album and the locked note use the phone passcode.
 var album_passcode := ""
 var album_prompt := ""

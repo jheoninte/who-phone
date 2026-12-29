@@ -12,6 +12,8 @@ var wrong_text := ""
 var dark := true
 var sound: PhoneSound
 var fails := 0
+## The four digits of the last wrong try, so a case can answer one decoy differently.
+var last_try := ""
 
 var _digits := ""
 var _title: Label
@@ -96,6 +98,7 @@ func _judge() -> void:
 		accepted.emit()
 		return
 	fails += 1
+	last_try = _digits
 	_title.text = wrong_text
 	sound.play("error", -12.0)
 	Input.vibrate_handheld(120)

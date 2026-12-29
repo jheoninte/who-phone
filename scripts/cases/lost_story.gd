@@ -7,10 +7,54 @@ enum Step { SISTER, TERMINAL, SILENCE, ARRIVE, WINDOW, WRONG_CALL, DONE }
 
 const NEVER := -1
 
+var _react_waiting := false
+
 
 func thread_seen(tid: String) -> void:
 	if tid == "sister" and os.is_reading(tid) and run.offer_age_question():
 		os.refresh_app("messages")
+
+
+func resume() -> void:
+	super()
+	if run.memo_due or run.order_due:
+		_queue_react(3.0)
+
+
+func message(tid: String, text: String, photo := -1) -> void:
+	super(tid, text, photo)
+	if tid in ["jaehyun", "new"]:
+		run.last_voice = tid
+
+
+func call_finished(accepted: bool) -> void:
+	super(accepted)
+	_queue_react(6.8)
+
+
+func stepped_away() -> void:
+	_queue_react(1.6)
+
+
+func photo_seen(pid: String) -> void:
+	if pid == "ticket":
+		run.saw_ticket = true
+	if pid == "porridge":
+		run.saw_porridge = true
+	super(pid)
+
+
+func note_opened() -> void:
+	super()
+	run.memo_due = true
+	_queue_react(2.2)
+
+
+func mail_seen(mail: Dictionary) -> void:
+	super(mail)
+	if mail.get("id", "") == "order":
+		run.order_due = true
+		_queue_react(2.2)
 
 
 ## Someone who has already read everything should not have to sit and wait for him.
@@ -29,12 +73,52 @@ func _after_answer(reply: Dictionary) -> void:
 		run.knows_inside = true
 	if reply.has("asks_age") and not run.asked_age:
 		run.asked_age = true
-		later(6.0, message.bind("jaehyun", LostCase.SLIP))
+		var other := "new" if str(reply.get("age_thread", "")) == "jaehyun" else "jaehyun"
+		later(6.0, message.bind(other, LostCase.SLIP))
 	elif reply.has("asks_age"):
 		run.asked_age = true
 	if reply.has("waits"):
 		run.step_at += int(reply["waits"])
 	super(reply)
+	_queue_react(3.2)
+
+
+## One pending reaction at a time. The wait itself is not a story beat, so the clock keeps moving.
+func _queue_react(delay: float) -> void:
+	if _react_waiting:
+		return
+	_react_waiting = true
+	after(delay, _send_open_react)
+
+
+## He reacts to the locked note and the order, but not before the call and not from both numbers at once.
+func _send_open_react() -> void:
+	_react_waiting = false
+	if run.morning or run.ending_id != "" or not run.call_handled:
+		return
+	if os.phone_call.visible or os.ending.visible or not run.beats.is_empty():
+		_queue_react(2.0)
+		return
+	if run.last_voice == "new" and not run.switch_waited and (run.memo_due or run.order_due):
+		run.switch_waited = true
+		_queue_react(3.5)
+		return
+	run.switch_waited = false
+	if run.memo_due and not run.memo_said:
+		run.memo_due = false
+		run.memo_said = true
+		if not run.already_shown("jaehyun", "note:leave"):
+			run.mark_shown("jaehyun", "note:leave")
+			type_message("jaehyun", LostCase.MEMO_REACT)
+		if run.order_due and not run.order_said:
+			_queue_react(4.0)
+		return
+	if run.order_due and not run.order_said:
+		run.order_due = false
+		run.order_said = true
+		if not run.already_shown("jaehyun", "mail:order"):
+			run.mark_shown("jaehyun", "mail:order")
+			type_message("jaehyun", LostCase.ORDER_REACT)
 
 
 func story_waiting() -> bool:

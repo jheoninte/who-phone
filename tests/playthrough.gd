@@ -1014,13 +1014,14 @@ func lost() -> void:
 	phone.open_app("mail")
 	await wait(0.8)
 	await snap("mail")
-	check("mail is newest first", phone.run.inbox().map(func(mail: Dictionary) -> String: return mail["id"]) == ["bus", "library", "order", "dentist", "ieum"])
+	check("mail is newest first", phone.run.inbox().map(func(mail: Dictionary) -> String: return mail["id"]) == ["bus", "share", "library", "order", "dentist", "ieum"])
 	await tap_text("결정문 사본")
 	await wait(0.6)
 	await snap("order_locked")
 	await digits("1202")
 	await wait(0.9)
 	check("the real dentist's date does not open it", not phone.run.mail_opened)
+	check("1202 is named as the dentist record", find_label(phone, CaseFile.current.mail_decoy_hint) != null)
 	await digits("1119")
 	await wait(1.0)
 	check("order open", phone.run.mail_opened)
@@ -1213,6 +1214,7 @@ func lost_silence() -> void:
 	check("then he only waits", phone.run.beats.is_empty() and phone.run.thread_by_id("jaehyun")["messages"].size() == count)
 	phone.run.note_opened = true
 	phone.run.mail_opened = true
+	phone.run.asked_age = true
 	phone.director.progressed()
 	await until("a harder question", func() -> bool: return last_from("jaehyun") == LostCase.QUESTION_IGNORED)
 	phone.open_app("messages", {"thread": "jaehyun"})
@@ -1932,7 +1934,7 @@ func records() -> void:
 	await wait(0.8)
 	await snap("sent_photo")
 	check("he says three", phone.run.thread_by_id("jaehyun")["messages"].back()["text"].contains("세 살"))
-	await until("the other number presses", func() -> bool: return phone.run.thread_by_id("jaehyun")["preview"] == LostCase.SLIP)
+	await until("the other number presses", func() -> bool: return phone.run.thread_by_id("new")["preview"] == LostCase.SLIP)
 	await send_record("식탁 위의 표")
 	await until("he admits the table", func() -> bool: return phone.run.knows_inside)
 	check("the ticket puts him inside", phone.run.thread_by_id("jaehyun")["messages"].back()["text"].contains("식탁"))
