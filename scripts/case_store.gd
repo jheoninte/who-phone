@@ -10,13 +10,19 @@ const PLUGIN := "IOSInAppPurchase"
 var listed := {}
 var _plugin: Object
 var _busy := false
+## Only a restore the player asked for reports its result. The check at launch stays quiet.
+var _restoring := false
 
 
 func _ready() -> void:
-	if not Engine.has_singleton(PLUGIN):
-		return
-	_plugin = Engine.get_singleton(PLUGIN)
-	_plugin.response.connect(_on_response)
+	if Engine.has_singleton(PLUGIN):
+		attach(Engine.get_singleton(PLUGIN))
+
+
+## StoreKit answers on its own thread, so every response waits for the main one.
+func attach(plugin: Object) -> void:
+	_plugin = plugin
+	_plugin.response.connect(_on_response, CONNECT_DEFERRED)
 	_plugin.request("setAutoFinish", {"autoFinish": true})
 	_plugin.request("startUpdateTask", {})
 	refresh()
@@ -60,8 +66,12 @@ func buy(product_id: String) -> void:
 
 func restore() -> void:
 	if _plugin != null:
-		_plugin.request("appStoreSync", {})
-		_plugin.request("purchasedProducts", {})
+		if _restoring:
+			return
+		_restoring = true
+		if int(_plugin.request("appStoreSync", {})) != 0:
+			_restoring = false
+			notice.emit("구입 항목을 복원하지 못했습니다.")
 		return
 	if CaseShelf.owns_any_paid():
 		notice.emit("이 기기에 저장된 구입을 확인했습니다.")
@@ -82,11 +92,7 @@ func _on_response(response_name: String, data: Dictionary) -> void:
 				get_tree().create_timer(5.0).timeout.connect(refresh, CONNECT_ONE_SHOT)
 		"purchase":
 			_busy = false
-			if str(data.get("result", "")) == "success" and str(data.get("revocationDate", "")) == "":
-				CaseShelf.grant(str(data.get("productID", "")))
-				changed.emit()
-			else:
-				notice.emit("결제가 끝나지 않았습니다.")
+			_purchase_answered(str(data.get("result", "")), str(data.get("productID", "")))
 		"purchasedProducts":
 			_grant_ids(data.get("productIDs", []))
 		"transactionCurrentEntitlements", "transactionAll":
@@ -99,28 +105,52 @@ func _on_response(response_name: String, data: Dictionary) -> void:
 			if str(data.get("result", "")) == "success":
 				_plugin.request("purchasedProducts", {})
 			else:
+				_restoring = false
 				notice.emit("구입 항목을 복원하지 못했습니다.")
+
+
+func _purchase_answered(result: String, product_id: String) -> void:
+	match result:
+		"success":
+			CaseShelf.grant(product_id)
+			changed.emit()
+			notice.emit("")
+		"revoked":
+			CaseShelf.revoke(product_id)
+			changed.emit()
+		"pending":
+			notice.emit("구입 승인을 기다리고 있습니다. 승인되면 열립니다.")
+		"userCancelled":
+			notice.emit("결제를 취소했습니다.")
+		_:
+			notice.emit("결제가 끝나지 않았습니다.")
 
 
 func _read_prices(products: Variant) -> void:
 	if products is not Array:
 		return
+	var fresh := {}
 	for product in products:
 		if product is Dictionary and product.has("id") and product.has("displayPrice"):
-			listed[str(product["id"])] = str(product["displayPrice"])
+			fresh[str(product["id"])] = str(product["displayPrice"])
+	if fresh.is_empty() or fresh == listed:
+		return
+	listed = fresh
 	changed.emit()
 
 
 func _grant_ids(ids: Variant) -> void:
 	if ids is not Array and ids is not PackedStringArray:
 		return
+	var found := false
 	var gained := false
 	for id in ids:
 		var product_id := str(id)
 		if product_id in CaseShelf.product_ids():
-			CaseShelf.grant(product_id)
-			gained = true
+			found = true
+			gained = CaseShelf.grant(product_id) or gained
 	if gained:
 		changed.emit()
-	elif not CaseShelf.owns_any_paid():
-		notice.emit("복원할 구입이 없습니다.")
+	if _restoring:
+		_restoring = false
+		notice.emit("구입 항목을 복원했습니다." if found else "복원할 구입이 없습니다.")

@@ -1,6 +1,6 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . res://tests/playthrough.tscn -- [--shots=/dir] [--fast=6] [--only=edges|tour|switcher|endings|album|sender|saves|rewind|shelf|paywall|lost|lost_endings|lost_records|lost_silence|lost_replies|records|pressure|addressee_records|room|dorm|taxi]
+## godot --path . res://tests/playthrough.tscn -- [--shots=/dir] [--fast=6] [--only=edges|tour|switcher|endings|album|sender|saves|rewind|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|pressure|addressee_records|room|dorm|taxi]
 
 var phone: PhoneShell
 var shots := ""
@@ -27,9 +27,9 @@ func _ready() -> void:
 	AutoSave.folder = "user://playthrough_%s/" % only
 	DirAccess.make_dir_recursive_absolute(AutoSave.folder)
 	clean_up()
-	if only != "paywall":
+	if only not in ["paywall", "store"]:
 		CaseShelf.grant_pack()
-	if only != "shelf" and only != "paywall":
+	if only not in ["shelf", "paywall", "store"]:
 		CaseShelf.remember(_case_for(only))
 	var tree := get_tree()
 	await tree.process_frame
@@ -1484,6 +1484,73 @@ func paywall() -> void:
 	check("a reload keeps the purchased cases", find_open_buttons().all(func(button: Button) -> bool: return button.text == "폰 열기"))
 	await open_from_list(1)
 	check("the unlocked case starts", get_tree().current_scene._prologue != null and CaseShelf.can_open(LostCase.new()))
+	finished = true
+
+
+## Stands in for the iOS plugin. It answers on another thread, as StoreKit does.
+class FakeStore extends RefCounted:
+	signal response(response_name: String, data: Dictionary)
+	var asked := PackedStringArray()
+
+	func request(request_name: String, _data: Dictionary) -> int:
+		asked.append(request_name)
+		return 0
+
+	func answer(response_name: String, data: Dictionary) -> void:
+		var thread := Thread.new()
+		thread.start(func() -> void: response.emit(response_name, data))
+		thread.wait_to_finish()
+
+
+## The App Store's answers, without the App Store.
+func store() -> void:
+	var fake := FakeStore.new()
+	var notes := PackedStringArray()
+	CaseStore.notice.connect(func(text: String) -> void: notes.append(text))
+	CaseStore.attach(fake)
+	check("the store is asked for prices and past purchases", "products" in fake.asked and "purchasedProducts" in fake.asked)
+	fake.answer("purchasedProducts", {"result": "success", "productIDs": []})
+	await wait(0.2)
+	check("a launch without purchases says nothing", notes.is_empty())
+	await tap_button(find_open_buttons()[1])
+	await wait(0.2)
+	var prices: Array = []
+	for id in CaseShelf.product_ids():
+		prices.append({"id": id, "displayPrice": "₩7,700" if id == CaseShelf.PACK_ID else "₩3,300"})
+	fake.answer("products", {"result": "success", "products": prices})
+	await wait(0.3)
+	check("the open sheet takes the App Store price", _scene_button("이 사건 열기 · ₩3,300") != null and _scene_button("남은 사건 모두 열기 · ₩7,700") != null)
+	await snap("store_sheet")
+	await tap_scene("이 사건 열기 · ₩3,300")
+	check("a purchase goes to the App Store", fake.asked[-1] == "purchase")
+	check("nothing opens before the App Store answers", not CaseShelf.can_open(LostCase.new()))
+	fake.answer("purchase", {"result": "userCancelled", "productID": "com.interest.whophone.lost"})
+	await wait(0.2)
+	check("a cancelled purchase opens nothing", not CaseShelf.can_open(LostCase.new()) and notes[-1] == "결제를 취소했습니다.")
+	await tap_scene("이 사건 열기 · ₩3,300")
+	fake.answer("purchase", {"result": "pending", "productID": "com.interest.whophone.lost"})
+	await wait(0.2)
+	check("a purchase waiting for approval opens nothing", not CaseShelf.can_open(LostCase.new()) and notes[-1].begins_with("구입 승인"))
+	fake.answer("purchase", {"result": "success", "productID": "com.interest.whophone.lost"})
+	await wait(0.3)
+	check("an approved purchase opens its case only", CaseShelf.can_open(LostCase.new()) and not CaseShelf.can_open(RoomCase.new()))
+	check("the sheet closes", _scene_button("닫기") == null and find_open_buttons()[1].text == "폰 열기")
+	fake.answer("purchase", {"result": "revoked", "productID": "com.interest.whophone.lost"})
+	await wait(0.3)
+	check("a refund locks the case again", not CaseShelf.can_open(LostCase.new()) and find_open_buttons()[1].text == "해금")
+	CaseStore.restore()
+	check("restoring asks the App Store first", fake.asked[-1] == "appStoreSync")
+	fake.answer("appStoreSync", {"result": "success"})
+	await wait(0.2)
+	fake.answer("purchasedProducts", {"result": "success", "productIDs": []})
+	await wait(0.2)
+	check("an empty restore says so", notes[-1] == "복원할 구입이 없습니다.")
+	CaseStore.restore()
+	fake.answer("appStoreSync", {"result": "success"})
+	await wait(0.2)
+	fake.answer("purchasedProducts", {"result": "success", "productIDs": [CaseShelf.PACK_ID]})
+	await wait(0.3)
+	check("restoring the pack opens every case", notes[-1] == "구입 항목을 복원했습니다." and find_open_buttons().all(func(button: Button) -> bool: return button.text == "폰 열기"))
 	finished = true
 
 

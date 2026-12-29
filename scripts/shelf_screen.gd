@@ -78,14 +78,20 @@ func _build() -> void:
 	_text_button(host, "구입 항목 복원", Rect2(left, foot + 28.0, space.x - left * 2.0, 32), func() -> void: CaseStore.restore())
 	if Analytics.collecting:
 		Ui.label(host, "Google Analytics로 이용 통계를 수집합니다.", Rect2(left, foot + 62.0, space.x - left * 2.0, 20), 12, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
+	if _veil != null:
+		move_child(_veil, -1)
 	_fit()
 
 
 func _store_changed() -> void:
-	if _sheet_case != null and CaseShelf.can_open(_sheet_case):
-		_close_sheet()
-	if visible:
-		_build()
+	var asked := _sheet_case
+	_close_sheet()
+	if not visible:
+		return
+	_build()
+	# The sheet may show an old price.
+	if asked != null and not CaseShelf.can_open(asked):
+		_open_sheet(asked)
 
 
 func _store_notice(text: String) -> void:
