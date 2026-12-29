@@ -11,6 +11,10 @@ var title := ""
 var blurb := ""
 ## Shown before opening, for subjects some players would rather avoid.
 var notice := ""
+## Catalog line on the case list: genre, difficulty, and short tags.
+var genre := ""
+var level := ""
+var tags: Array = []
 var price := ""
 ## Pages shown once, before a fresh phone. Empty means the lock screen comes first.
 var prologue: Array = []
@@ -147,6 +151,17 @@ func morning_photo() -> Dictionary:
 
 func morning_mail() -> Dictionary:
 	return {}
+
+
+func catalog_line() -> String:
+	var bits: PackedStringArray = []
+	if genre != "":
+		bits.append(genre)
+	if level != "":
+		bits.append(level)
+	for tag in tags:
+		bits.append(str(tag))
+	return " · ".join(bits)
 
 
 func ending(_ending_id: String) -> Dictionary:

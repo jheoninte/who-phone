@@ -1351,6 +1351,8 @@ func shelf() -> void:
 	check("the list comes first", phone == null and game._shelf.visible)
 	await wait(0.4)
 	await snap("list")
+	check("the list names the free case genre", find_label(get_tree().current_scene, "대조 추리 · 입문 · 주소 · 낯선 연락") != null)
+	check("the list warns about the free case", find_label(get_tree().current_scene, "낯선 번호와 지켜보는 시선을 다룹니다.") != null)
 	await check_drawn("case list", Rect2(20, 140, 350, 300))
 	await scroll_list(1)
 	var last: Button = find_open_buttons().back()
@@ -1494,6 +1496,7 @@ func paywall() -> void:
 	await wait(0.3)
 	check("a locked case does not open", get_tree().current_scene._prologue == null and get_tree().current_scene._phone == null)
 	check("the unlock sheet offers this case", _scene_button("이 사건 열기 · ₩5,500") != null)
+	check("the unlock sheet warns before purchase", find_label(get_tree().current_scene, "스토킹 피해를 다룹니다.") != null)
 	await tap_scene("닫기")
 	await wait(0.2)
 	check("closing the sheet leaves the case locked", find_open_buttons()[1].text == "해금")
@@ -1744,7 +1747,7 @@ func tap_button(button: Button) -> void:
 
 
 func scroll_list(direction: int) -> void:
-	for _step in 8:
+	for _step in 16:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_WHEEL_DOWN if direction > 0 else MOUSE_BUTTON_WHEEL_UP
 		event.pressed = true

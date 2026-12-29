@@ -47,6 +47,9 @@ func _init() -> void:
 	title = "유실물"
 	blurb = "당신은 봉화산역의 야간 근무자입니다. 막차에서 나온 폰을 두고, 가족이라는 사람이 둘 연락해 옵니다."
 	notice = "스토킹 피해를 다룹니다."
+	genre = "추적"
+	level = "보통"
+	tags = ["스토킹", "사칭"]
 	price = "₩5,500"
 	prologue = [
 		{

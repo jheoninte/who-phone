@@ -89,8 +89,9 @@ func _page(index: int) -> Control:
 
 
 func _copy(node: Control, page: Dictionary, x: float, y: float, width: float) -> void:
-	Ui.label(node, page["title"], Rect2(x, y + 36, width, 40), 26, Color.WHITE, 700)
-	Ui.para(node, page["body"], Vector2(x, y + 88), width, 16, Color(1, 1, 1, 0.82), 400, HORIZONTAL_ALIGNMENT_LEFT, 4)
+	var drop := 22.0 if CaseFile.current != null and CaseFile.current.notice != "" else 0.0
+	Ui.label(node, page["title"], Rect2(x, y + 36 + drop, width, 40), 26, Color.WHITE, 700)
+	Ui.para(node, page["body"], Vector2(x, y + 88 + drop), width, 16, Color(1, 1, 1, 0.82), 400, HORIZONTAL_ALIGNMENT_LEFT, 4)
 
 
 ## Buttons, the page count and the dots stay put. Only the story pages move under them.
@@ -107,6 +108,8 @@ func _build_chrome() -> void:
 	_chrome.add_child(foot)
 	_button(_chrome, "사건 목록", Rect2(16, 14, 96, 32), Color(0.05, 0.05, 0.07, 0.72), _leave)
 	_kicker = Ui.label(_chrome, "", Rect2(copy.position.x, copy.position.y, copy.size.x - 88, 24), 14, Color(1, 1, 1, 0.5), 600)
+	if CaseFile.current != null and CaseFile.current.notice != "":
+		Ui.label(_chrome, CaseFile.current.notice, Rect2(copy.position.x, copy.position.y + 22, copy.size.x, 20), 13, Color("e0a880"))
 	var skip := _button(_chrome, "건너뛰기", Rect2(copy.position.x + copy.size.x - 88, copy.position.y - 6, 88, 32), Color(1, 1, 1, 0.12), _skip)
 	skip.add_theme_font_size_override("font_size", 13)
 	_dots = Ui.blank(_chrome, Rect2(copy.position.x, space.y - 118, copy.size.x, 24))

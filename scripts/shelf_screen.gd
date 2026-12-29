@@ -45,7 +45,7 @@ func _build() -> void:
 	_board = Ui.blank(self, Rect2(Vector2.ZERO, space))
 	var left := 40.0 if _wide else 24.0
 	Ui.label(_board, "수신인", Rect2(left, 40, 300, 48), 34, Color.WHITE, 700)
-	Ui.label(_board, "주인이 없는 폰을 열고, 무슨 일이 있었는지 맞춥니다.", Rect2(left, 88, space.x - left * 2.0, 26), 15, Color(1, 1, 1, 0.6))
+	Ui.label(_board, "폰마다 장르와 다루는 내용이 다릅니다.", Rect2(left, 88, space.x - left * 2.0, 26), 15, Color(1, 1, 1, 0.6))
 	var cases := CaseShelf.cases()
 	var many := cases.size() > 2
 	var host: Control = _board
@@ -56,19 +56,19 @@ func _build() -> void:
 		host = pan.content
 		origin = 8.0
 		var rows := cases.size() if not _wide else ceili(cases.size() / 3.0)
-		var row_h := 232.0 if _wide else 214.0
+		var row_h := 268.0 if _wide else 248.0
 		pan.content.size = Vector2(space.x, origin + rows * row_h + 124.0)
 		pan.set_extent(pan.content.size.y)
 	for i in cases.size():
 		var spot: Rect2
 		if _wide and cases.size() > 3:
 			var width := 292.0
-			spot = Rect2(28.0 + (i % 3) * (width + 14.0), origin + floori(i / 3.0) * 232.0, width, 220)
+			spot = Rect2(28.0 + (i % 3) * (width + 14.0), origin + floori(i / 3.0) * 268.0, width, 256)
 		elif _wide:
 			var width := 292.0 if many else 444.0
 			spot = Rect2(28.0 + i * (width + 14.0), 148, width, 400)
 		elif many:
-			spot = Rect2(left, origin + (4.0 if cases.size() > 3 else 122.0) + i * 214.0, space.x - left * 2.0, 204)
+			spot = Rect2(left, origin + (4.0 if cases.size() > 3 else 122.0) + i * 248.0, space.x - left * 2.0, 238)
 		else:
 			spot = Rect2(left, 134 + i * 326.0, space.x - left * 2.0, 312)
 		_card(host, cases[i], spot)
@@ -176,7 +176,7 @@ func _fit() -> void:
 func _card(host: Control, case: CaseFile, spot: Rect2) -> void:
 	var saved := AutoSave.read(case)
 	var paper := Ui.panel(host, spot, Color("171a21"), 24)
-	var compact := spot.size.y < 240.0 or spot.size.x < 340.0
+	var compact := spot.size.y < 270.0 or spot.size.x < 340.0
 	var tall := spot.size.y - (24.0 if compact else 40.0)
 	var inset := 12.0 if compact else 20.0
 	var phone_w := roundf(tall * Ui.W / Ui.H)
@@ -190,7 +190,15 @@ func _card(host: Control, case: CaseFile, spot: Rect2) -> void:
 	var y := 14.0 if compact else 22.0
 	Ui.label(paper, case.title, Rect2(x, y, width, 28 if compact else 34), 20 if compact else 24, Color.WHITE, 700)
 	y += 30.0 if compact else 40.0
+	var catalog := case.catalog_line()
+	if catalog != "":
+		Ui.label(paper, catalog, Rect2(x, y, width, 18), 11 if compact else 12, Color(1, 1, 1, 0.52))
+		y += 20.0
 	var blurb := Ui.para(paper, case.blurb, Vector2(x, y), width, 13 if compact else (15 if _wide else 14), Color(1, 1, 1, 0.74), 400, HORIZONTAL_ALIGNMENT_LEFT, 2 if compact else 3)
+	if compact:
+		blurb.max_lines_visible = 3
+		blurb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		blurb.size.y = minf(blurb.size.y, blurb.get_line_height() * 3.0 + 4.0)
 	y += blurb.size.y + 6.0
 	if case.notice != "" and not compact:
 		Ui.para(paper, case.notice, Vector2(x, y), width, 13, Color("e0a880"))
@@ -274,12 +282,18 @@ func _open_sheet(case: CaseFile) -> void:
 	_veil.add_child(dim)
 	var room := size if size.x > 1.0 else get_viewport_rect().size
 	var card_w := minf(342.0, room.x - 28.0)
-	var card_h := 468.0 if OS.is_debug_build() and not CaseStore.store_ready() else 430.0
+	var card_h := 548.0 if OS.is_debug_build() and not CaseStore.store_ready() else 510.0
 	var card := Ui.panel(_veil, Rect2((room - Vector2(card_w, card_h)) * 0.5, Vector2(card_w, card_h)), Color("171a21"), 22)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	Ui.label(card, case.title, Rect2(20, 18, card_w - 40.0, 32), 22, Color.WHITE, 700)
-	Ui.para(card, "이 사건은 한 번 열면 이 기기에서 계속 플레이할 수 있습니다.", Vector2(20, 54), card_w - 40.0, 14, Color(1, 1, 1, 0.72))
-	var y := 118.0
+	var sheet_y := 52.0
+	var catalog := case.catalog_line()
+	if catalog != "":
+		sheet_y += Ui.para(card, catalog, Vector2(20, sheet_y), card_w - 40.0, 13, Color(1, 1, 1, 0.62)).size.y + 6.0
+	if case.notice != "":
+		sheet_y += Ui.para(card, case.notice, Vector2(20, sheet_y), card_w - 40.0, 13, Color("e0a880")).size.y + 8.0
+	Ui.para(card, "이 사건은 한 번 열면 이 기기에서 계속 플레이할 수 있습니다.", Vector2(20, sheet_y), card_w - 40.0, 14, Color(1, 1, 1, 0.72))
+	var y := sheet_y + 64.0
 	_sheet_button(card, "이 사건 열기 · %s" % CaseStore.price_of(CaseShelf.product_of(case)), Rect2(20, y, card_w - 40.0, 46), true, func() -> void:
 		CaseStore.buy(CaseShelf.product_of(case)))
 	y += 56.0
