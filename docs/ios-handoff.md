@@ -8,11 +8,11 @@
 | --- | --- |
 | 번들 ID | `com.interest.whophone` (확정) |
 | App Store Connect 앱 | 만들어짐. Apple ID `6853355164`, SKU `whophone` |
-| TestFlight | 1.0 (5)가 내부 그룹 "내부 테스트"에 연결됨. 1.1 (6)은 2026-12-29에 업로드함. 그룹에는 처리가 끝난 뒤 직접 추가해야 함 |
+| TestFlight | 1.0 (5)가 내부 그룹 "내부 테스트"에 연결됨. 1.1 (6)도 2026-12-29에 올려 같은 그룹에 추가함 |
 | 빌드 5가 담은 코드 | 커밋 `aff61c5`. 사건 다섯 개, 인트로, 인앱 결제 플러그인이 들어 있음 |
 | 인앱 결제 | 상품 5개를 버전 1.0과 함께 심사에 제출함. 실제 아이폰에서 구입은 확인됨. 구입 항목 복원은 확인 기록이 없음 |
 | 빌드 6이 담은 코드 | 커밋 `a0ab354`. `main`의 `324ad9b`에 버전 번호만 바꾼 것 |
-| 다음 빌드 번호 | 7. 프리셋의 `application/version`은 올린 빌드와 같은 6입니다 |
+| 다음 빌드 번호 | 7. 프리셋의 `application/version`도 7입니다. AdMob 광고가 처음 들어갑니다 |
 | 스토어 버전 | 프리셋의 `application/short_version`은 1.1입니다. 심사 중인 것은 1.0이고, App Store Connect에 버전 1.1은 아직 만들지 않았습니다 |
 | 심사 제출 | 2026-12-29에 버전 1.0 (빌드 5)과 인앱 상품 5개를 제출함. 그날 상태는 "심사 대기 중". 승인되면 자동으로 출시됨 |
 
@@ -43,9 +43,9 @@
 
 순서:
 
-1. `main`을 받습니다. iOS 프리셋의 `application/version`이 올릴 번호와 같은지 확인합니다. 지금 값은 6이고 이미 올렸으므로 다음에는 7로 올려 커밋합니다. 같은 번호는 다시 올릴 수 없습니다.
+1. `main`을 받습니다. iOS 프리셋의 `application/version`이 올릴 번호와 같은지 확인합니다. 지금 값은 7이고 아직 올리지 않았습니다. 같은 번호는 다시 올릴 수 없습니다.
 2. 맥에서만 `application/app_store_team_id`를 채웁니다. 커밋하지 않습니다.
-3. 인앱 결제 플러그인을 `ios/plugins/ios-in-app-purchase/`에 넣습니다. 아래 "인앱 결제 플러그인"을 봅니다. 없으면 빌드는 되어도 유료 사건을 살 수 없습니다.
+3. 인앱 결제 플러그인을 `ios/plugins/ios-in-app-purchase/`에, 광고 플러그인을 `ios/plugins/admob/`에 넣습니다. 아래 "인앱 결제 플러그인"과 "광고 플러그인"을 봅니다. 없으면 빌드는 되어도 유료 사건을 살 수 없고, 광고 없이 암호를 알려 줍니다.
 4. Xcode 프로젝트를 만듭니다. 프리셋은 `export_project_only=true`라 여기까지만 합니다.
 
    ```bash
@@ -73,6 +73,20 @@ StoreKit 2를 쓰는 [godot_ios_plugin_iap](https://github.com/hrk4649/godot_ios
 
 플러그인은 다른 스레드에서 답합니다. `CaseStore.attach()`가 답을 메인 스레드로 넘기므로, 응답을 받는 코드는 이 연결을 그대로 씁니다. 환불되면 사건이 다시 잠깁니다. `store` 플레이 경로가 가짜 응답으로 구입, 취소, 승인 대기, 환불, 복원을 확인합니다.
 
+## 광고 플러그인
+
+암호 화면의 AD는 Google AdMob 보상형 광고입니다. [godot-admob-plugin](https://github.com/poingstudios/godot-admob-plugin)(MIT) 커밋 `3f02e560213a1adc507d00050d03519c19825962`의 iOS 부분(`platforms/ios`, `ads`만)을 소스에서 빌드합니다. 그 플러그인의 Godot 애드온은 쓰지 않습니다. 화면 없이 Godot을 돌릴 때마다 빌드된 파일을 저절로 내려받기 때문입니다.
+
+- `ios/plugins/admob/`에는 `addons/admob_ios/admob.gdip`과 `poing-godot-admob-ads.debug.xcframework`, `poing-godot-admob-ads.release.xcframework`를 둡니다. 저장소에는 넣지 않습니다.
+- `addons/admob_ios/export.gd`가 내보낼 때 Google Mobile Ads 13.13.0, User Messaging Platform 3.1.0을 Swift 패키지로 더하고, `Info.plist`에 앱 ID와 SKAdNetwork 목록을 넣습니다. 플러그인을 다시 빌드할 때는 버전을 같이 맞춥니다.
+- Xcode가 처음 빌드할 때 GitHub에서 두 패키지를 받습니다.
+- 앱 ID와 광고 유닛 ID는 `project.godot`의 `[ads]`에 있습니다. **지금 값은 Google의 테스트 ID입니다.** 테스트 ID로 출시용 프로젝트를 내보내면 경고가 나옵니다. 그 빌드는 심사에 내지 않습니다.
+- 디버그 빌드는 언제나 테스트 광고를 씁니다. 실제 ID가 든 TestFlight 빌드에서는 자기 광고를 누르지 않습니다. AdMob 계정이 제한될 수 있습니다.
+- 추적 허용(ATT)은 묻지 않습니다. 광고 식별자가 없어 광고 단가가 낮을 수 있지만, 라벨에서 "추적에 사용"을 켜지 않아도 됩니다. ATT를 넣으면 라벨과 처리방침도 고칩니다.
+- 유럽 등 동의가 필요한 지역의 선택 화면은 AdMob의 "개인정보 보호 및 메시지"에서 이 앱에 맞춰 게시해야 나옵니다.
+
+`ads` 플레이 경로가 가짜 응답으로 동의, 시청, 중간에 닫기, 광고 없음, 응답 없음을 확인합니다.
+
 ## App Store Connect에 넣은 것
 
 `store/app-store-ko.md`의 이름, 부제, 프로모션 텍스트, 설명, 키워드, 심사 메모, 게임 하위 카테고리(퍼즐, 어드벤처)와 `store/screenshots/`의 6.9형, 6.3형 여섯 장씩을 넣고 저장했습니다. 미리보기 동영상(`store/previews/who-phone-preview.mp4`)은 한국어 페이지의 6.3형 칸에 들어 있습니다. 6.9형 칸은 확인하지 않았습니다. 영어(미국) 페이지에는 `store/app-store-en.md`의 설명과 키워드를 넣었습니다. "로그인 필요"는 꺼 두었습니다.
@@ -89,7 +103,11 @@ StoreKit 2를 쓰는 [godot_ios_plugin_iap](https://github.com/hrk4649/godot_ios
 3. 심사 결과 확인. 거절되면 사유를 보고 고칩니다. 심사 대기 중에 빌드를 바꾸려면 먼저 이 버전을 심사에서 빼야 합니다.
 4. 아이폰에서 시작 시간과 구입 항목 복원 확인
 5. 1.0에 들어간 빌드 5에는 예전 임시 가격(₩2,200, ₩5,500)이 들어 있어, App Store 가격이 도착하기 전에 잠깐 보일 수 있습니다. 빌드 6부터는 새 가격입니다.
-6. 1.1을 심사에 내기 전에 암호 화면의 광고를 정하기. `scripts/hint_ad.gd`는 광고 없이 6초를 세는 화면이라, 심사에서 미완성 기능으로 볼 수 있습니다. 실제 광고를 넣으면 개인정보 라벨, 연령 등급의 광고 항목, 처리방침을 같이 고칩니다. 광고 대신 힌트로 바꾸면 "광고"라는 말도 스토어 문안에서 뺍니다.
+6. AdMob에 iOS 앱과 보상형 광고 유닛을 만들고 `project.godot`의 `[ads]`를 실제 ID로 바꾸기. 앱이 출시되면 AdMob에서 App Store 앱과 연결해 승인을 받습니다. 그 전에는 광고가 제한됩니다. 2026-12-29에 확인했을 때 이 게임은 AdMob에 없었습니다.
+7. 광고가 든 버전을 심사에 낼 때 같이 고칠 것. 1.0에는 광고 SDK가 없으므로 그 전에는 고치지 않습니다.
+   - 개인정보 라벨: 대략적인 위치, 기기 ID, 제품 상호 작용, 광고 데이터, 충돌 데이터, 성능 데이터. 용도는 [Google의 안내](https://developers.google.com/admob/ios/privacy/data-disclosure)를 따르고, 추적에는 쓰지 않음
+   - 연령 등급 설문의 광고 항목
+   - 공개한 개인정보 처리방침 (`store/privacy-ko.md`)
 
 App Store Connect에 넣은 출시 조건:
 

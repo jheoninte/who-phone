@@ -432,6 +432,7 @@ func _show_hint() -> void:
 
 ## Corner mark on a four-digit pad. The code is shown only after the ad finishes.
 func passcode_ad(parent: Control, dark: bool, top: float, code: String) -> void:
+	Ads.warm()
 	var spot := Rect2(Ui.W - 56, top, 44, 32)
 	var button := Ui.touch(parent, spot, func() -> void:
 		hint_ad.present(func() -> void:
