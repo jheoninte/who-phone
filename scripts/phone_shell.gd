@@ -780,6 +780,8 @@ func _down(global_pos: Vector2) -> void:
 		elif area.tappable and _pressed == null:
 			_pressed = area
 			area.press(_from)
+			if area.commits_on_press:
+				area.commit(area.get_global_transform().affine_inverse() * global_pos)
 
 
 func _move(global_pos: Vector2) -> void:
@@ -791,6 +793,8 @@ func _move(global_pos: Vector2) -> void:
 	var total := pos - _from
 	if _mode == Mode.WAIT:
 		if total.length() < SLOP:
+			return
+		if _pressed != null and is_instance_valid(_pressed) and _pressed.commits_on_press:
 			return
 		_claim(total)
 		step = total

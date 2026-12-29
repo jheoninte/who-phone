@@ -13,8 +13,12 @@ var claims := Claims.NONE
 var tappable := true
 var sealed := false
 var feedback := Feedback.FADE
+## Passcode keys take the digit on touch-down and keep it if the finger drifts.
+var commits_on_press := false
 var shade_radius := 0.0
 var shade_color := Color(0, 0, 0, 0.09)
+## Drawn highlight. Empty uses the whole target, so a larger hit box can keep a round key.
+var shade_box := Rect2()
 
 var _shade := 0.0:
 	set(value):
@@ -39,17 +43,23 @@ func wants(move: Vector2) -> bool:
 
 
 func press(_pos: Vector2) -> void:
-	_feel_to(1.0, 0.04)
+	_feel_to(1.0, 0.0 if commits_on_press else 0.04)
 
 
 func cancel() -> void:
-	_feel_to(0.0, 0.18)
+	_feel_to(0.0, 0.12 if commits_on_press else 0.18)
+
+
+func commit(pos: Vector2) -> void:
+	tapped_at.emit(pos)
+	tapped.emit()
 
 
 func tap(pos: Vector2) -> void:
-	_feel_to(0.0, 0.28)
-	tapped_at.emit(pos)
-	tapped.emit()
+	_feel_to(0.0, 0.16 if commits_on_press else 0.28)
+	if commits_on_press:
+		return
+	commit(pos)
 
 
 func drag_begin(_pos: Vector2) -> void:
@@ -73,14 +83,18 @@ func _feel_to(value: float, seconds: float) -> void:
 	if feedback == Feedback.FADE:
 		_feel.tween_property(self, "modulate:a", lerpf(1.0, 0.35, value), seconds)
 	else:
-		_feel.tween_property(self, "_shade", value, seconds)
+		if seconds <= 0.0:
+			_shade = value
+		else:
+			_feel.tween_property(self, "_shade", value, seconds)
 
 
 func _draw() -> void:
 	if _shade > 0.0:
 		var tone := shade_color
 		tone.a *= _shade
-		draw_style_box(Ui.box(tone, shade_radius), Rect2(Vector2.ZERO, size))
+		var box := shade_box if shade_box.size.x > 0.0 else Rect2(Vector2.ZERO, size)
+		draw_style_box(Ui.box(tone, shade_radius), box)
 
 
 ## Deepest target first, then every target that contains it.

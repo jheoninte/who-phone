@@ -37,12 +37,18 @@ func build(title: String, pad_answer: String, on_wrong: String, is_dark: bool, p
 	for i in order.size():
 		var digit: String = order[i]
 		if digit != "":
-			_key(digit, Rect2(left + (i % 3) * gap_x, 112 + (i / 3) * gap_y, key_size, key_size), ink)
-	_delete = Ui.touch(self, Rect2(left + 2 * gap_x, 112 + 3 * gap_y, key_size, key_size), func() -> void:
+			_key(digit, Rect2(left + (i % 3) * gap_x, 112 + (i / 3) * gap_y, key_size, key_size), gap_x, gap_y, ink)
+	var delete_at := Rect2(left + 2 * gap_x, 112 + 3 * gap_y, key_size, key_size)
+	var delete_hit := _hit(delete_at, gap_x, gap_y)
+	_delete = Ui.touch(self, delete_hit, func() -> void:
 		sound.key()
 		_digits = _digits.left(-1)
-		_refresh())
-	Ui.symbol(_delete, "delete", Rect2(key_size * 0.5 - 15, key_size * 0.5 - 15, 30, 30), ink)
+		_refresh(), TouchArea.Feedback.SHADE)
+	_delete.commits_on_press = true
+	_delete.shade_box = Rect2(delete_at.position - delete_hit.position, delete_at.size)
+	_delete.shade_radius = key_size * 0.5
+	_delete.shade_color = Color(1, 1, 1, 0.28) if dark else Color(0, 0, 0, 0.12)
+	Ui.symbol(_delete, "delete", Rect2(_delete.shade_box.position + Vector2(key_size * 0.5 - 15, key_size * 0.5 - 15), Vector2(30, 30)), ink)
 	size = Vector2(Ui.W, 112 + 4 * gap_y)
 	_refresh()
 
@@ -63,16 +69,26 @@ func erase() -> void:
 	_refresh()
 
 
-func _key(digit: String, rect: Rect2, ink: Color) -> void:
-	var key := Ui.touch(self, rect, enter.bind(digit), TouchArea.Feedback.SHADE)
+func _key(digit: String, rect: Rect2, gap_x: float, gap_y: float, ink: Color) -> void:
+	var hit := _hit(rect, gap_x, gap_y)
+	var key := Ui.touch(self, hit, enter.bind(digit), TouchArea.Feedback.SHADE)
+	key.commits_on_press = true
+	key.shade_box = Rect2(rect.position - hit.position, rect.size)
 	key.shade_radius = rect.size.x * 0.5
 	key.shade_color = Color(1, 1, 1, 0.45) if dark else Color(0, 0, 0, 0.2)
-	var face := Ui.panel(key, Rect2(Vector2.ZERO, rect.size), Color(1, 1, 1, 0.17) if dark else Color("dedee4"), rect.size.x * 0.5)
+	var face := Ui.panel(key, key.shade_box, Color(1, 1, 1, 0.17) if dark else Color("dedee4"), rect.size.x * 0.5)
 	face.show_behind_parent = true
 	var letters: String = LETTERS.get(digit, "")
-	Ui.label(key, digit, Rect2(0, 6 if letters != "" else 0, rect.size.x, rect.size.y - (20 if letters != "" else 0)), int(rect.size.x * 0.43), ink, 400, HORIZONTAL_ALIGNMENT_CENTER)
+	var face_at := key.shade_box.position
+	Ui.label(key, digit, Rect2(face_at.x, face_at.y + (6 if letters != "" else 0), rect.size.x, rect.size.y - (20 if letters != "" else 0)), int(rect.size.x * 0.43), ink, 400, HORIZONTAL_ALIGNMENT_CENTER)
 	if letters != "":
-		Ui.label(key, letters, Rect2(0, rect.size.y * 0.64, rect.size.x, 16), 10, ink, 600, HORIZONTAL_ALIGNMENT_CENTER)
+		Ui.label(key, letters, Rect2(face_at.x, face_at.y + rect.size.y * 0.64, rect.size.x, 16), 10, ink, 600, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## The hit box reaches the midpoint of each gap, so a tap between keys still lands on the nearer key.
+func _hit(rect: Rect2, gap_x: float, gap_y: float) -> Rect2:
+	var pad := Vector2((gap_x - rect.size.x) * 0.5, (gap_y - rect.size.y) * 0.5)
+	return Rect2(rect.position - pad, Vector2(gap_x, gap_y))
 
 
 func _judge() -> void:
