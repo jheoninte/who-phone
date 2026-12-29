@@ -1,6 +1,6 @@
 class_name TaxiStory
 extends StoryDirector
-## 오하린 comes for the phone on the story clock. The Mangwon caller waits.
+## 오하린 comes for the phone on the story clock. 오세진 waits in Mangwon.
 
 enum Step { COME, SILENCE, ARRIVE, DONE }
 
@@ -21,11 +21,11 @@ func progressed() -> void:
 
 func _after_answer(reply: Dictionary) -> void:
 	if reply.has("named"):
-		run.named_junho = true
-	if reply.has("sister_saw_mirror"):
-		run.sister_saw_mirror = true
-	if reply.has("asked_mirror"):
-		run.asked_mirror = true
+		run.named_harin = true
+	if reply.has("sister_saw_secret"):
+		run.sister_saw_secret = true
+	if reply.has("asked_secret"):
+		run.asked_secret = true
 	if reply.has("waits"):
 		run.step_at += int(reply["waits"])
 	super(reply)
