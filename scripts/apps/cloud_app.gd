@@ -1,21 +1,39 @@
 class_name CloudApp
 extends AppView
 
+var _list: Pan
+
 
 func build() -> void:
 	var made := list_page("클라우드", "", Ui.PAPER)
-	var content: Control = made["pan"].content
+	_list = made["pan"]
+	push(made["page"])
+	refresh()
+
+
+func opened(_what: Dictionary) -> void:
+	refresh()
+
+
+func page_popped() -> void:
+	refresh()
+
+
+func refresh() -> void:
+	var content := _list.content
+	for child in content.get_children().slice(1):
+		child.queue_free()
 	var y := group(content, 160, [{"icon": "cloud", "tint": Ui.BLUE, "title": CaseFile.current.owner, "sub": CaseFile.current.cloud_status}])
 	Ui.label(content, "백업된 파일", Rect2(30, y, 200, 28), 17, Ui.INK, 700)
 	var rows := []
 	for item in CaseFile.current.cloud_files():
+		var sealed: bool = item["locked"] and not os.run.cloud_opened
 		rows.append({
-			"icon": "lock" if item["locked"] else "file", "tint": Color("8e8e93") if item["locked"] else Color("4a90e8"),
+			"icon": "lock" if sealed else "file", "tint": Color("8e8e93") if sealed else Color("4a90e8"),
 			"title": item["title"], "sub": item["size"], "action": _show.bind(item),
 		})
 	group(content, y + 34, rows)
-	made["pan"].set_extent(Ui.H + 1.0)
-	push(made["page"])
+	_list.set_extent(Ui.H + 1.0)
 
 
 func _show(item: Dictionary) -> void:

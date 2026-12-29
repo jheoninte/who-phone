@@ -1,21 +1,39 @@
 class_name NotesApp
 extends AppView
 
+var _list: Pan
+
 
 func build() -> void:
 	var made := list_page("메모", "", Ui.PAPER, Ui.YELLOW)
-	var content: Control = made["pan"].content
+	_list = made["pan"]
+	push(made["page"])
+	refresh()
+
+
+func opened(_what: Dictionary) -> void:
+	refresh()
+
+
+func page_popped() -> void:
+	refresh()
+
+
+func refresh() -> void:
+	var content := _list.content
+	for child in content.get_children().slice(1):
+		child.queue_free()
 	var rows := []
 	for note in CaseFile.current.notes():
+		var sealed: bool = note["locked"] and not os.run.note_opened
 		rows.append({
 			"title": note["title"],
-			"sub": " ".join(str(note["when"]).split(" ").slice(0, 2)) + "   잠김" if note["locked"] else "%s   %s" % [note["when"], str(note["body"]).get_slice("\n", 0)],
+			"sub": " ".join(str(note["when"]).split(" ").slice(0, 2)) + "   잠김" if sealed else "%s   %s" % [note["when"], str(note["body"]).get_slice("\n", 0)],
 			"action": _show.bind(note),
 		})
 	Ui.label(content, "이전 7일", Rect2(30, 156, 200, 28), 17, Ui.INK, 700)
 	group(content, 190, rows)
-	made["pan"].set_extent(Ui.H + 1.0)
-	push(made["page"])
+	_list.set_extent(Ui.H + 1.0)
 
 
 func _show(note: Dictionary) -> void:

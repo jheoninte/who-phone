@@ -15,6 +15,10 @@ func opened(_what: Dictionary) -> void:
 	refresh()
 
 
+func page_popped() -> void:
+	refresh()
+
+
 func refresh() -> void:
 	var content := _grid.content
 	for child in content.get_children().slice(1):
@@ -27,7 +31,8 @@ func refresh() -> void:
 	var row := Ui.touch(content, Rect2(0, y + 34, Ui.W, 52), _open_deleted, TouchArea.Feedback.SHADE)
 	Ui.symbol(row, "trash", Rect2(18, 13, 26, 26), Ui.BLUE)
 	Ui.label(row, "최근 삭제된 항목", Rect2(56, 0, 220, 52), 17, Ui.INK)
-	Ui.symbol(row, "lock", Rect2(Ui.W - 62, 17, 18, 18), Ui.GRAY)
+	if not os.run.deleted_unlocked:
+		Ui.symbol(row, "lock", Rect2(Ui.W - 62, 17, 18, 18), Ui.GRAY)
 	Ui.symbol(row, "forward", Rect2(Ui.W - 34, 18, 16, 16), Color("c4c4c8"))
 	_grid.set_extent(y + 140.0)
 
