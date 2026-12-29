@@ -125,7 +125,7 @@ func suggest(tid: String, replies: Array) -> void:
 func evidence() -> Array:
 	var items := []
 	for photo in library():
-		if str(photo["id"]).begins_with("shot"):
+		if str(photo["id"]).begins_with("shot") or str(photo["id"]).begins_with("life_"):
 			continue
 		items.append(_photo_item(photo, "사진"))
 	var known := CaseFile.current.received_photos()
@@ -235,6 +235,7 @@ func add_capture() -> Dictionary:
 
 func library() -> Array:
 	var photos := CaseFile.current.photos()
+	photos.append_array(CaseFile.current.life)
 	photos.append_array(captures)
 	var late := CaseFile.current.morning_photo()
 	if morning and not late.is_empty():

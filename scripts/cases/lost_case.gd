@@ -160,6 +160,23 @@ func _init() -> void:
 	location = {"on": true, "rows": [{"title": "위치 서비스"}, {"title": "나의 위치 공유", "value": "재현"}, {"title": "공유를 시작한 날", "value": "11월 2일"}], "footer": "공유를 끄면 상대에게 알림이 갑니다."}
 
 
+	account = "gayoung.moon@메일 · 클라우드"
+	storage = "128GB 중 84GB 사용"
+	extras = ["health", "delivery", "calendar", "music"]
+	life = [
+		{"id": "life_coat", "title": "외투", "scene": "life_gy_coat", "taken": "12월 8일 07:40", "place": "중랑구", "file": "IMG_2190.JPG", "caption": "현관 의자에 벗어 둔 외투와 열쇠."},
+		{"id": "life_lunch", "title": "점심", "scene": "life_gy_lunch", "taken": "12월 4일 12:16", "place": "중구", "file": "IMG_2162.JPG", "caption": "회사 책상의 도시락."},
+		{"id": "life_receipt", "title": "장보기", "scene": "life_gy_receipt", "taken": "12월 2일 18:33", "place": "중랑구", "file": "IMG_2148.JPG", "caption": "우유와 대파. 영수증은 뒤집어 두었다."},
+		{"id": "life_window", "title": "빨래", "scene": "life_gy_window", "taken": "11월 28일 18:02", "place": "중랑구", "file": "IMG_2110.JPG", "caption": "창가 줄에 널어 둔 양말."},
+	]
+	pockets = {
+		"health": {"title": "건강", "stats": [["걸음", "6,204"], ["수면", "6시간 4분"], ["평균 수면", "이번 주 6시간"]], "rows": [["최근", "저녁에 걸은 시간 18분"]], "footer": "걸음은 저녁에 몰려 있습니다."},
+		"delivery": {"title": "배달", "address": "기본 주소 · 중화동", "rows": [["12월 10일", "김치찌개 · 배달 완료"], ["12월 6일", "샐러드 · 배달 완료"], ["12월 1일", "생수 2L · 배달 완료"]], "footer": "최근 주문은 모두 문 앞에 두기로 되어 있습니다."},
+		"calendar": {"title": "캘린더", "rows": [["12월 6일", "병원"], ["12월 11일", "야근"], ["12월 12일", "언니"]], "footer": "오늘 일정은 언니 만나는 날입니다."},
+		"music": {"title": "음악", "now": "퇴근길", "detail": "일시 정지 · 19:40", "elapsed": "0:54", "length": "4:02", "rows": [["퇴근길", "재생 목록 · 14곡"], ["집안일", "재생 목록 · 9곡"], ["비 오는 저녁", "재생 목록 · 6곡"]], "footer": "마지막 재생은 12월 11일 19:40입니다."},
+	}
+
+
 func new_run() -> CaseRuntime:
 	return LostRun.new()
 

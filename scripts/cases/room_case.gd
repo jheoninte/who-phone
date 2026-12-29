@@ -137,6 +137,23 @@ func _init() -> void:
 	location = {"on": true, "rows": [{"title": "위치 서비스"}, {"title": "나의 찾기", "value": "켬"}], "footer": "마지막 위치는 호텔입니다. 방 번호까지는 남지 않습니다."}
 
 
+	account = "dohyun.kang@메일 · 클라우드"
+	storage = "256GB 중 147GB 사용"
+	extras = ["bank", "news", "calendar", "transit"]
+	life = [
+		{"id": "life_coffee", "title": "커피", "scene": "life_dh_coffee", "taken": "12월 17일 09:12", "place": "성동구", "file": "IMG_0712.JPG", "caption": "테이블 위의 커피와 접어 둔 영수증."},
+		{"id": "life_jacket", "title": "의자", "scene": "life_dh_jacket", "taken": "12월 16일 22:40", "place": "위치 없음", "file": "IMG_0698.JPG", "caption": "의자에 걸쳐 둔 재킷과 시계."},
+		{"id": "life_desk", "title": "책상", "scene": "life_dh_desk", "taken": "12월 15일 17:28", "place": "강남구", "file": "IMG_0681.JPG", "caption": "퇴근 전의 책상."},
+		{"id": "life_umbrella", "title": "우산", "scene": "life_dh_umbrella", "taken": "12월 14일 19:03", "place": "성동구", "file": "IMG_0664.JPG", "caption": "창가에 세워 둔 젖은 우산."},
+	]
+	pockets = {
+		"bank": {"title": "은행", "balance": "1,284,500원", "account": "주거래 · 급여", "rows": [["12월 17일", "커피 · 4,800원"], ["12월 16일", "교통 · 1,550원"], ["12월 15일", "점심 · 9,000원"], ["12월 14일", "편의점 · 3,400원"]], "footer": "최근 이체는 없습니다."},
+		"news": {"title": "뉴스", "rows": [["날씨", "성동구, 밤사이 약한 비"], ["교통", "성수 일대 저녁 도로 정체"], ["경제", "연말 성과급 지급 일정 앞당겨"]], "footer": "관심 지역은 성동구입니다."},
+		"calendar": {"title": "캘린더", "rows": [["12월 16일", "저녁 약속"], ["12월 17일", "팀 회의"], ["12월 19일", "오전 회의"]], "footer": "내일 오전 회의가 있습니다."},
+		"transit": {"title": "교통", "balance": "18,600원", "detail": "최근 사용 · 성수", "rows": [["12월 17일", "성수 · 지하철"], ["12월 16일", "강남 · 버스"], ["12월 15일", "성수 · 지하철"]], "footer": "교통카드는 이 휴대폰에 등록되어 있습니다."},
+	}
+
+
 func new_run() -> CaseRuntime:
 	return RoomRun.new()
 

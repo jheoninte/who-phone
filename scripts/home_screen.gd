@@ -4,6 +4,7 @@ extends Control
 const NAMES := {
 	"messages": "메시지", "phone": "전화", "photos": "사진", "camera": "카메라", "notes": "메모", "settings": "설정",
 	"map": "지도", "mail": "메일", "cloud": "클라우드", "weather": "날씨", "calculator": "계산기",
+	"music": "음악", "calendar": "캘린더", "health": "건강", "bank": "은행", "transit": "교통", "delivery": "배달", "news": "뉴스",
 }
 const GRID := ["photos", "map", "notes", "cloud", "settings", "weather", "calculator"]
 const DOCK := ["phone", "messages", "mail", "camera"]
@@ -32,6 +33,9 @@ func setup(shell: PhoneShell) -> void:
 	_second_page()
 	for i in GRID.size():
 		_icon(pan.content, GRID[i], Vector2(27 + (i % 4) * 92, 268 + (i / 4) * 98), true)
+	for i in CaseFile.current.extras.size():
+		var extra_id: String = CaseFile.current.extras[i]
+		_icon(pan.content, extra_id, Vector2(27 + (i % 4) * 92, 464 + (i / 4) * 98), true)
 	_dots = Ui.blank(self, Rect2(0, 704, Ui.W, 12))
 	_dots.draw.connect(func() -> void:
 		for i in 2:
@@ -61,7 +65,8 @@ func icon_frame(app_id: String) -> Rect2:
 	var icon: Control = _icons[app_id]
 	if DOCK.has(app_id):
 		return Rect2(icon.position, icon.size)
-	if pan.page() != 0:
+	var page := int(icon.position.x / Ui.W)
+	if pan.page() != page:
 		return Rect2()
 	return Rect2(icon.position - Vector2(pan.offset, 0), icon.size)
 
@@ -114,8 +119,41 @@ func _first_page() -> void:
 	Ui.label(memory, kept["title"], Rect2(14, 128, 130, 22), 15, Color.WHITE, 700)
 
 
+func _pocket_line(pocket: Dictionary) -> String:
+	for key in ["now", "balance", "address", "detail"]:
+		if str(pocket.get(key, "")) != "":
+			return str(pocket[key])
+	var stats: Array = pocket.get("stats", [])
+	if not stats.is_empty():
+		return "%s %s" % [stats[0][0], stats[0][1]]
+	var rows: Array = pocket.get("rows", [])
+	if not rows.is_empty():
+		return str(rows[0][1])
+	return ""
+
+
+func _pocket_detail(pocket: Dictionary) -> String:
+	if str(pocket.get("now", "")) != "" and str(pocket.get("detail", "")) != "":
+		return str(pocket["detail"])
+	if str(pocket.get("account", "")) != "":
+		return str(pocket["account"])
+	if str(pocket.get("address", "")) != "":
+		return str(pocket["address"])
+	var stats: Array = pocket.get("stats", [])
+	if stats.size() > 1:
+		return "%s %s" % [stats[1][0], stats[1][1]]
+	var rows: Array = pocket.get("rows", [])
+	if rows.size() > 1:
+		return str(rows[1][1])
+	return ""
+
+
 func _second_page() -> void:
-	var calendar := Ui.blank(pan.content, Rect2(Ui.W + 27, 78, 336, 158))
+	var calendar: Control
+	if CaseFile.current.extras.has("calendar"):
+		calendar = _widget(Vector2(Ui.W + 27, 78), Vector2(336, 158), "calendar")
+	else:
+		calendar = Ui.blank(pan.content, Rect2(Ui.W + 27, 78, 336, 158))
 	Ui.panel(calendar, Rect2(0, 0, 336, 158), Color(1, 1, 1, 0.95), 22)
 	_weekday = Ui.label(calendar, "", Rect2(18, 14, 120, 20), 13, Ui.RED, 700)
 	_day = Ui.label(calendar, "", Rect2(17, 30, 100, 52), 40, Ui.INK, 400)
@@ -133,3 +171,20 @@ func _second_page() -> void:
 		ring.draw_arc(Vector2(32, 32), 30, -PI / 2, -PI / 2 + TAU * StoryClock.battery / 100.0, 64, Ui.GREEN if StoryClock.battery > 20 else Ui.RED, 7, true))
 	StoryClock.minute_changed.connect(ring.queue_redraw.unbind(2))
 	_battery = Ui.label(power, "", Rect2(0, 104, 158, 34), 24, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)
+	if not CaseFile.current.life.is_empty():
+		var kept: Dictionary = CaseFile.current.life[0]
+		var recent := _widget(Vector2(Ui.W + 27, 450), Vector2(158, 158), "photos")
+		PhotoScene.make(recent, kept["scene"], Rect2(0, 0, 158, 158)).radius = 22.0
+		Ui.gradient(recent, Rect2(0, 78, 158, 80), Color(0, 0, 0, 0), Color(0, 0, 0, 0.62), 22)
+		Ui.label(recent, "최근", Rect2(14, 112, 130, 20), 13, Color(1, 1, 1, 0.85), 600)
+		Ui.label(recent, kept["title"], Rect2(14, 128, 130, 22), 15, Color.WHITE, 700)
+	if not CaseFile.current.extras.is_empty():
+		var app_id: String = CaseFile.current.extras[0]
+		var pocket: Dictionary = CaseFile.current.pockets.get(app_id, {})
+		var card := _widget(Vector2(Ui.W + 205, 450), Vector2(158, 158), app_id)
+		Ui.panel(card, Rect2(0, 0, 158, 158), Color(1, 1, 1, 0.94), 22)
+		Ui.label(card, HomeScreen.NAMES.get(app_id, app_id), Rect2(16, 14, 126, 22), 13, Ui.GRAY, 700)
+		Ui.para(card, _pocket_line(pocket), Vector2(16, 42), 126, 18, Ui.INK, 700)
+		var detail := _pocket_detail(pocket)
+		if detail != "":
+			Ui.para(card, detail, Vector2(16, 96), 126, 13, Ui.GRAY)

@@ -11,6 +11,10 @@ const APPS := {
 	"map": preload("res://scripts/apps/map_app.gd"), "mail": preload("res://scripts/apps/mail_app.gd"),
 	"cloud": preload("res://scripts/apps/cloud_app.gd"), "weather": preload("res://scripts/apps/weather_app.gd"),
 	"calculator": preload("res://scripts/apps/calculator_app.gd"),
+	"music": preload("res://scripts/apps/extra_app.gd"), "calendar": preload("res://scripts/apps/extra_app.gd"),
+	"health": preload("res://scripts/apps/extra_app.gd"), "bank": preload("res://scripts/apps/extra_app.gd"),
+	"transit": preload("res://scripts/apps/extra_app.gd"), "delivery": preload("res://scripts/apps/extra_app.gd"),
+	"news": preload("res://scripts/apps/extra_app.gd"),
 }
 const SLOP := 9.0
 const HOME_EDGE := 88.0
@@ -486,6 +490,7 @@ func open_app(app_id: String, what := {}) -> void:
 	var fresh := not cards.has(app_id)
 	if fresh:
 		var app: AppView = APPS[app_id].new()
+		app.kind = app_id
 		cards[app_id] = AppCard.make(_windows, app_id, app, self)
 		cards[app_id].tapped.connect(_card_tapped.bind(app_id))
 		cards[app_id].tapped_at.connect(func(pos: Vector2) -> void:

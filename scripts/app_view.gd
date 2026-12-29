@@ -6,6 +6,8 @@ const BAR := 98.0
 
 var os: PhoneShell
 var pages: Array[TouchArea] = []
+## App id, set before the card calls setup.
+var kind := ""
 
 var _slide: Tween
 var _leaving: TouchArea

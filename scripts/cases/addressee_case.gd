@@ -126,6 +126,23 @@ func _init() -> void:
 	location = {"on": false, "rows": [{"title": "위치 서비스"}], "footer": "12월 27일 22:51 이후 꺼져 있습니다. 이전 기록은 지도에 남아 있습니다."}
 
 
+	account = "seoyun.han@메일 · 클라우드"
+	storage = "128GB 중 101GB 사용"
+	extras = ["music", "health", "calendar", "news"]
+	life = [
+		{"id": "life_desk", "title": "책상", "scene": "life_sy_desk", "taken": "12월 24일 15:10", "place": "마포구", "file": "IMG_1788.JPG", "caption": "창가 책상. 커피와 스케치북."},
+		{"id": "life_plant", "title": "창틀", "scene": "life_sy_plant", "taken": "12월 23일 16:42", "place": "마포구", "file": "IMG_1779.JPG", "caption": "비 오는 오후, 창틀의 화분."},
+		{"id": "life_market", "title": "장보기", "scene": "life_sy_market", "taken": "12월 22일 19:05", "place": "마포구", "file": "IMG_1764.JPG", "caption": "귤과 우유. 영수증은 접어 두었다."},
+		{"id": "life_shoes", "title": "현관", "scene": "life_sy_shoes", "taken": "12월 21일 08:18", "place": "마포구", "file": "IMG_1751.JPG", "caption": "출근 전에 벗어 둔 운동화."},
+	]
+	pockets = {
+		"music": {"title": "음악", "now": "밤 버스", "detail": "일시 정지 · 어제 23:08", "elapsed": "1:12", "length": "3:48", "rows": [["작업실", "재생 목록 · 18곡"], ["비 오는 날", "재생 목록 · 11곡"], ["걸어갈 때", "재생 목록 · 7곡"]], "footer": "마지막 재생은 12월 26일 23:08입니다."},
+		"health": {"title": "건강", "stats": [["걸음", "4,812"], ["수면", "5시간 12분"], ["평균 수면", "이번 주 6시간"]], "rows": [["이번 주", "걸음이 저녁에 몰려 있습니다"]], "footer": "건강 데이터는 이 휴대폰에만 있습니다."},
+		"calendar": {"title": "캘린더", "rows": [["12월 24일", "작업실 마감"], ["12월 26일", "버스 · 마포"], ["12월 27일", "일정 없음"]], "footer": "오늘은 더 이상 일정이 없습니다."},
+		"news": {"title": "뉴스", "rows": [["날씨", "마포구, 밤사이 흐리고 쌀쌀함"], ["지역", "성미산 일대 주말 시장 휴무"], ["문화", "연희동 소극장 연말 공연 매진"]], "footer": "관심 지역은 마포구입니다."},
+	}
+
+
 func new_run() -> CaseRuntime:
 	return AddresseeRun.new()
 

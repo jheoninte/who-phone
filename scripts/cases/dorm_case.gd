@@ -137,6 +137,23 @@ func _init() -> void:
 	location = {"on": true, "rows": [{"title": "위치 서비스"}, {"title": "나의 찾기", "value": "켬"}], "footer": "마지막 위치는 생활관입니다. 층까지는 남지 않습니다."}
 
 
+	account = "seorin.han@메일 · 클라우드"
+	storage = "128GB 중 72GB 사용"
+	extras = ["music", "calendar", "delivery", "health"]
+	life = [
+		{"id": "life_notes", "title": "노트", "scene": "life_sr_notes", "taken": "12월 20일 16:22", "place": "관악구", "file": "IMG_0477.JPG", "caption": "덮어 둔 노트와 형광펜."},
+		{"id": "life_snack", "title": "책상", "scene": "life_sr_snack", "taken": "12월 19일 23:48", "place": "관악구", "file": "IMG_0460.JPG", "caption": "기숙사 책상의 과자와 생수."},
+		{"id": "life_campus", "title": "캠퍼스", "scene": "life_sr_campus", "taken": "12월 18일 16:55", "place": "관악구", "file": "IMG_0442.JPG", "caption": "수업이 끝난 뒤의 캠퍼스 길."},
+		{"id": "life_card", "title": "식당", "scene": "life_sr_card", "taken": "12월 17일 12:08", "place": "관악구", "file": "IMG_0429.JPG", "caption": "다 먹은 그릇과 구겨 둔 냅킨."},
+	]
+	pockets = {
+		"music": {"title": "음악", "now": "통학", "detail": "일시 정지 · 23:41", "elapsed": "2:06", "length": "3:21", "rows": [["과제할 때", "재생 목록 · 24곡"], ["잠들기 전", "재생 목록 · 9곡"], ["도서관", "재생 목록 · 16곡"]], "footer": "마지막 재생은 12월 21일 23:41입니다."},
+		"calendar": {"title": "캘린더", "rows": [["12월 18일", "과제 제출"], ["12월 21일", "스터디"], ["12월 23일", "오전 수업"]], "footer": "내일 오전 수업이 있습니다."},
+		"delivery": {"title": "배달", "address": "기본 주소 · 생활관 정문", "rows": [["12월 20일", "떡볶이 · 배달 완료"], ["12월 17일", "치킨 · 배달 완료"], ["12월 14일", "편의점 · 배달 완료"]], "footer": "기숙사 앞에서는 정문 수령으로 되어 있습니다."},
+		"health": {"title": "건강", "stats": [["걸음", "7,418"], ["수면", "4시간 36분"], ["평균 수면", "이번 주 5시간"]], "rows": [["이번 주", "걸음은 캠퍼스와 생활관 사이에 몰려 있습니다"]], "footer": "건강 데이터는 이 휴대폰에만 있습니다."},
+	}
+
+
 func new_run() -> CaseRuntime:
 	return DormRun.new()
 

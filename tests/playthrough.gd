@@ -394,8 +394,21 @@ func reply_unknown(text: String, name: String, tid := "unknown") -> void:
 
 func phone_open_last_photo() -> void:
 	var library := phone.run.library()
-	var index := library.size() - 1
-	await tap(Vector2(65 + (index % 3) * 131, 154 + 65 + (index / 3) * 131))
+	await phone_open_photo_at(library.size() - 1)
+
+
+func phone_open_photo(photo_id: String) -> void:
+	var library := phone.run.library()
+	for index in library.size():
+		if library[index]["id"] == photo_id:
+			await phone_open_photo_at(index)
+			return
+	check("photo in library: " + photo_id, false)
+
+
+func phone_open_photo_at(index: int) -> void:
+	var side := (Ui.W - 4.0) / 3.0
+	await tap(Vector2((index % 3) * (side + 2.0) + side * 0.5, 154.0 + (index / 3) * (side + 2.0) + side * 0.5))
 
 
 func go_home() -> void:
@@ -1839,7 +1852,7 @@ func room() -> void:
 	await go_home()
 	phone.open_app("photos")
 	await wait(0.8)
-	await tap(Vector2(65, 219))
+	await phone_open_photo("bar")
 	await wait(0.8)
 	await snap("room_bar")
 	check("bar receipt seen", phone.run.saw_bar)
@@ -1889,7 +1902,7 @@ func room() -> void:
 	await wait(1.0)
 	phone.open_app("photos")
 	await wait(0.7)
-	await phone_open_last_photo()
+	await phone_open_photo("morning612")
 	await wait(0.8)
 	check("morning door seen", phone.run.morning_photo_seen)
 	await go_home()
@@ -1943,7 +1956,7 @@ func dorm() -> void:
 	await go_home()
 	phone.open_app("photos")
 	await wait(0.8)
-	await tap(Vector2(65, 219))
+	await phone_open_photo("receipt")
 	await wait(0.8)
 	await snap("dorm_receipt")
 	check("receipt seen", phone.run.saw_receipt)
@@ -1993,7 +2006,7 @@ func dorm() -> void:
 	await wait(1.0)
 	phone.open_app("photos")
 	await wait(0.7)
-	await phone_open_last_photo()
+	await phone_open_photo("morningroof")
 	await wait(0.8)
 	check("morning roof seen", phone.run.morning_photo_seen)
 	await go_home()
@@ -2047,7 +2060,7 @@ func taxi() -> void:
 	await go_home()
 	phone.open_app("photos")
 	await wait(0.8)
-	await tap(Vector2(65, 219))
+	await phone_open_photo("ticket")
 	await wait(0.8)
 	await snap("taxi_ticket")
 	check("slip seen", phone.run.saw_ticket)
@@ -2097,7 +2110,7 @@ func taxi() -> void:
 	await wait(1.0)
 	phone.open_app("photos")
 	await wait(0.7)
-	await phone_open_last_photo()
+	await phone_open_photo("morningseat")
 	await wait(0.8)
 	check("morning seat seen", phone.run.morning_photo_seen)
 	await go_home()

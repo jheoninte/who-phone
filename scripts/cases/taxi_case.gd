@@ -137,6 +137,23 @@ func _init() -> void:
 	location = {"on": true, "rows": [{"title": "위치 서비스"}, {"title": "나의 찾기", "value": "켬"}], "footer": "마지막 위치는 합정입니다. 내린 골목까지는 남지 않습니다."}
 
 
+	account = "dokyeong.lee@메일 · 클라우드"
+	storage = "128GB 중 91GB 사용"
+	extras = ["music", "transit", "bank", "delivery"]
+	life = [
+		{"id": "life_cafe", "title": "카페", "scene": "life_dk_cafe", "taken": "12월 21일 15:36", "place": "마포구", "file": "IMG_0211.JPG", "caption": "창가 자리의 아이스 커피."},
+		{"id": "life_bag", "title": "현관", "scene": "life_dk_bag", "taken": "12월 20일 19:14", "place": "마포구", "file": "IMG_0196.JPG", "caption": "현관에 내려 둔 가방과 열쇠."},
+		{"id": "life_street", "title": "거리", "scene": "life_dk_street", "taken": "12월 19일 18:47", "place": "마포구", "file": "IMG_0180.JPG", "caption": "비 온 뒤의 저녁 거리."},
+		{"id": "life_sink", "title": "욕실", "scene": "life_dk_sink", "taken": "12월 18일 08:05", "place": "마포구", "file": "IMG_0162.JPG", "caption": "출근 전의 세면대."},
+	]
+	pockets = {
+		"music": {"title": "음악", "now": "퇴근길", "detail": "일시 정지 · 22:16", "elapsed": "1:33", "length": "3:56", "rows": [["혼자 걷는 밤", "재생 목록 · 15곡"], ["아침", "재생 목록 · 8곡"], ["버스", "재생 목록 · 12곡"]], "footer": "마지막 재생은 12월 22일 22:16입니다."},
+		"transit": {"title": "교통", "balance": "12,400원", "detail": "최근 사용 · 망원", "rows": [["12월 22일", "망원 · 버스"], ["12월 21일", "홍대입구 · 지하철"], ["12월 20일", "합정 · 버스"]], "footer": "교통카드는 이 휴대폰에 등록되어 있습니다."},
+		"bank": {"title": "은행", "balance": "642,180원", "account": "주거래 · 생활비", "rows": [["12월 21일", "카페 · 5,500원"], ["12월 20일", "교통 · 1,500원"], ["12월 19일", "편의점 · 3,200원"], ["12월 18일", "점심 · 8,000원"]], "footer": "최근 이체는 없습니다."},
+		"delivery": {"title": "배달", "address": "기본 주소 · 망원동", "rows": [["12월 21일", "마라탕 · 배달 완료"], ["12월 18일", "김밥 · 배달 완료"], ["12월 15일", "생수 · 배달 완료"]], "footer": "최근 주문은 문 앞에 두기로 되어 있습니다."},
+	}
+
+
 func new_run() -> CaseRuntime:
 	return TaxiRun.new()
 

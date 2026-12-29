@@ -73,6 +73,16 @@ var first_shot := 0
 var wifi := {}
 var charged := ""
 var location := {}
+## Apps this owner installed beyond the shared set. Shown under the shared icons.
+var extras: Array = []
+## Short line under the owner's name in Settings.
+var account := "계정, 클라우드"
+## Shown in Settings, under 이 휴대폰에 관하여.
+var storage := "128GB 중 96GB 사용"
+## Mundane library photos. They are not story evidence.
+var life: Array = []
+## Content for each extra app: title and rows of [heading, detail].
+var pockets := {}
 
 
 func new_run() -> CaseRuntime:
