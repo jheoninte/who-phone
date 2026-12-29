@@ -8,13 +8,13 @@
 | --- | --- |
 | 번들 ID | `com.interest.whophone` (확정) |
 | App Store Connect 앱 | 만들어짐. Apple ID `6853355164`, SKU `whophone` |
-| TestFlight | 0.1.0 (3)이 내부 그룹 "내부 테스트"에 연결됨 |
-| 빌드 3이 담은 코드 | 커밋 `45b1d42`. **객실 614는 들어 있지 않음** |
-| 다음 빌드 번호 | 4. 프리셋의 `application/version`은 이미 4입니다 |
+| TestFlight | 1.0 (4)가 내부 그룹 "내부 테스트"에 연결됨 |
+| 빌드 4가 담은 코드 | 커밋 `0308058`. 객실 614와 제품명을 뺀 화면이 들어 있음 |
+| 다음 빌드 번호 | 5. 프리셋의 `application/version`은 아직 4입니다 |
 | 스토어 버전 | 프리셋의 `application/short_version`은 1.0입니다. App Store Connect의 버전 1.0과 맞습니다 |
 | 심사 제출 | 하지 않음 |
 
-빌드 3의 시작 속도는 실제 아이폰에서 아직 확인되지 않았습니다.
+빌드 3과 4의 시작 속도는 실제 아이폰에서 아직 확인되지 않았습니다.
 
 ## 시작할 때 검은 화면
 
@@ -24,10 +24,10 @@
 
 빌드 3에 넣은 수정:
 
-- `project.godot`의 `run/low_processor_mode.ios=false`. 배터리를 더 쓰지만, 빌드 3 결과가 나오기 전에는 되돌리지 않습니다.
+- `project.godot`의 `run/low_processor_mode.ios=false`. 배터리를 더 쓰지만, 빌드 4 결과가 나오기 전에는 되돌리지 않습니다.
 - 시작 화면 그림: `assets/boot.png`, `ios/launch@2x.png`, `ios/launch@3x.png`
 
-확인 방법: TestFlight에서 빌드 3을 깔고, 화면을 건드리지 않은 채 사건 목록이 나올 때까지 몇 초인지 잽니다.
+확인 방법: TestFlight에서 빌드 4를 깔고, 화면을 건드리지 않은 채 사건 목록이 나올 때까지 몇 초인지 잽니다.
 
 ## 새 빌드 만들어 올리기
 
@@ -41,15 +41,18 @@
 
 순서:
 
-1. `main`을 받습니다. iOS 프리셋의 `application/version`이 올릴 번호와 같은지 확인합니다. 지금 값은 4입니다. 같은 번호는 다시 올릴 수 없습니다.
+1. `main`을 받습니다. iOS 프리셋의 `application/version`이 올릴 번호와 같은지 확인합니다. 지금 값은 4이고 이미 올렸으므로 다음에는 5로 올려 커밋합니다. 같은 번호는 다시 올릴 수 없습니다.
 2. 맥에서만 `application/app_store_team_id`를 채웁니다. 커밋하지 않습니다.
 3. Xcode 프로젝트를 만듭니다. 프리셋은 `export_project_only=true`라 여기까지만 합니다.
 
    ```bash
    mkdir -p build/ios
+   touch build/.gdignore
    ~/dev-build/tools/godot-4.8/Godot.app/Contents/MacOS/Godot --headless --path . --import
    ~/dev-build/tools/godot-4.8/Godot.app/Contents/MacOS/Godot --headless --path . --export-release "iOS" build/ios/who-phone.ipa
    ```
+
+   `build/.gdignore`가 없으면 Godot이 이전 빌드의 아이콘까지 읽으려다 오류를 냅니다.
 
 4. `build/ios/who-phone.xcodeproj`를 Xcode로 열고 대상을 Any iOS Device로 둔 뒤 Product > Archive를 합니다. 서명은 자동 서명입니다.
 5. Organizer에서 Distribute App > App Store Connect > Upload를 고릅니다.
@@ -67,8 +70,8 @@
 
 ## 출시 전에 남은 일
 
-1. 빌드 3의 시작 시간 확인
-2. 빌드 4 만들기. 설명과 스크린샷 5번에는 객실 614가 나오지만 빌드 3에는 없습니다. 빌드 4에는 객실 614와, 제품명 문구를 고친 화면이 들어갑니다.
+1. 빌드 4의 시작 시간과 객실 614 확인
+2. App Store Connect의 버전 1.0에서 출시할 빌드를 4로 바꾸기. 전에는 빌드 1이 선택되어 있었습니다.
 3. App Store Connect에 고친 문안과 스크린샷을 다시 넣기. 저장소의 문안과 스크린샷은 제품명을 빼 두었습니다. Connect에 저장된 값은 아직 이전 문안일 수 있습니다.
 4. 이 게임의 개인정보 처리방침 URL과 지원 URL. 문안은 `store/privacy-ko.md`, `store/support-ko.md`에 있고, 공개 주소는 아직 없습니다.
 5. 연령 등급 설문. 답할 내용은 `store/app-store-ko.md`에 있습니다.
