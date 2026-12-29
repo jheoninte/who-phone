@@ -9,6 +9,13 @@ const WIDE := Vector2(980, 640)
 
 var _board: Control
 var _wide := false
+var _pan: Pan
+var _held := false
+var _dragging := false
+var _from := Vector2.ZERO
+var _at := Vector2.ZERO
+var _speed := Vector2.ZERO
+var _moved_at := 0
 
 
 func _ready() -> void:
@@ -23,27 +30,97 @@ func _build() -> void:
 	var space := WIDE if _wide else TALL
 	if _board:
 		_board.queue_free()
+	_pan = null
+	_held = false
+	_dragging = false
 	_board = Ui.blank(self, Rect2(Vector2.ZERO, space))
 	var left := 40.0 if _wide else 24.0
 	Ui.label(_board, "수신인", Rect2(left, 40, 300, 48), 34, Color.WHITE, 700)
 	Ui.label(_board, "주인이 없는 폰을 열고, 무슨 일이 있었는지 맞춥니다.", Rect2(left, 88, space.x - left * 2.0, 26), 15, Color(1, 1, 1, 0.6))
 	var cases := CaseShelf.cases()
 	var many := cases.size() > 2
+	var host: Control = _board
+	var origin := 0.0
+	if cases.size() > 3:
+		var pan := Pan.make(_board, Rect2(0, 118, space.x, space.y - 118))
+		_pan = pan
+		host = pan.content
+		origin = 8.0
+		var rows := cases.size() if not _wide else ceili(cases.size() / 3.0)
+		var row_h := 232.0 if _wide else 214.0
+		pan.content.size = Vector2(space.x, origin + rows * row_h + 50.0)
+		pan.set_extent(pan.content.size.y)
 	for i in cases.size():
 		var spot: Rect2
-		if _wide:
+		if _wide and cases.size() > 3:
+			var width := 292.0
+			spot = Rect2(28.0 + (i % 3) * (width + 14.0), origin + floori(i / 3.0) * 232.0, width, 220)
+		elif _wide:
 			var width := 292.0 if many else 444.0
 			spot = Rect2(28.0 + i * (width + 14.0), 148, width, 400)
 		elif many:
-			spot = Rect2(left, 122 + i * 214.0, space.x - left * 2.0, 204)
+			spot = Rect2(left, origin + (4.0 if cases.size() > 3 else 122.0) + i * 214.0, space.x - left * 2.0, 204)
 		else:
 			spot = Rect2(left, 134 + i * 326.0, space.x - left * 2.0, 312)
-		_card(cases[i], spot)
+		_card(host, cases[i], spot)
 	var foot := 572.0 if _wide else (768.0 if many else 790.0)
-	Ui.label(_board, "다음 폰은 아직 도착하지 않았습니다.", Rect2(left, foot, space.x - left * 2.0, 26), 14, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
+	if cases.size() > 3:
+		foot = host.size.y - 44.0
+	Ui.label(host, "다음 폰은 아직 도착하지 않았습니다.", Rect2(left, foot, space.x - left * 2.0, 26), 14, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
 	if Analytics.collecting:
-		Ui.label(_board, "Google Analytics로 이용 통계를 수집합니다.", Rect2(left, foot + 25.0, space.x - left * 2.0, 20), 12, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
+		Ui.label(host, "Google Analytics로 이용 통계를 수집합니다.", Rect2(left, foot + 25.0, space.x - left * 2.0, 20), 12, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
 	_fit()
+
+
+## The list sits outside the phone, so it has to scroll itself. A drag that starts
+## on a button still moves the list, and the button does not fire.
+func _input(event: InputEvent) -> void:
+	if _pan == null or not visible:
+		return
+	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		if event.pressed and _over_pan(event.position):
+			var way := -1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0
+			_pan.wheel(way * 46.0 * maxf(event.factor, 0.2))
+			get_viewport().set_input_as_handled()
+	elif event is InputEventPanGesture and _over_pan(event.position):
+		_pan.wheel(event.delta.y * 24.0)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed and _over_pan(event.position):
+			_held = true
+			_dragging = false
+			_from = _pan_local(event.position)
+			_at = _from
+			_speed = Vector2.ZERO
+			_moved_at = Time.get_ticks_usec()
+			_pan.press(_from)
+		elif not event.pressed and _held:
+			if _dragging:
+				_pan.drag_end(_at - _from, _speed)
+				get_viewport().set_input_as_handled()
+			_held = false
+			_dragging = false
+	elif event is InputEventMouseMotion and _held:
+		var pos := _pan_local(event.position)
+		var step := pos - _at
+		if not _dragging and (pos - _from).length() > 10.0 and absf(pos.y - _from.y) >= absf(pos.x - _from.x):
+			_dragging = true
+			_pan.drag_begin(_from)
+		if _dragging:
+			var now := Time.get_ticks_usec()
+			_speed = step / maxf((now - _moved_at) / 1000000.0, 0.001)
+			_moved_at = now
+			_pan.drag(pos - _from, step)
+			_at = pos
+			get_viewport().set_input_as_handled()
+
+
+func _over_pan(global_pos: Vector2) -> bool:
+	return _pan.get_global_rect().has_point(global_pos)
+
+
+func _pan_local(global_pos: Vector2) -> Vector2:
+	return _pan.get_global_transform().affine_inverse() * global_pos
 
 
 func _fit() -> void:
@@ -56,9 +133,9 @@ func _fit() -> void:
 	_board.position = (size - space * zoom) * 0.5
 
 
-func _card(case: CaseFile, spot: Rect2) -> void:
+func _card(host: Control, case: CaseFile, spot: Rect2) -> void:
 	var saved := AutoSave.read(case)
-	var paper := Ui.panel(_board, spot, Color("171a21"), 24)
+	var paper := Ui.panel(host, spot, Color("171a21"), 24)
 	var compact := spot.size.y < 240.0 or spot.size.x < 340.0
 	var tall := spot.size.y - (24.0 if compact else 40.0)
 	var inset := 12.0 if compact else 20.0

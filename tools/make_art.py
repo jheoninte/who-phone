@@ -202,8 +202,32 @@ def lost_map():
     save("photos/lost_map.svg", (720, 640), (1440, 1280), body)
 
 
+def dorm_map():
+    body = blocks(47)
+    body += path("M70 70 L250 70 L250 230 L70 230 Z", "#d5e4c8")
+    body += path("M430 360 L680 360 L680 560 L430 560 Z", "#d7e0ea")
+    for d, w in (("M-10 280 L730 270", 7), ("M-10 470 L730 490", 7), ("M180 -10 L200 650", 7),
+                 ("M520 -10 L500 650", 7)):
+        body += stroke(d, "#d8d2c6", w + 3) + stroke(d, "#ffffff", w)
+    body += stroke("M-10 150 L730 170", "#e8b84a", 16) + stroke("M-10 150 L730 170", "#ffdf8e", 13)
+    save("photos/dorm_map.svg", (720, 640), (1440, 1280), body)
+
+
+def taxi_map():
+    body = blocks(63)
+    body += path("M-10 430 Q180 390 360 430 T730 410 L730 650 L-10 650 Z", "#a6d3f2")
+    for d, w in (("M-10 120 L730 100", 7), ("M-10 300 L730 320", 7), ("M120 -10 L140 650", 7),
+                 ("M400 -10 L380 650", 7), ("M620 -10 L640 650", 6)):
+        body += stroke(d, "#d8d2c6", w + 3) + stroke(d, "#ffffff", w)
+    body += stroke("M-10 220 L730 200", "#e8b84a", 16) + stroke("M-10 220 L730 200", "#ffdf8e", 13)
+    body += stroke("M40 560 L700 520", "#d8d2c6", 10) + stroke("M40 560 L700 520", "#fff", 7)
+    save("photos/taxi_map.svg", (720, 640), (1440, 1280), body)
+
+
 if __name__ == "__main__":
     app_icons()
     symbols()
     city_map()
     lost_map()
+    dorm_map()
+    taxi_map()
