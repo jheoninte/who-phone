@@ -267,7 +267,7 @@ func calls() -> Array:
 
 func photos() -> Array:
 	return [
-		{"id": "bar", "title": "바", "scene": "room_bar", "taken": "12월 18일 22:14", "place": "성동구 성수동", "file": "IMG_0761.JPG", "caption": "바 테이블. 와인 잔이 두 개 있고, 뒤집힌 영수증과 카드 전표가 놓여 있다. 사람은 없다."},
+		{"id": "bar", "title": "바", "scene": "room_bar", "taken": "12월 18일 22:14", "place": "성동구 성수동", "file": "IMG_0761.JPG", "caption": "바 테이블. 와인 잔이 두 개 있고, 영수증과 카드 전표가 놓여 있다. 사람은 없다."},
 		{"id": "hall", "title": "6층 복도", "scene": "room_hall", "taken": "12월 18일 22:51", "place": "성동구 성수동", "file": "IMG_0764.JPG", "caption": "왼쪽 문에 612, 오른쪽 문에 614가 보인다. 두 문 모두 닫혀 있다."},
 		{"id": "bed", "title": "614호", "scene": "room_bed", "taken": "12월 18일 23:06", "place": "성동구 성수동", "file": "IMG_0768.JPG", "caption": "이불이 흐트러진 침대. 왼쪽 베개 위에 검은 휴대전화가 놓여 있다. 창밖은 밤이고, 사람은 없다."},
 	]
