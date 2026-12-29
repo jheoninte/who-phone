@@ -64,7 +64,7 @@ func _room_choice() -> void:
 	await wait(0.6)
 	await swipe(Vector2(195, 740), Vector2(195, 300), 0.2)
 	await wait(0.5)
-	await digits("2214")
+	await digits("0416")
 	await wait(1.0)
 	_need("room unlocked", not phone.locked)
 	await until("wife calls", func() -> bool: return phone.phone_call.visible, 40)
