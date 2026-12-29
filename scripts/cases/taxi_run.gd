@@ -12,6 +12,8 @@ var step := 0
 var step_at := 0
 var nudge_at := 0
 var morning_at := 0
+var saw_hapjeong := false
+var saw_mangwon := false
 
 const NEVER := -1
 
@@ -24,12 +26,16 @@ func photo_marks(pid: String) -> void:
 
 
 func mark_place(place_id: String) -> void:
-	if place_id == "hapjeong" or place_id == "gangnam":
+	if place_id == "hapjeong":
+		saw_hapjeong = true
+	if place_id == "mangwon":
+		saw_mangwon = true
+	if place_id == "hapjeong" or place_id == "gangnam" or place_id == "mangwon":
 		saw_map = true
 
 
 func has_everything() -> bool:
-	return call_handled and note_opened and saw_mirror
+	return call_handled and saw_hapjeong and saw_mangwon and saw_mirror
 
 
 func can_offer_choice() -> bool:
@@ -54,9 +60,9 @@ func closing_note(ending: String) -> String:
 				return "\n\n대신 당신이 한 줄을 덧붙입니다. 저장되지 않은 번호는 자신을 준호라고 했습니다."
 		"taxi_morning_police":
 			if saw_mirror and named_junho:
-				return "\n\n지워진 백미러 사진과, 자신을 준호라고 한 번호도 함께 적습니다."
+				return "\n\n목적지와 다른 하차 지점, 지워진 백미러 사진, 자신을 준호라고 한 번호도 함께 적습니다."
 			if saw_mirror:
-				return "\n\n최근 삭제된 항목에 남아 있던 백미러 사진도 함께 냅니다."
+				return "\n\n합정이 목적지가 아니었다는 경로와, 최근 삭제된 백미러 사진도 함께 냅니다."
 	return ""
 
 
@@ -76,14 +82,16 @@ func clue_lines() -> PackedStringArray:
 		lines.append("모른다는 대답")
 	if note_opened:
 		lines.append("오늘의 메모")
-	if saw_map:
-		lines.append("합정 위치")
+	if saw_hapjeong:
+		lines.append("합정 하차")
+	if saw_mangwon:
+		lines.append("망원 목적지")
 	if mail_opened:
 		lines.append("내리기 전에")
 	if deleted_seen:
 		lines.append("삭제된 사진")
 	if cloud_opened:
-		lines.append("준호가 한 말")
+		lines.append("백미러의 번호")
 	if arrived:
 		lines.append("골목의 사진")
 	if morning_photo_seen:
@@ -105,20 +113,22 @@ func hint_text(unlocked: bool) -> String:
 		if not morning_mail_read:
 			return "메일함에 유실물 접수 기록이 있습니다."
 		if not cloud_opened:
-			return "클라우드의 잠긴 백업을 보세요. 오늘 밤 그가 택시를 탄 시각입니다."
+			return "클라우드의 잠긴 백업을 보세요. 백미러에 남은 번호가 그 안에 있습니다."
 		return "저장되지 않은 번호가 폰을 누구에게 줄지 묻습니다."
 	if not call_handled:
 		return "잠시 기다리면 언니의 전화가 옵니다. 받거나 거절한 뒤의 문자를 보세요."
 	if not saw_ticket:
 		return "사진의 좌석 쪽지를 보세요. 적힌 시각이 남아 있습니다."
+	if not saw_hapjeong or not saw_mangwon:
+		return "지도를 보세요. 호출의 목적지는 망원이고, 마지막 위치는 합정입니다."
 	if not deleted_unlocked:
 		return "사진의 최근 삭제된 항목을 여세요. 암호는 잠금과 같습니다."
 	if not saw_mirror:
-		return "삭제된 사진을 보세요. 찍힌 곳은 집이 아닙니다."
+		return "삭제된 사진을 보세요. 백미러에 뒤에 있던 차가 남아 있습니다."
 	if not note_opened:
-		return "메모의 '오늘'을 여세요. 휴대폰 암호와 같습니다."
+		return "메모의 '오늘'과 '귀가'를 보세요. 폰을 좌석에 둔 이유가 적혀 있습니다."
 	if not mail_opened:
-		return "메일함의 잠긴 메모를 여세요. 암호는 폰을 좌석에 두고 내린 시각입니다."
+		return "메일함의 잠긴 메모를 여세요. 암호는 앞유리 사진의 촬영 시각입니다."
 	if not arrived and not choice_offered:
 		return "볼 것은 다 봤습니다. 준호가 곧 택시 쪽으로 옵니다."
 	return "언니가 동생 폰을 달라고 합니다. 그 답에 따라 밤이 갈립니다."
@@ -141,8 +151,8 @@ func stall_hint() -> Dictionary:
 		return stall_note("messages", "메시지", "언니의 물음에 답해 보세요. 그 답에 따라 밤이 갈립니다.", true)
 	if not call_handled:
 		return {}
+	if not saw_hapjeong or not saw_mangwon:
+		return stall_note("map", "지도", "방문한 장소를 열어 목적지와 마지막 위치를 비교해 보세요.")
 	if not deleted_unlocked or not saw_mirror:
 		return stall_note("photos", "사진", "최근 삭제된 항목을 확인해 보세요.")
-	if not note_opened:
-		return stall_note("notes", "메모", "잠긴 메모가 있습니다. 열어 보세요.")
 	return {}

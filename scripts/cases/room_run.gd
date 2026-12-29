@@ -118,7 +118,7 @@ func hint_text(unlocked: bool) -> String:
 	if not note_opened:
 		return "메모의 '오늘'을 여세요. 휴대폰 암호와 같습니다."
 	if not mail_opened:
-		return "메일함의 잠긴 메모를 여세요. 암호는 폰을 방에 두고 나간 시각입니다."
+		return "메일함의 잠긴 메모를 여세요. 암호는 삭제된 문 사진의 촬영 시각입니다."
 	if not arrived and not choice_offered:
 		return "볼 것은 다 봤습니다. 서하가 곧 로비로 내려옵니다."
 	return "아내가 남편 폰을 달라고 합니다. 그 답에 따라 밤이 갈립니다."
