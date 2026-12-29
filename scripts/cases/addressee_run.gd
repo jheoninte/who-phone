@@ -162,9 +162,7 @@ func stall_hint() -> Dictionary:
 	if not call_handled:
 		return {}
 	if not replied.has("yunjae") and not replied.has("unknown"):
-		if pressure >= 2:
-			return stall_note("messages", "메시지", "온 문자에 답장하면 다음 연락이 옵니다.", true)
-		return {}
+		return stall_note("messages", "메시지", "온 문자에 답장하면 다음 연락이 옵니다.")
 	if not saw_entrance and not note_opened:
 		return stall_note("messages", "메시지", "알 수 없는 번호가 보낸 사진을 보거나, 잠긴 메모를 열어 보세요.")
 	if final_sent and not ended:

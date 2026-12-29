@@ -447,7 +447,8 @@ func passcode_ad(parent: Control, dark: bool, top: float, code: String) -> void:
 
 ## After a quiet stretch, the phone points at the record that is holding the night still.
 func _watch_stall() -> void:
-	var blocked := locked or ending.visible or phone_call.visible or alert.visible or hint_ad.visible
+	## A locked phone still needs the reminder. notify() wakes the lock screen and leaves the notice there.
+	var blocked := ending.visible or phone_call.visible or alert.visible or hint_ad.visible
 	var hint: Dictionary = run.stall_hint()
 	## An unread message used to hold the quiet timer at zero, so a phone left alone
 	## never raised the reminder. The reminder itself waits until the story has gone quiet.
