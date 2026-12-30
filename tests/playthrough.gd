@@ -2574,6 +2574,7 @@ func music() -> void:
 	await tap_text("작업실")
 	await wait(0.7)
 	await snap("music_list")
+	phone.cards["music"].view._pocket["songs"]["황동"] = "no_such_file"
 	await tap_text("황동")
 	await wait(0.4)
 	check("a song that is not on the phone says so", phone.alert.visible and phone.sound.song == "")

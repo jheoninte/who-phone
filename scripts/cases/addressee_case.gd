@@ -336,7 +336,7 @@ func _init() -> void:
 	]
 	pockets = {
 		"music": {"title": "음악", "now": "밤 버스", "detail": "일시 정지 · 어제 23:08", "elapsed": "1:12", "length": "3:48",
-			"songs": {"사포질 소리": "sandpaper", "막차 시간표": "last_bus", "아직 켜진 집": "still_lit"},
+			"songs": {"사포질 소리": "sandpaper", "오후 세 시의 먼지": "dust_at_three", "라디오를 켜 둔 채로": "radio_left_on", "황동": "brass", "창가 자리": "window_seat", "우산 하나": "one_umbrella", "창틀": "window_frame", "막차 시간표": "last_bus", "젖은 신발": "wet_shoes", "성미산로": "seongmisan_ro", "가로등 세 개": "three_streetlights", "아직 켜진 집": "still_lit", "밤 버스": "night_bus"},
 			"covers": {"작업실": "life_sy_desk", "비 오는 날": "life_sy_plant", "걸어갈 때": "wallpaper"}, "rows": [
 			["작업실", "재생 목록 · 5곡", "사포질 소리\n오후 세 시의 먼지\n라디오를 켜 둔 채로\n황동\n창가 자리"],
 			["비 오는 날", "재생 목록 · 4곡", "우산 하나\n창틀\n막차 시간표\n젖은 신발"],

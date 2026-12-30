@@ -92,8 +92,12 @@ func _play(title: String, list: String) -> void:
 
 func _open_current() -> void:
 	if os.sound.song == "":
-		os.alert.present(str(_pocket["now"]), "이 휴대폰에 저장하지 않은 곡입니다.", [["확인", Callable()]])
-		return
+		## Picks up the song the owner stopped, at the second where it was stopped.
+		var title := str(_pocket["now"])
+		if path_of(_pocket, title) == "":
+			os.alert.present(title, "이 휴대폰에 저장하지 않은 곡입니다.", [["확인", Callable()]])
+			return
+		os.sound.play_song(title, load(path_of(_pocket, title)), _seconds(str(_pocket["elapsed"])))
 	for list: Array in _pocket["rows"]:
 		if os.sound.song in str(list[2]).split("\n"):
 			_player(os.sound.song, str(list[0]))

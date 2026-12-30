@@ -94,13 +94,13 @@ func set_air(sound: String) -> void:
 
 
 ## Like the real thing, music ignores the silent switch and follows the volume buttons.
-func play_song(title: String, stream: AudioStream) -> void:
+func play_song(title: String, stream: AudioStream, from := 0.0) -> void:
 	song = title
 	_song_paused = false
 	_song.stream = stream
 	_song.volume_db = linear_to_db(maxf(volume, 0.001))
 	_song.stream_paused = false
-	_song.play()
+	_song.play(from if from < stream.get_length() else 0.0)
 
 
 func toggle_song() -> void:
