@@ -14,7 +14,9 @@ const APPS := {
 	"music": preload("res://scripts/apps/extra_app.gd"), "calendar": preload("res://scripts/apps/extra_app.gd"),
 	"health": preload("res://scripts/apps/extra_app.gd"), "bank": preload("res://scripts/apps/extra_app.gd"),
 	"transit": preload("res://scripts/apps/extra_app.gd"), "delivery": preload("res://scripts/apps/extra_app.gd"),
-	"news": preload("res://scripts/apps/extra_app.gd"),
+	"news": preload("res://scripts/apps/extra_app.gd"), "market": preload("res://scripts/apps/extra_app.gd"),
+	"browser": preload("res://scripts/apps/kept_app.gd"), "clock": preload("res://scripts/apps/kept_app.gd"),
+	"feed": preload("res://scripts/apps/kept_app.gd"), "voice": preload("res://scripts/apps/kept_app.gd"),
 }
 const SLOP := 9.0
 const HOME_EDGE := 88.0
@@ -535,6 +537,11 @@ func open_app(app_id: String, what := {}) -> void:
 		return
 	if shades.any_open():
 		shades.close()
+	## An app that only answers with one line never opens a window.
+	var shut: Array = CaseFile.current.pockets.get(app_id, {}).get("shut", [])
+	if not shut.is_empty():
+		alert.present(shut[0], shut[1], [["확인", Callable()]])
+		return
 	clear_notices(app_id, what.get("thread", ""))
 	if front == app_id and not switching:
 		cards[app_id].view.opened(what)

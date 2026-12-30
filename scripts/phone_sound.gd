@@ -10,6 +10,7 @@ var silent := false
 var _bank := {}
 var _voices: Array[AudioStreamPlayer] = []
 var _looper: AudioStreamPlayer
+var _memo: AudioStreamPlayer
 var _next := 0
 
 
@@ -20,6 +21,8 @@ func _ready() -> void:
 		_voices.append(voice)
 	_looper = AudioStreamPlayer.new()
 	add_child(_looper)
+	_memo = AudioStreamPlayer.new()
+	add_child(_memo)
 
 
 ## Alert sounds respect the silent switch and buzz instead, like the real thing.
@@ -45,6 +48,7 @@ func play(sound: String, gain := -5.0) -> void:
 
 
 func start_loop(sound: String, gain := -6.0) -> void:
+	stop_memo()
 	_looper.stream = _stream(sound)
 	_looper.volume_db = gain + linear_to_db(maxf(volume, 0.001))
 	_looper.play()
@@ -52,6 +56,31 @@ func start_loop(sound: String, gain := -6.0) -> void:
 
 func stop_loop() -> void:
 	_looper.stop()
+
+
+## A recording plays on its own channel. A ringing call cuts it off.
+func play_memo(sound: String) -> void:
+	_memo.stream = _stream(sound)
+	_memo.volume_db = linear_to_db(maxf(volume, 0.001))
+	_memo.play()
+
+
+func stop_memo() -> void:
+	_memo.stop()
+
+
+## Loudness of a recording in equal slices, for drawing its waveform.
+func peaks(sound: String, count: int, seconds: float) -> PackedFloat32Array:
+	var wav := _stream(sound)
+	var total := wav.data.size() / 2
+	var slice := maxi(int(seconds * wav.mix_rate / count), 1)
+	var out := PackedFloat32Array()
+	for i in count:
+		var top := 0
+		for k in range(0, slice, 7):
+			top = maxi(top, absi(wav.data.decode_s16(((i * slice + k) % total) * 2)))
+		out.append(top / 32767.0)
+	return out
 
 
 func tone(digit: String) -> void:
@@ -108,6 +137,41 @@ func _build(sound: String) -> AudioStreamWAV:
 			return _render(1.5, func(t: float) -> float:
 				var into := fmod(t, 0.5)
 				return sin(TAU * 2350.0 * t) * 0.4 * minf(into * 300.0, 1.0) if into < 0.11 else 0.0)
+		## Recordings kept in the voice memo app. A lower rate suits a phone microphone and builds faster.
+		"memo_breath":
+			var hush := [0.0, 0.0]
+			return _render(9.0, func(t: float) -> float:
+				hush[0] += ((randf() - 0.5) - hush[0]) * 0.32
+				hush[1] += (hush[0] - hush[1]) * 0.05
+				var fridge := (sin(TAU * 60.0 * t) * 0.5 + sin(TAU * 120.0 * t) + sin(TAU * 180.0 * t) * 0.3) * 0.03
+				var breath: float = pow(maxf(sin(PI * t / 0.62), 0.0), 2.0) * (0.5 if int(t / 1.24) % 2 == 0 else 0.34) * (hush[0] - hush[1])
+				var whisper: float = (hush[0] - hush[1]) * 1.9 * _spoken(t, [3.1, 3.32, 4.1, 4.3, 4.62, 4.84])
+				var cloth: float = (hush[0] - hush[1]) * 1.1 * absf(sin(t * 19.0)) * clampf((t - 6.2) * 3.0, 0.0, 1.0) * clampf((8.7 - t) * 3.0, 0.0, 1.0)
+				return fridge + (breath if t < 6.4 else breath * 0.4) + whisper + cloth, 11025)
+		"memo_plate":
+			var grit := [0.0]
+			var words := []
+			for i in 26:
+				words.append(4.5 + i * 0.185 + (0.3 if i > 4 else 0.0) + (0.35 if i > 12 else 0.0))
+			return _render(14.0, func(t: float) -> float:
+				var noise := randf() - 0.5
+				grit[0] += (noise - grit[0]) * 0.4
+				var room: float = grit[0] * 0.018
+				var sand: float = grit[0] * 0.62 * pow(absf(sin(PI * t * 1.7)), 0.7) * clampf((3.7 - t) * 5.0, 0.0, 1.0)
+				var opened := t - 3.9
+				var shut := t - 11.0
+				var door: float = (sin(TAU * 88.0 * opened) * 0.5 + grit[0]) * exp(-opened * 16.0) * 0.7 if opened > 0.0 else 0.0
+				door += (sin(TAU * 71.0 * shut) * 0.9 + grit[0]) * exp(-shut * 11.0) if shut > 0.0 else 0.0
+				var pitch := 118.0 + sin(t * 2.3) * 9.0
+				var voice := (sin(TAU * pitch * t) + sin(TAU * pitch * 2.0 * t) * 0.7 + sin(TAU * pitch * 3.0 * t) * 0.35 + sin(TAU * pitch * 5.0 * t) * 0.16) * 0.2
+				return room + sand + door + voice * _spoken(t, words), 11025)
+		"memo_rain":
+			var wet := [0.0, 0.0]
+			return _looped(_render(4.0, func(t: float) -> float:
+				var noise := randf() - 0.5
+				wet[0] += (noise - wet[0]) * 0.22
+				wet[1] = maxf(wet[1] * 0.985, randf() if randf() < 0.0012 else 0.0)
+				return wet[0] * 0.42 + sin(TAU * 830.0 * t) * wet[1] * 0.16, 11025))
 		"end":
 			return _notes(0.5, [[0.0, 480.0], [0.18, 380.0]], 12.0)
 		"low":
@@ -144,6 +208,14 @@ func _steps(count: int, gap: float, from: float, to: float, wait := 0.0) -> Audi
 		return (sin(TAU * (74.0 + (at % 2) * 9.0) * into) * 0.85 * exp(-into * 26.0) + (randf() - 0.5) * 0.45 * exp(-into * 48.0)) * near)
 
 
+## Syllables starting at each moment: how loud a voice is at time t.
+func _spoken(t: float, moments: Array) -> float:
+	for at: float in moments:
+		if t >= at and t < at + 0.17:
+			return sin(PI * (t - at) / 0.17)
+	return 0.0
+
+
 func _notes(seconds: float, notes: Array, decay: float) -> AudioStreamWAV:
 	return _render(seconds, func(t: float) -> float:
 		var sum := 0.0
@@ -155,15 +227,15 @@ func _notes(seconds: float, notes: Array, decay: float) -> AudioStreamWAV:
 		return sum * 0.34)
 
 
-func _render(seconds: float, shape: Callable) -> AudioStreamWAV:
-	var count := int(seconds * RATE)
+func _render(seconds: float, shape: Callable, rate := RATE) -> AudioStreamWAV:
+	var count := int(seconds * rate)
 	var data := PackedByteArray()
 	data.resize(count * 2)
 	for i in count:
-		data.encode_s16(i * 2, int(clampf(shape.call(float(i) / RATE), -1.0, 1.0) * 30000.0))
+		data.encode_s16(i * 2, int(clampf(shape.call(float(i) / rate), -1.0, 1.0) * 30000.0))
 	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = RATE
+	wav.mix_rate = rate
 	wav.data = data
 	return wav
 

@@ -50,6 +50,8 @@
   4. 편지의 거짓말은 무엇인가. 윤재가 서윤의 침입을 일러 준 뒤에 묻습니다. 지도, 사진, 건강 기록이 편지와 부딪힙니다.
 - **아침의 추리.** 알 수 없는 번호가 누구인지, 어댑터는 다섯 개인데 주소 폴더는 왜 네 개인지 묻습니다. 다섯 번째는 유실물의 폰 주인에게 갔습니다. 중고마켓에서 산 사람은 유실물의 서재현이고, "살께요", "되요"라는 말투로만 드러납니다.
 - **결말.** 밤 셋, 아침 셋입니다. 처음 끝난 결말과 "수신인" 결말 뒤에는 다섯 번째 주소 카드가 나와 다음 사건으로 이어집니다.
+- **일상 앱.** 단서가 될 수 있는 브라우저, 시계, 음성 메모, 피드, 건강은 홈 첫 화면에, 세계관만 채우는 음악, 캘린더, 뉴스, 은행, 배달, 교통, 중고마켓은 셋째 화면에 있습니다. 뒤의 넷은 한 줄 알림만 띄웁니다. 음성 메모의 말소리는 웅얼거림으로만 들리고, 내용은 받아쓰기로 나옵니다.
+- **다른 길의 근거.** 25일 01:13 녹음은 밤 4단계에서, 매일 6:30 "창밖 확인" 알람과 보상판매 취소 검색은 아침 1단계에서 전용 대사와 함께 근거로 인정됩니다. 침입 처벌 검색과 문패 게시물은 가까운 답까지만 받습니다.
 - "주소 폴더" 메모나 빈 방 사진을 열면, 편지를 읽기 전에 한 번 윤재가 방 안을 보지 않으면 모를 문자를 보냅니다. 서윤은 길 건너에서 보이는 것만 말합니다.
 - 전화에 답하지 않으면 윤재가 다시 연락하고, 엄마는 윤재에게 폰을 맡긴다는 말을 들은 적이 없다고 합니다. 같은 기록도 보내는 사람마다 답이 다릅니다.
 
@@ -174,7 +176,7 @@ open build/ios/who-phone.xcodeproj
 - `scripts/autosave.gd`: 자동 저장. 사건 내용이 바뀌어 예전 저장과 맞지 않으면 `VERSION`을 올립니다. 이야기에 필요한 예약은 `StoryDirector.later()`로 걸어야 저장됩니다.
 - `scripts/ending_record.gd`: 본 결말의 기록. 되돌아가기를 허용할지는 `can_rewind()` 한 곳에서 정합니다.
 - `scripts/apps/`: 앱 화면
-- `assets/photos/*.jpg`: 이미지 생성 AI로 만든 사진과 배경화면. 실제 장소나 인물이 아닙니다. 메모의 손글씨는 게임이 글꼴로 씁니다.
+- `assets/photos/*.jpg`: 이미지 생성 AI로 만든 사진과 배경화면. 실제 장소나 인물이 아닙니다. 메모의 손글씨는 게임이 글꼴로 씁니다. `nameplate_*.jpg` 세 장은 Blender로 만든 3D 렌더링입니다.
 - `tools/make_art.py`: 앱 아이콘, 기호, 지도를 그립니다. 배경화면을 바꾸면 `godot --headless --path . --script res://tools/make_blur.gd`도 실행합니다.
 - `scripts/analytics.gd`: 이용 통계. 사건을 더할 때는 id와 숫자만 `Analytics.track()`에 넘깁니다.
 
@@ -232,7 +234,7 @@ godot --path . --fixed-fps 60 --resolution 480x960 res://tests/playthrough.tscn 
 godot --path . --resolution 480x960 res://tests/playthrough.tscn -- --fast=1.6 --only=switcher
 ```
 
-`--only=edges`, `endings`, `switcher`, `tour`, `album`, `sender`, `saves`, `rewind`, `shelf`, `paywall`, `store`, `ads`, `lost`, `lost_endings`, `lost_records`, `lost_silence`, `lost_replies`, `records`, `pressure`, `addressee_records`, `room`, `dorm`, `taxi`로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다. `paywall`과 `store`를 빼면 테스트는 유료 사건을 연 상태로 시작합니다.
+`--only=apps`, `edges`, `endings`, `switcher`, `tour`, `album`, `sender`, `saves`, `rewind`, `shelf`, `paywall`, `store`, `ads`, `lost`, `lost_endings`, `lost_records`, `lost_silence`, `lost_replies`, `records`, `pressure`, `addressee_records`, `room`, `dorm`, `taxi`로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다. `paywall`과 `store`를 빼면 테스트는 유료 사건을 연 상태로 시작합니다.
 
 ## 아직 아닌 것
 

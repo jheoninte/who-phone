@@ -189,7 +189,13 @@ func evidence() -> Array:
 			items.append({"id": "app:calls", "kind": "전화", "title": "최근 통화", "body": _call_lines()})
 		elif CaseFile.current.pockets.has(kind):
 			var pocket: Dictionary = CaseFile.current.pockets[kind]
+			if str(pocket.get("footer", "")) == "":
+				continue
 			items.append({"id": "app:" + str(kind), "kind": "앱 기록", "title": "%s 기록" % pocket["title"], "body": str(pocket.get("footer", ""))})
+		else:
+			var entry := CaseFile.current.pocket_entry(str(kind))
+			if not entry.is_empty():
+				items.append({"id": str(kind), "kind": entry["app"], "title": entry["title"], "body": entry["record"], "scene": entry.get("scene", "")})
 	for thread in threads:
 		var heard: Array = thread["messages"].filter(func(entry: Dictionary) -> bool: return entry["from"] == "them" and str(entry["text"]) != "")
 		if heard.is_empty() or thread["unread"]:
@@ -405,7 +411,7 @@ func judge(item_id: String) -> Dictionary:
 	var step := current_step()
 	inquiry_proving = false
 	if item_id in step["proof"]:
-		return {"answer": step["done"], "proved": true}
+		return {"answer": step.get("done_for", {}).get(item_id, step["done"]), "proved": true}
 	return {"answer": step.get("near", {}).get(item_id, step["weak"]), "proved": false}
 
 

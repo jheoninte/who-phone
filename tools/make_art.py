@@ -108,6 +108,26 @@ def app_icons():
          rect(24, 18, 72, 22, "#6d6e73", 6)
          + "".join(circ(33 + c * 18, 56 + r * 18, 6.8, "#ff9f0a" if c == 3 else "#d5d6da")
                    for r in range(3) for c in range(4)))
+    icon("browser", "#38c5e8", "#1467d8",
+         circ(60, 60, 37, "none", 'stroke="#fff" stroke-width="5"')
+         + stroke("M23 60 L97 60 M60 23 Q36 60 60 97 M60 23 Q84 60 60 97", "#fff", 4.5))
+    icon("clock", "#2b2b2f", "#0f0f11",
+         circ(60, 60, 41, "#fff")
+         + "".join(stroke(f"M{60 + 33 * math.cos(a):.1f} {60 + 33 * math.sin(a):.1f} L{60 + 37 * math.cos(a):.1f} {60 + 37 * math.sin(a):.1f}", "#1c1c1e", 3)
+                   for a in [i * math.pi / 6 for i in range(12)])
+         + stroke("M60 60 L43 50", "#1c1c1e", 5.5) + stroke("M60 60 L60 32", "#1c1c1e", 4) + stroke("M60 66 L60 30", "#ff9f0a", 1.8)
+         + circ(60, 60, 3.6, "#ff9f0a"))
+    icon("feed", "#fbf3e4", "#ead9bb",
+         rect(24, 40, 72, 42, "#b98a3e", 6) + rect(27, 43, 66, 36, "#d6a957", 4)
+         + circ(34, 61, 2.6, "#5a3f16") + circ(86, 61, 2.6, "#5a3f16")
+         + path("M60 72 C51 65 47 61 47 56.5 C47 53 49.6 51 52.6 51 C55.4 51 58.4 52.4 60 55 C61.6 52.4 64.6 51 67.4 51 C70.4 51 73 53 73 56.5 C73 61 69 65 60 72 Z", "#fff"))
+    icon("voice", "#ffffff", "#eceef2",
+         "".join(rect(x, 60 - h / 2, 5, h, "#ff3b30" if x == 57.5 else "#1c1c1e", 2.5)
+                 for x, h in ((21.5, 12), (30.5, 26), (39.5, 46), (48.5, 30), (57.5, 62), (66.5, 40), (75.5, 24), (84.5, 34), (93.5, 10))))
+    icon("market", "#ffb347", "#f2711c",
+         path("M30 46 L90 46 L95 92 Q95.5 98 89 98 L31 98 Q24.5 98 25 92 Z", "#fff")
+         + stroke("M45 54 L45 40 Q45 25 60 25 Q75 25 75 40 L75 54", "#fff", 6)
+         + stroke("M47 74 Q60 85 73 74", "#f2711c", 5))
 
 
 def symbols():

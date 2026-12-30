@@ -129,12 +129,17 @@ func _profile() -> void:
 	var content: Control = made["pan"].content
 	Ui.avatar(content, CaseFile.current.owner_short, Vector2(Ui.W * 0.5, 196), 84)
 	Ui.label(content, CaseFile.current.owner, Rect2(20, 250, Ui.W - 40, 32), 24, Ui.INK, 700, HORIZONTAL_ALIGNMENT_CENTER)
-	group(content, 302, [
+	var rows := [
 		{"title": "나이", "value": CaseFile.current.age},
 		{"title": "생일", "value": CaseFile.current.birthday},
 		{"title": "계정", "value": CaseFile.current.account.get_slice(" · ", 0)},
 		{"title": "클라우드", "value": "켬"},
-	], "이 계정의 사진과 메모는 이 휴대폰에 저장되어 있습니다.")
+	]
+	if CaseFile.current.other_devices != "":
+		rows.append({"title": "연결된 다른 기기", "action": func() -> void:
+			os.sound.play("error", -14.0)
+			os.alert.present("얼굴 인식이 일치하지 않습니다", CaseFile.current.other_devices, [["확인", Callable()]])})
+	group(content, 302, rows, "이 계정의 사진과 메모는 이 휴대폰에 저장되어 있습니다.")
 	made["pan"].set_extent(Ui.H + 1.0)
 	push(made["page"])
 
@@ -169,7 +174,7 @@ func _sound() -> void:
 func _display() -> void:
 	_plain("디스플레이 및 밝기", [
 		{"title": "밝기", "value": "72%"},
-		{"title": "자동 잠금", "value": "30초"},
+		{"title": "자동 잠금", "value": CaseFile.current.auto_lock},
 		{"title": "텍스트 크기", "value": "기본"},
 		{"title": "화면 스타일", "value": "라이트"},
 		{"title": "배경화면", "value": "사진"},

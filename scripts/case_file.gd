@@ -95,6 +95,12 @@ var charged := ""
 var location := {}
 ## Apps this owner installed beyond the shared set. Shown under the shared icons.
 var extras: Array = []
+## Everyday apps that hold no clue. They fill a third home page of their own.
+var everyday: Array = []
+## Shown in Settings.
+var auto_lock := "30초"
+## The alert when the player asks which other devices use this account. Empty leaves the row out.
+var other_devices := ""
 ## Short line under the owner's name in Settings.
 var account := "계정, 클라우드"
 ## Shown in Settings, under 이 휴대폰에 관하여.
@@ -103,6 +109,21 @@ var storage := "128GB 중 96GB 사용"
 var life: Array = []
 ## Content for each extra app: title and rows of [heading, detail].
 var pockets := {}
+
+
+## One search, post or voice memo that can be sent on its own. Empty when the id is not one of those.
+func pocket_entry(entry_id: String) -> Dictionary:
+	for day in pockets.get("browser", {}).get("days", []):
+		for entry in day["entries"]:
+			if entry["id"] == entry_id:
+				return entry.merged({"app": "방문 기록", "record": "%s %s 검색\n%s" % [day["day"], entry["time"], entry["hits"][0][0]]})
+	for post in pockets.get("feed", {}).get("posts", []):
+		if post["id"] == entry_id:
+			return post.merged({"app": "피드", "record": "%s\n%s: %s" % [post["text"], post["comments"][0][0], post["comments"][0][1]] if not post["comments"].is_empty() else post["text"]})
+	for memo in pockets.get("voice", {}).get("memos", []):
+		if memo["id"] == entry_id:
+			return memo.merged({"app": "음성 메모", "record": "%s\n%s" % [memo["when"], "\n".join(memo["lines"].map(func(line: Array) -> String: return str(line[1])))]})
+	return {}
 
 
 func new_run() -> CaseRuntime:

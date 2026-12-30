@@ -1,6 +1,6 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=edges|tour|switcher|endings|album|sender|saves|rewind|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|pressure|addressee_records|room|dorm|taxi]
+## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=apps|edges|tour|switcher|endings|album|sender|saves|rewind|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|pressure|addressee_records|room|dorm|taxi]
 
 var phone: PhoneShell
 var shots := ""
@@ -2200,6 +2200,95 @@ func addressee_records() -> void:
 	await send_record("이 주소의 거주자에게")
 	await until("mother reads the letter", func() -> bool: return phone.run.thread_by_id("mom")["messages"].back()["text"].begins_with("서윤이가 이런 편지"))
 	await snap("letter_to_mom")
+	finished = true
+
+
+## The owner's everyday apps: home pages, searches, alarms, posts and recordings, and the answers they earn.
+func apps() -> void:
+	phone.director._call_armed = true
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0308")
+	await wait(1.0)
+	await until("banner leaves", func() -> bool: return not banner_up())
+	await wait(1.0)
+	await snap("apps_home_1")
+	await swipe(Vector2(330, 650), Vector2(60, 650), 0.12)
+	await wait(0.7)
+	await snap("apps_home_2")
+	await swipe(Vector2(330, 650), Vector2(60, 650), 0.12)
+	await wait(0.7)
+	check("third home page", phone.home.pan.page() == 2)
+	await snap("apps_home_3")
+	for id: String in ["bank", "delivery", "transit", "market"]:
+		await tap(phone.home.icon_frame(id).get_center())
+		await wait(0.4)
+		await snap("apps_shut_" + id)
+		check(id + " answers with one line and opens no window", phone.front == "" and phone.alert.visible)
+		await tap_text("확인")
+		await wait(0.4)
+	phone.open_app("browser")
+	await wait(0.8)
+	await snap("apps_browser")
+	check("a search that was not opened cannot be sent", phone.run.evidence_item("web:trespass").is_empty())
+	await tap_text("주거침입 초범 처벌")
+	await wait(0.8)
+	await snap("apps_search")
+	check("an opened search can be sent", not phone.run.evidence_item("web:trespass").is_empty())
+	await edge_back()
+	await wait(0.5)
+	phone.open_app("clock")
+	await wait(0.8)
+	await snap("apps_clock")
+	phone.open_app("feed")
+	await wait(0.8)
+	await snap("apps_feed")
+	await tap_text("성미산로 302호 마감. 새 입주자분 잘 지내시길.")
+	await wait(0.8)
+	await snap("apps_post")
+	phone.open_app("voice")
+	await wait(0.8)
+	await snap("apps_voice")
+	for memo: String in ["새로운 녹음 2", "302 문패 확인", "빗소리"]:
+		await tap_text(memo)
+		await wait(0.8)
+		await tap_text("재생")
+		await wait(5.0)
+		await snap("apps_memo_" + memo.left(2))
+		if memo == "새로운 녹음 2":
+			await until("the recording ends by itself", func() -> bool: return phone.cards["voice"].view._playing.is_empty(), 12)
+			await snap("apps_memo_end")
+		await edge_back()
+		await wait(0.6)
+		check("leaving stops the recording", not phone.sound._memo.playing)
+	phone.open_app("settings")
+	await wait(0.6)
+	await tap_text("한서윤")
+	await wait(0.7)
+	await tap_text("연결된 다른 기기")
+	await wait(0.4)
+	await snap("apps_devices")
+	await tap_text("확인")
+	await wait(0.4)
+	phone.open_app("messages", {"thread": "yunjae"})
+	await wait(0.8)
+	await send_record("302호 문패 게시물")
+	await until("he is proud of the nameplate", func() -> bool: return phone.run.thread_by_id("yunjae")["messages"].back()["text"].begins_with("제가 달아 드린"))
+	await snap("apps_post_sent")
+	var run := phone.run
+	run.pocket_read.merge({"web:infrared": true, "web:tradein": true, "clock": true})
+	for item: Array in [
+		["night", 0, "voice:room", false, "그 숨소리"], ["night", 1, "web:infrared", false, "그 방법 그대로"],
+		["night", 2, "post:plate302", false, "문패를 달러"], ["night", 2, "voice:plate", false, "내일 성미산로"],
+		["night", 3, "web:trespass", false, "들어간 사람이"], ["night", 3, "voice:room", true, "…그것까지"],
+		["night", 3, "app:health", true, "맞아. 서윤이는"],
+		["morning", 0, "app:clock", true, "…매일 여섯 시 반"], ["morning", 0, "web:tradein", true, "팔려던 폰을"],
+	]:
+		run.inquiry_moment = item[0]
+		run.inquiry_step = item[1]
+		check("%s can be sent" % item[2], item[2] == "app:health" or not run.evidence_item(item[2]).is_empty())
+		var said := run.judge(item[2])
+		check("%s at %s %d" % [item[2], item[0], item[1]], said["proved"] == item[3] and str(said["answer"]).begins_with(item[4]))
 	finished = true
 
 
