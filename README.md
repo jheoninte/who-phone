@@ -269,7 +269,7 @@ godot --path . --fixed-fps 60 --resolution 480x960 res://tests/playthrough.tscn 
 godot --path . --resolution 480x960 res://tests/playthrough.tscn -- --fast=1.6 --only=switcher
 ```
 
-`--only=map`, `trust`, `letter`, `unlocking`, `pinch`, `promo`, `apps`, `living`, `people`, `details`, `edges`, `endings`, `switcher`, `tour`, `album`, `sender`, `saves`, `rewind`, `shelf`, `paywall`, `store`, `ads`, `list_ads`, `lost`, `lost_endings`, `lost_records`, `lost_silence`, `lost_replies`, `records`, `pressure`, `addressee_records`, `room`, `dorm`, `taxi`로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다. `paywall`과 `store`를 빼면 테스트는 유료 사건을 연 상태로 시작합니다.
+`--only=map`, `trust`, `letter`, `unlocking`, `pinch`, `promo`, `apps`, `living`, `people`, `details`, `edges`, `endings`, `switcher`, `tour`, `album`, `sender`, `saves`, `rewind`, `shelf`, `paywall`, `store`, `ads`, `list_ads`, `faces`, `lost`, `lost_endings`, `lost_records`, `lost_silence`, `lost_replies`, `records`, `pressure`, `addressee_records`, `room`, `dorm`, `taxi`로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다. `paywall`과 `store`를 빼면 테스트는 유료 사건을 연 상태로 시작합니다.
 
 ## 아직 아닌 것
 

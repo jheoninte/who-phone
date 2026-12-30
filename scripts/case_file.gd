@@ -145,7 +145,7 @@ var people: Array = []
 var account := "계정, 클라우드"
 ## Shown in Settings, under 이 휴대폰에 관하여.
 var storage := "128GB 중 96GB 사용"
-## Mundane library photos. They are not story evidence.
+## Mundane library photos. They are not story evidence. Those of people ("me_") can still be sent, to hear about them.
 var life: Array = []
 ## Content for each extra app: title and rows of [heading, detail], or [heading, detail, text] when a row opens.
 var pockets := {}

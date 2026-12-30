@@ -587,7 +587,12 @@ func phone_open_photo(photo_id: String) -> void:
 
 func phone_open_photo_at(index: int) -> void:
 	var side := (Ui.W - 4.0) / 3.0
-	await tap(Vector2((index % 3) * (side + 2.0) + side * 0.5, 154.0 + (index / 3) * (side + 2.0) + side * 0.5))
+	var spot := Vector2((index % 3) * (side + 2.0) + side * 0.5, 154.0 + (index / 3) * (side + 2.0) + side * 0.5)
+	var grid: Pan = phone.cards["photos"].view._grid
+	if spot.y - grid.offset < 170.0 or spot.y - grid.offset > 780.0:
+		grid.jump_to(clampf(spot.y - 400.0, 0.0, grid.limit()))
+		await wait(0.1)
+	await tap(spot - Vector2(0, grid.offset))
 
 
 func go_home() -> void:
@@ -733,7 +738,7 @@ func switcher() -> void:
 	await wait(1.0)
 	await tap_text("사진")
 	await wait(0.8)
-	await tap(Vector2(65, 350))
+	await phone_open_photo_at(0)
 	await wait(0.8)
 	await swipe(Vector2(195, 838), Vector2(195, 560), 0.3, false)
 	await wait(0.8)
@@ -937,7 +942,7 @@ func album() -> void:
 	phone.open_app("photos")
 	await wait(0.9)
 	await snap("grid")
-	await tap(Vector2(65, 154 + 65))
+	await phone_open_photo_at(0)
 	await wait(0.9)
 	for photo in phone.run.library():
 		check("photo loads: " + photo["scene"], find_label(phone, photo["taken"]) != null)
@@ -1835,7 +1840,7 @@ func lost_records() -> void:
 	phone.open_app("photos")
 	await wait(0.9)
 	await snap("grid")
-	await tap(Vector2(65, 154 + 65))
+	await phone_open_photo_at(0)
 	await wait(0.9)
 	for photo in phone.run.library():
 		check("photo loads: " + photo["scene"], find_label(phone, photo["taken"]) != null)
@@ -2835,7 +2840,7 @@ func pinch() -> void:
 	app._columns = 3
 	app.refresh()
 	await wait(0.3)
-	await tap(Vector2(65, 220))
+	await phone_open_photo_at(0)
 	await wait(0.8)
 	var viewer := app.pages.back() as PhotoViewer
 	var pan: Pan = viewer.get_children().filter(func(node: Node) -> bool: return node is Pan)[0]
@@ -3412,6 +3417,57 @@ func list_ads() -> void:
 	finished = true
 
 
+## The people in the album: they load, they can be asked about, and nobody says more than they would.
+func faces() -> void:
+	var run := phone.run
+	var case := CaseFile.current
+	var says := func(tid: String, item: String) -> String: return case.reaction(tid, item, run, false)["answer"]
+	var people: Array = case.life.filter(func(photo: Dictionary) -> bool: return str(photo["id"]).begins_with("me_")).map(func(photo: Dictionary) -> String: return photo["id"])
+	check("five photos of people can be sent", people.size() == 5)
+	check("after every clue", run.evidence().slice(-5).map(func(item: Dictionary) -> String: return item["id"]) == people)
+	var heard := {}
+	for round in 3:
+		for id: String in people:
+			for tid: String in ["yunjae", "unknown", "mom"]:
+				var line: String = says.call(tid, id)
+				check("%s about %s, %d" % [tid, id, round], line != case._brush(tid, run) and not line.begins_with("그거 말고"))
+				heard[line] = true
+				if tid == "unknown" and round == 0:
+					check("the sender does not give themselves away", not ["엄마가", "나는", "내가", "해인"].any(func(word: String) -> bool: return word in line))
+		if round == 0:
+			run.mom_told = true
+			run.thread_by_id("mom")["messages"].append({"from": "me", "text": "따님 폰이 문 앞에 있었어요.", "time": "23:20"})
+		elif round == 1:
+			run.inquiry_solved["morning"] = true
+			run.morning = true
+			run.inquiry_step = 9
+			if not run.proved("morning", 0):
+				break
+	check("the mother knows who is writing", run.mom_knows())
+	phone.director._call_armed = true
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0308")
+	await until("banner leaves", func() -> bool: return not banner_up())
+	await until("the first message comes", banner_up)
+	await until("banner leaves", func() -> bool: return not banner_up())
+	phone.open_app("photos")
+	await wait(0.9)
+	await snap("faces_grid")
+	check("the album opens at the newest photos", phone.cards["photos"].view._grid.offset > 0.0 and find_label(phone, "최근 삭제된 항목") != null)
+	for id: String in people + ["life_bed"]:
+		await until("banner leaves", func() -> bool: return not banner_up())
+		await phone_open_photo(id)
+		await wait(0.8)
+		await snap("faces_" + id)
+		var viewer: Node = phone.cards["photos"].view.get_child(-1)
+		check(id + " opens", viewer is PhotoViewer)
+		await until("banner leaves", func() -> bool: return not banner_up())
+		await tap_text("뒤로")
+		await wait(0.6)
+	finished = true
+
+
 ## The news: what is out at night, what comes in while the player is on the phone, and what waits for the morning.
 func news() -> void:
 	phone.director._call_armed = true
@@ -3570,7 +3626,7 @@ func people() -> void:
 	await tap(phone.home.icon_frame("contacts").get_center())
 	await wait(0.8)
 	await snap("contacts")
-	check("four contacts and no unknown number", find_label(phone, "연락처 4개 · 차단된 번호 없음") != null and find_label(phone.cards["contacts"], "알 수 없음") == null)
+	check("five contacts and no unknown number", find_label(phone, "연락처 5개 · 차단된 번호 없음") != null and find_label(phone.cards["contacts"], "알 수 없음") == null)
 	await tap_text("내 카드")
 	await wait(0.7)
 	await snap("contacts_mine")

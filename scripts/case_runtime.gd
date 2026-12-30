@@ -170,7 +170,7 @@ func suggest(tid: String, replies: Array) -> void:
 func evidence() -> Array:
 	var items := []
 	for photo in library():
-		if str(photo["id"]).begins_with("shot") or str(photo["id"]).begins_with("life_"):
+		if str(photo["id"]).begins_with("shot") or str(photo["id"]).begins_with("life_") or str(photo["id"]).begins_with("me_"):
 			continue
 		items.append(_photo_item(photo, "사진"))
 	var seen := {}
@@ -229,6 +229,10 @@ func evidence() -> Array:
 		if heard.is_empty() or thread["unread"] or thread.has("service"):
 			continue
 		items.append({"id": "talk:" + str(thread["id"]), "kind": "대화", "title": "%s 대화" % thread["name"], "body": heard.back()["text"]})
+	## People can be asked about, but they are not clues, so they come after everything that is.
+	for photo in CaseFile.current.life:
+		if str(photo["id"]).begins_with("me_"):
+			items.append(_photo_item(photo, "사진"))
 	return items
 
 

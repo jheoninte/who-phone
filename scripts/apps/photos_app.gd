@@ -19,8 +19,10 @@ func build() -> void:
 	refresh()
 
 
+## Opens at the newest photos, like a real library, so the night of the story is what the player sees first.
 func opened(_what: Dictionary) -> void:
 	refresh()
+	_grid.jump_to(_grid.limit())
 
 
 func page_popped() -> void:
