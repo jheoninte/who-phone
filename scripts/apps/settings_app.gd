@@ -14,8 +14,11 @@ func build() -> void:
 	refresh()
 
 
-func opened(_what: Dictionary) -> void:
+func opened(what: Dictionary) -> void:
 	refresh()
+	if what.get("page", "") == "location":
+		pop_all()
+		_location()
 
 
 func page_popped() -> void:
@@ -35,7 +38,7 @@ func refresh() -> void:
 	Ui.label(profile, CaseFile.current.account, Rect2(86, 44, 220, 22), 13, Ui.GRAY)
 	Ui.symbol(profile, "forward", Rect2(Ui.W - 62, 36, 16, 16), Color("c4c4c8"))
 	var y := group(content, 262, [
-		{"icon": "wifi", "tint": Ui.BLUE, "title": "Wi-Fi", "value": CaseFile.current.wifi["name"] if os.status.wifi_on else "끔", "action": _wifi},
+		{"icon": "wifi", "tint": Ui.BLUE, "title": "Wi-Fi", "value": CaseFile.current.wifi.get("value", CaseFile.current.wifi["name"]) if os.status.wifi_on else "끔", "action": _wifi},
 		{"icon": "bluetooth", "tint": Ui.BLUE, "title": "Bluetooth", "toggle": os.bluetooth_on, "change": func(on: bool) -> bool:
 			os.bluetooth_on = on
 			return true},
@@ -108,6 +111,11 @@ func _battery() -> void:
 func _location() -> void:
 	var made := list_page("위치 서비스", "설정", Ui.PAPER)
 	var rows: Array = CaseFile.current.location["rows"].duplicate(true)
+	if os.run.get("share_off"):
+		for row: Dictionary in rows:
+			if row["title"] == "나의 위치 공유":
+				row["value"] = "꺼짐"
+		rows = rows.filter(func(row: Dictionary) -> bool: return not str(row["title"]).begins_with("공유"))
 	rows[0].merge({"toggle": CaseFile.current.location["on"], "change": func(_on: bool) -> bool:
 		os.sound.play("error", -14.0)
 		os.alert.present("변경할 수 없음", "화면 시간 암호로 잠겨 있습니다.", [["확인", Callable()]])
@@ -128,7 +136,7 @@ func _medical() -> void:
 func _about() -> void:
 	var made := list_page("정보", "설정", Ui.PAPER)
 	group(made["pan"].content, 160, [
-		{"title": "이름", "value": "%s의 휴대폰" % CaseFile.current.owner},
+		{"title": "이름", "value": CaseFile.current.device_name if CaseFile.current.device_name != "" else "%s의 휴대폰" % CaseFile.current.owner},
 		{"title": "모델명", "value": "모델 15"},
 		{"title": "사진", "value": "%d" % os.run.library().size()},
 		{"title": "저장 공간", "value": CaseFile.current.storage},
@@ -161,7 +169,7 @@ func _profile() -> void:
 func _notifications() -> void:
 	_plain("알림", [
 		{"title": "알림 허용", "value": "켬"},
-		{"title": "미리보기", "value": "잠금 해제 시"},
+		{"title": "미리보기", "value": CaseFile.current.previews},
 		{"title": "메시지", "value": "배너"},
 		{"title": "전화", "value": "배너"},
 		{"title": "잠금 화면", "value": "끔"},

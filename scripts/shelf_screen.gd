@@ -201,7 +201,7 @@ func _card(host: Control, case: CaseFile, spot: Rect2) -> void:
 	var y := 14.0 if compact else 22.0
 	Ui.label(paper, case.title, Rect2(x, y, width, 28 if compact else 34), 20 if compact else 24, Color.WHITE, 700)
 	y += 30.0 if compact else 40.0
-	var catalog := case.catalog_line()
+	var catalog := (case.subtitle + " · " if case.subtitle != "" else "") + case.catalog_line()
 	if catalog != "":
 		Ui.label(paper, catalog, Rect2(x, y, width, 18), 11 if compact else 12, Color(1, 1, 1, 0.52))
 		y += 20.0
@@ -222,6 +222,10 @@ func _card(host: Control, case: CaseFile, spot: Rect2) -> void:
 		facts.append("결말 %d/%d" % [seen, case.ending_ids().size()])
 	if EndingRecord.letter_waiting(case):
 		facts.append("읽지 않은 편지 1통")
+	if AfterScreen.ready_for(case):
+		facts.pop_front()
+		facts.append("새 문자" if AfterScreen.waiting(case) else case.after()["seal"])
+		_after_button(paper, case, phone)
 	Ui.label(paper, " · ".join(facts), Rect2(x, low - (58.0 if compact else 76.0), width, 20), 12 if compact else 13, Color(1, 1, 1, 0.55))
 	var action := "해금"
 	if CaseShelf.can_open(case):
@@ -233,11 +237,36 @@ func _card(host: Control, case: CaseFile, spot: Rect2) -> void:
 		_text_button(paper, "인물", Rect2(x + width - people_w, low - button_h, people_w, button_h), _open_people.bind(case))
 
 
+## A later message shows on the drawn phone itself, with a red dot until it is answered.
+func _after_button(paper: Control, case: CaseFile, phone: Rect2) -> void:
+	var news := AfterScreen.waiting(case)
+	var spot := Rect2(phone.position.x + 6.0, phone.end.y - 52.0, phone.size.x - 12.0, 36.0)
+	var button := _text_button(paper, "새 문자" if news else "문자", spot, _open_after.bind(case))
+	button.add_theme_color_override("font_color", Color.WHITE)
+	button.add_theme_stylebox_override("normal", Ui.box(Color(0.2, 0.22, 0.28, 0.94), 12))
+	button.add_theme_stylebox_override("hover", Ui.box(Color(0.28, 0.31, 0.38, 0.96), 12))
+	if news:
+		var dot := Ui.panel(paper, Rect2(spot.end.x - 9.0, spot.position.y - 5.0, 14, 14), Ui.RED, 7)
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _open_after(case: CaseFile) -> void:
+	_close_sheet()
+	_make_veil(1.0)
+	var room := size if size.x > 1.0 else get_viewport_rect().size
+	var zoom := minf(minf(room.x / TALL.x, room.y / TALL.y), 1.5)
+	AfterScreen.make(_veil, case, Rect2((room - TALL * zoom) * 0.5, TALL), zoom).closed.connect(func() -> void:
+		_close_sheet()
+		_build())
+
+
 ## The lock screen as it was left, so a started case shows its own time.
 func _phone(parent: Control, case: CaseFile, spot: Rect2, saved: Dictionary) -> void:
 	Ui.panel(parent, spot.grow(4), Color("4a4d55"), 24)
 	Ui.panel(parent, spot.grow(3), Color("050506"), 23)
-	PhotoScene.make(parent, case.wallpaper, spot).radius = 20.0
+	var wall := PhotoScene.make(parent, case.wallpaper, spot)
+	wall.radius = 20.0
+	wall.covers = true
 	var clock: Dictionary = saved.get("clock", {"day": case.clock[0], "hour": case.clock[1], "minute": case.clock[2]})
 	var zoom := spot.size.x / Ui.W
 	Ui.label(parent, StoryClock.date_of(clock["day"]), Rect2(spot.position + Vector2(0, 66) * zoom, Vector2(spot.size.x, 40 * zoom)), 10, Color(1, 1, 1, 0.9), 600, HORIZONTAL_ALIGNMENT_CENTER)
@@ -321,7 +350,9 @@ func _open_rack(id: String) -> void:
 		var wide := step - 12.0
 		var tall := wide * Ui.H / Ui.W
 		var holder := Ui.blank(sheet, Rect2(24 + i * step + 6.0, 140.0 - (14.0 if lit else 0.0), wide, tall))
-		PhotoScene.make(holder, cases[i].wallpaper, Rect2(Vector2.ZERO, holder.size)).radius = 9.0
+		var wall := PhotoScene.make(holder, cases[i].wallpaper, Rect2(Vector2.ZERO, holder.size))
+		wall.radius = 9.0
+		wall.covers = true
 		if lit:
 			var ring := Ui.box(Color.TRANSPARENT, 12)
 			ring.border_color = Color.WHITE

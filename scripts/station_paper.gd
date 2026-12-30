@@ -3,7 +3,8 @@ extends TouchArea
 ## A sheet of paper laid over the phone: a register, a receipt, a list of what is handed over. It shows what the
 ## phone itself could not know, and is filled in line by line while the player looks on.
 ##
-## sheet: title, office, rows [[label, value, mark]], stamp, sign, foot, button.
+## sheet: title, office, rows [[label, value, mark]], stamp, sign, foot, field, button.
+## field: a line for the player's own name. It is kept on this device only.
 ## mark: "" is print, "check" a tick, "stamp" a red stamp, "blank" grey for what was never found.
 
 const WIDTH := 326.0
@@ -62,9 +63,17 @@ func lay(sheet: Dictionary) -> void:
 		y += 50.0 if sheet.has("foot") else 20.0
 		due += 0.6
 	y += 20.0
+	var field: LineEdit
+	if sheet.has("field"):
+		field = _name_field(sheet["field"], y)
+		y += 92.0
 	if sheet.has("button"):
 		var button := Ui.fill_button(_sheet, sheet["button"], Rect2(20, y, WIDTH - 40, 48), INK, func() -> void:
 			if modulate.a > 0.9:
+				if field:
+					field.release_focus()
+					if field.text.strip_edges() != "":
+						EndingRecord.keep_plate(field.text.strip_edges())
 				pressed_button.emit())
 		button.modulate.a = 0.0
 		button.create_tween().tween_property(button, "modulate:a", 1.0, 0.3).set_delay(due)
@@ -81,6 +90,35 @@ func lay(sheet: Dictionary) -> void:
 	arrive.tween_property(shade, "modulate:a", 1.0, 0.4)
 	arrive.tween_property(_sheet, "position:y", rest, 0.5)
 	arrive.tween_property(_sheet, "rotation", -0.012, 0.5)
+
+
+## The name someone already put on a nameplate is waiting here.
+func _name_field(title: String, y: float) -> LineEdit:
+	Ui.label(_sheet, title, Rect2(20, y, WIDTH - 40, 20), 14, Color("6d6a62"))
+	var field := LineEdit.new()
+	field.max_length = 8
+	field.text = EndingRecord.plate_name()
+	field.placeholder_text = "이름 또는 별명"
+	field.context_menu_enabled = false
+	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	field.add_theme_font_override("font", Ui.font(600))
+	field.add_theme_font_size_override("font_size", 19)
+	field.add_theme_color_override("font_color", Color("1f4fa3"))
+	field.add_theme_color_override("font_placeholder_color", Color("b5b2a8"))
+	field.add_theme_color_override("caret_color", INK)
+	for look in ["normal", "focus"]:
+		var line := Ui.box(Color(0.13, 0.14, 0.17, 0.05), 4)
+		line.content_margin_left = 12
+		field.add_theme_stylebox_override(look, line)
+	var row := Ui.touch(_sheet, Rect2(20, y + 24, WIDTH - 40, 42), func() -> void:
+		field.grab_focus()
+		field.edit())
+	row.add_child(field)
+	field.size = row.size
+	## The device's own keyboard covers the lower part of the screen.
+	field.focus_entered.connect(func() -> void: create_tween().tween_property(_sheet, "position:y", 60.0, 0.25))
+	Ui.label(_sheet, "이름은 이 기기에만 저장됩니다.", Rect2(20, y + 68, WIDTH - 40, 18), 12, Color("8b887f"))
+	return field
 
 
 func take_away() -> void:

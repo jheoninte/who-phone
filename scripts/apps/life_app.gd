@@ -194,7 +194,7 @@ func _ride(content: Control, y: float, entry: Dictionary) -> float:
 		var stop := Ui.panel(card, Rect2(17, 17 + i * 38, 13, 13), tone, 6.5)
 		Ui.panel(stop, Rect2(3.5, 3.5, 6, 6), Color.WHITE, 3)
 		Ui.label(card, str(entry["from"] if i == 0 else entry["to"]), Rect2(42, 12 + i * 38, 210, 24), 16, Ui.INK, 600)
-		Ui.label(card, "%s %s" % [entry["on"] if i == 0 else entry["off"], "승차" if i == 0 else "하차"], Rect2(card.size.x - 116, 12 + i * 38, 100, 24), 14, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
+		Ui.label(card, "" if i == 1 and str(entry["off"]) == "" else "%s %s" % [entry["on"] if i == 0 else entry["off"], "승차" if i == 0 else "하차"], Rect2(card.size.x - 116, 12 + i * 38, 100, 24), 14, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
 	Ui.label(card, str(entry["line"]), Rect2(42, 76, 210, 20), 12, tone, 600)
 	Ui.label(card, won(entry["fare"]), Rect2(card.size.x - 116, 76, 100, 20), 12, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
 	return y + 104.0

@@ -152,7 +152,7 @@ func _meta(item: Dictionary) -> String:
 func _luck(y: float) -> float:
 	var luck: Dictionary = _pocket["luck_morning" if os.run.morning else "luck"]
 	var card := Ui.gradient(_content, Rect2(16, y, Ui.W - 32, 20), Color("463a63"), Color("2b2440"), 16)
-	Ui.label(card, "오늘의 운세 · 뱀띠", Rect2(16, 14, 240, 20), 13, Color("e8d9a8"), 700)
+	Ui.label(card, "오늘의 운세 · " + str(luck.get("sign", "뱀띠")), Rect2(16, 14, 240, 20), 13, Color("e8d9a8"), 700)
 	Ui.label(card, str(luck["year"]), Rect2(Ui.W - 148, 14, 100, 20), 12, Color(1, 1, 1, 0.6), 400, HORIZONTAL_ALIGNMENT_RIGHT)
 	var tall := Ui.para(card, str(luck["text"]), Vector2(16, 42), Ui.W - 64, 16, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_LEFT, 4).size.y
 	Ui.label(card, str(luck["extra"]), Rect2(16, 50 + tall, 320, 20), 12, Color(1, 1, 1, 0.6))

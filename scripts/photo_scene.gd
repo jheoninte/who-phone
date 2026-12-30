@@ -20,6 +20,12 @@ var radius := 0.0:
 		radius = value
 		_shape()
 
+## A wallpaper covers its screen even when its sides are cropped.
+var covers := false:
+	set(value):
+		covers = value
+		queue_redraw()
+
 var _texture: Texture2D
 
 
@@ -54,7 +60,7 @@ func _draw() -> void:
 		return
 	var full := _texture.get_size()
 	# Wide photos stay whole, so a room number at the edge is not cropped away.
-	var zoom := minf(size.x / full.x, size.y / full.y) if full.x / full.y > size.x / size.y else maxf(size.x / full.x, size.y / full.y)
+	var zoom := minf(size.x / full.x, size.y / full.y) if full.x / full.y > size.x / size.y and not covers else maxf(size.x / full.x, size.y / full.y)
 	var shown := full * zoom
 	var corner := (size - shown) * 0.5
 	draw_texture_rect(_texture, Rect2(corner, shown), false)

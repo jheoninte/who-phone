@@ -296,7 +296,7 @@ func _after_answer(reply: Dictionary) -> void:
 
 ## A case may let its ending happen on the phone first. The card then only says what the phone could not show.
 func _live_through(ending_id: String, kind: String) -> void:
-	var beats := CaseFile.current.scene(ending_id)
+	var beats := run.scene_beats(ending_id)
 	if beats.is_empty():
 		later(3.0, _show_card.bind(kind))
 		return
@@ -317,7 +317,7 @@ func _live_through(ending_id: String, kind: String) -> void:
 ## Anything else goes to the case's own _own_beat().
 func _beat(step: int) -> void:
 	run.scene_step = step
-	var beat: Array = CaseFile.current.scene(run.scene)[step]
+	var beat: Array = run.scene_beats(run.scene)[step]
 	var busy: bool = os.phone_call.visible and beat[1] != "missed" or os.alert.visible and beat[1] in ["dial", "ring", "hands", "clock", "wipe", "dark", "paper", "off"]
 	if busy or os.hint_ad.visible or os.ending.visible:
 		later(1.0, _beat.bind(step))
@@ -389,6 +389,8 @@ func _beat(step: int) -> void:
 		"paper_off":
 			os.paper.take_away()
 		_:
+			if _long_beat(beat):
+				return
 			if not _own_beat(beat):
 				later(3.0, _beat.bind(step))
 				return
@@ -397,7 +399,7 @@ func _beat(step: int) -> void:
 
 ## The beat after the one that has just happened, or the card.
 func _next_beat() -> void:
-	var beats := CaseFile.current.scene(run.scene)
+	var beats := run.scene_beats(run.scene)
 	var step := run.scene_step + 1
 	if step < beats.size():
 		later(beats[step][0], _beat.bind(step))
@@ -430,7 +432,7 @@ func _paper_again() -> void:
 	if run.scene == "":
 		return
 	var sheet := {}
-	for beat: Array in CaseFile.current.scene(run.scene).slice(0, run.scene_step + 1):
+	for beat: Array in run.scene_beats(run.scene).slice(0, run.scene_step + 1):
 		if beat[1] == "paper":
 			sheet = beat[2]
 		elif beat[1] == "paper_off":
@@ -442,6 +444,11 @@ func _paper_again() -> void:
 ## False keeps the scene waiting at this beat.
 func _own_beat(_beat_now: Array) -> bool:
 	return true
+
+
+## True when the case will call _next_beat() itself, once this beat is over.
+func _long_beat(_beat_now: Array) -> bool:
+	return false
 
 
 ## Someone else's finger opens an app, and answers its question about deleting everything.
@@ -464,7 +471,7 @@ func name_given(name: String) -> void:
 	run.name_asked = ""
 	run.told_name = name != ""
 	EndingRecord.keep_plate(name)
-	var asked: Array = CaseFile.current.scene(run.scene)[run.scene_step]
+	var asked: Array = run.scene_beats(run.scene)[run.scene_step]
 	run.send_reply(tid, name if name != "" else asked[3], StoryClock.clock_text())
 	os.sound.play("sent", -9.0)
 	os.refresh_app("messages")
@@ -633,7 +640,7 @@ func _show_card(kind: String) -> void:
 func _show_ending(ending_id: String) -> void:
 	EndingRecord.add(ending_id)
 	var card := CaseFile.current.ending(ending_id)
-	card["body"] += run.closing_note(ending_id)
+	card["body"] = run.card_body(ending_id, card["body"]) + run.closing_note(ending_id)
 	var note := run.deduction_note()
 	var tally := "결말 %d/%d" % [EndingRecord.seen_in(CaseFile.current).size(), CaseFile.current.ending_ids().size()]
 	card["note"] = tally if note == "" else note + " · " + tally
@@ -662,6 +669,8 @@ func _epilogue_after(ending_id: String) -> bool:
 	var case := CaseFile.current
 	if case.epilogue.is_empty():
 		return false
+	if case.epilogue.get("only", false):
+		return ending_id == case.epilogue["ending"]
 	var others := Array(EndingRecord.seen_in(case)).filter(func(id: String) -> bool: return id != ending_id and id != case.continues)
 	return others.is_empty() or ending_id == case.epilogue["ending"]
 

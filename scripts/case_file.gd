@@ -8,6 +8,8 @@ static var current: CaseFile
 var id := ""
 var save_name := ""
 var title := ""
+## The short name the shop and the list know it by, when it differs from the title.
+var subtitle := ""
 var blurb := ""
 ## Shown before opening, for subjects some players would rather avoid.
 var notice := ""
@@ -71,6 +73,11 @@ var plate := {}
 
 
 ## What arrives once every ending has been seen: title, from, and body with a blank line between paragraphs.
+## What reaches this phone long after its case, once the endings in "needs" are seen. See AfterScreen.
+func after() -> Dictionary:
+	return {}
+
+
 ## name is what the player put on the nameplate, or nothing. Empty when the case has no letter.
 func letter(_name: String) -> Dictionary:
 	return {}
@@ -136,6 +143,15 @@ var other_devices := ""
 ## The owner's own card on top of the contacts: rows and an optional note. Empty leaves it out.
 var my_card := {}
 var contacts_footer := ""
+## Numbers the owner blocked, as {title, sub}. Shown at the end of the recent calls.
+var blocked: Array = []
+## Text on the evidence bag at an ending. Empty uses the emergency contact.
+var seal_label := ""
+## The lock screen keeps the words of a message back, and shows only its two newest notices.
+var hide_previews := false
+var previews := "잠금 해제 시"
+## What the owner called this phone in the settings.
+var device_name := ""
 ## Photos the owner gave to people, as name -> scene. Everyone else gets an initial.
 var portraits := {}
 ## Shown after an ending: name, role, text, scene, needs ("any", "morning" or an ending id), and

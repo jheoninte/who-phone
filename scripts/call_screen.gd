@@ -50,14 +50,21 @@ func ringing(caller: String) -> void:
 	_script.tween_callback(func() -> void: _reply(false))
 
 
-## Lines appear as live captions, then the other side hangs up.
-func talk(lines: Array) -> void:
+## Lines appear as live captions, then the other side hangs up. With a choice, they wait until the player says it.
+func talk(lines: Array, choice := "", after: Array = []) -> void:
 	_connected()
 	_script = create_tween()
 	_script.tween_interval(1.0)
 	for line in lines:
 		_script.tween_callback(_say.bind(line))
 		_script.tween_interval(1.5 + str(line).length() * 0.09)
+	if choice != "":
+		_script.tween_callback(func() -> void:
+			var button := Ui.fill_button(_grid, choice, Rect2(48, 466, Ui.W - 96, 50), Color(1, 1, 1, 0.94), Callable(), Color("16181d"))
+			button.tapped.connect(func() -> void:
+				os.sound.key()
+				talk(after)))
+		return
 	_script.tween_callback(_say.bind(""))
 	_script.tween_interval(0.5)
 	_script.tween_callback(hang_up)
@@ -146,7 +153,8 @@ func _open(caller: String, state: String) -> void:
 
 
 func _connected() -> void:
-	_started = Time.get_ticks_msec()
+	if not _talking:
+		_started = Time.get_ticks_msec()
 	_talking = true
 	Ui.clear(_buttons)
 	_end_button()

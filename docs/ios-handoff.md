@@ -156,7 +156,7 @@ App Store Connect에 비소모품으로 등록한 상품입니다. 기준 가격
 
 | 상품 ID | 내용 | 가격 |
 | --- | --- | --- |
-| `com.interest.whophone.lost` | 유실물 | ₩5,500 |
+| `com.interest.whophone.lost` | 콩이 나이를 물어보세요 | ₩5,500 |
 | `com.interest.whophone.room` | 객실 614 | ₩5,500 |
 | `com.interest.whophone.dorm` | 기숙사 518 | ₩5,500 |
 | `com.interest.whophone.taxi` | 야간 택시 | ₩5,500 |

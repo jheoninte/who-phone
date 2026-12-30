@@ -1,13 +1,22 @@
 class_name LostRun
 extends CaseRuntime
 
-var saw_sister := false
-var asked_age := false
+## Which of his numbers have said the dog is three.
+var age_said := {}
+var center_in := false
+## The "counsellor" wrote 되요 or 갈께요. Until that happens nothing in his words gives him away.
+var center_slipped := false
+var center_asked := {}
+## The player told him where she really got off.
+var trapped := false
+var socks := false
+var walk_asked := false
 var knows_unmarried := false
-## He mentioned the ticket on her kitchen table, so he has been inside.
+## He mentioned the ticket on her kitchen table, though the door never opened.
 var knows_inside := false
+var saw_sister := false
 var saw_ticket := false
-var saw_porridge := false
+var saw_gift := false
 ## Opening the locked note or the order waits until the call, and until the other number has finished.
 var memo_due := false
 var order_due := false
@@ -19,12 +28,24 @@ var saw_unsent := false
 var heard_man := false
 var arrived := false
 var ignored := 0
+## In front of the window: whether the camera can be turned to it, whether it is now, for how long, what has come.
+var outside_open := false
+var outside_on := false
+var outside_time := 0.0
+var outside_sent := 0
+var outside_done := false
+## A picture taken after the counsellor's message came while he was typing.
+var outside_proof := false
+var saw_outside := false
+var met_eyes := false
 ## LostStory's place in his journey, and the story minutes at which people next act.
 var step := 0
 var step_at := 0
-var mom_at := 0
 var nudge_at := 0
 var morning_at := 0
+## The display clock when an ending was chosen, in minutes.
+var chose_at := 0
+var share_off := false
 
 var _watched := 0
 
@@ -47,96 +68,180 @@ func silence() -> String:
 	return "unread" if thread["unread"] else "read"
 
 
-## Reading the sister's advice is still a clue. The question itself is no longer handed over:
-## the player sends the dog's photo, and the wrong age comes back.
-func offer_age_question() -> bool:
-	if saw_sister:
-		return false
-	saw_sister = true
-	return true
+func proved(moment: String, number: int) -> bool:
+	return inquiry_solved.has(moment) or (inquiry_moment == moment and inquiry_step > number)
 
 
 func mark_place(place_id: String) -> void:
 	if place_id == "ieum":
 		saw_map = true
+	fit_center()
 
 
-func has_everything() -> bool:
-	return call_handled and note_opened and mail_opened and (asked_age or knows_unmarried)
+# --- The counsellor ---------------------------------------------------------
+
+## What can be told to the counsellor grows with what has been read. Once he has slipped, he watches his spelling.
+func fit_center() -> void:
+	if not center_in or scene != "" or ending_id != "" or morning:
+		return
+	var replies := []
+	if not trapped:
+		if (note_opened or place_read.has("yaksu")) and not center_asked.has("yaksu"):
+			replies.append({"label": "약수역에서 내렸대요.", "id": "yaksu", "trapped": true, "slips": true,
+				"answer": "확인 감사합니다. 바로 확인하겠습니다. 수고하셨습니다." if center_slipped else "확인 감사합니다. 약수역 방면으로 바로 확인하러 갈께요. 수고하셨습니다."})
+		if (saw_ticket or read_mail.has("bus")) and not center_asked.has("socks"):
+			replies.append({"label": "속초로 가신 것 같아요.", "id": "socks", "socks": true, "slips": true,
+				"answer": "속초요? …속초는 아닙니다. 추가 확인 전까지 폰만 켜 두십시오." if center_slipped else "속초요? …속초는 아닙니다. 추가 확인 전까지 폰만 켜 두시면 되요."})
+	if not center_asked.has("who"):
+		replies.append({"label": "신원 확인 전엔 못 드려요.", "id": "who", "slips": true,
+			"answer": "긴급 보호 사안이라 절차를 생략했습니다. 역 이름만 빠르게 확인해 주십시오." if center_slipped else "긴급 보호 사안이라 절차를 생략했습니다. 역 이름만 빠르게 확인해 주시면 되요."})
+	thread_by_id("center")["replies"] = replies
+
+
+func send_reply(tid: String, label: String, clock: String) -> void:
+	if tid == "center":
+		for reply in thread_by_id(tid)["replies"]:
+			if reply["label"] == label and reply.has("id"):
+				center_asked[reply["id"]] = true
+	super(tid, label, clock)
+
+
+# --- Outside the window -----------------------------------------------------
+
+func camera_view() -> Dictionary:
+	if not outside_on:
+		return super()
+	return CaseFile.current.camera["look" if outside_time >= 16.0 else "typing"]
+
+
+func add_capture() -> Dictionary:
+	var photo := super()
+	if photo["scene"] in CaseFile.current.camera["records"]:
+		photo["title"] = "유리창 밖"
+		outside_proof = outside_proof or outside_sent >= 2
+	return photo
+
+
+func shot_outside() -> bool:
+	return captures.any(func(shot: Dictionary) -> bool: return shot["scene"] in CaseFile.current.camera["records"])
+
+
+# --- The inquiry ------------------------------------------------------------
+
+func ready_for_inquiry() -> bool:
+	return call_handled and knows_unmarried and ending_id == ""
+
+
+func _morning_records() -> bool:
+	return morning and morning_photo_seen and morning_mail_read
+
+
+func can_offer_morning() -> bool:
+	return cloud_opened and super()
 
 
 func can_offer_choice() -> bool:
-	return has_everything() and arrived and not choice_offered and ending_id == ""
+	return solved("night") and saw_outside and arrived and not outside_on and not choice_offered and ending_id == ""
 
 
-func question(moment: String) -> String:
-	if moment == "night" and ignored >= 2:
-		return LostCase.QUESTION_IGNORED
-	return super(moment)
+func judge(item: String) -> Dictionary:
+	var number := inquiry_step
+	var reply := super(item)
+	if inquiry_moment != "night":
+		return reply
+	var near := ""
+	match number:
+		1:
+			if item == "talk:new" and not age_said.has("new"):
+				near = "언니라고는 하는데, 이 말만 봐서는 모르겠어요. 둘이 정해 둔 확인 방법을 써 보세요."
+			elif item == "talk:jaehyun" and age_said.has("jaehyun"):
+				near = "이 사람도 세 살이래요?… 언니라는 번호에도 같은 사진을 보내 보세요."
+			elif item == "talk:center" and center_in:
+				near = "상담소 번호 말고, 언니라는 번호가 몇 살이라고 하는지 봐 주세요."
+		2:
+			if item == "talk:center" and not center_slipped:
+				near = "이 말만 보면 진짜 상담소 같기도 해요. 답을 하나 해 보고, 뭐라고 하는지 봐 주세요."
+			elif item in LostLines.OUTSIDE:
+				if not outside_proof:
+					near = "기둥 옆에 서 있는 건 보이네요. 상담소 번호가 가짜라는 건 상담소 메일이랑 비교해 봐야 알 것 같아요." if outside_done else "기둥 옆에 서 있는 건 보이네요. 저 사람이 상담소 문자까지 보내는지, 조금 더 지켜봐 주세요."
+				else:
+					reply["answer"] = "기둥 옆 그 남자가 폰을 누르자마자 상담소 문자가 왔다고요? 세 번호가 전부 밖의 그 사람이었네요. 하마터면 큰일 날 뻔했어요."
+			if near == "" and reply["proved"] and trapped:
+				reply["answer"] = str(reply["answer"]).replace("하마터면 큰일 날 뻔했어요.", "").replace("아무한테도 역 이름은 말하지 말아 주세요.", "").strip_edges() + " 벌써 말해 버렸으면 어떡해요. 이제라도 더는 말하지 말아 주세요."
+				reply["answer"] = str(reply["answer"]).strip_edges()
+	return reply if near == "" else {"answer": near, "proved": false}
 
 
-func closing_note(ending: String) -> String:
-	var note := ""
+func choose_ending(ending: String) -> void:
+	chose_at = _shown_minute()
+	super(ending)
+
+
+func choose_morning(ending: String) -> void:
+	chose_at = _shown_minute()
+	super(ending)
+
+
+func _shown_minute() -> int:
+	return (StoryClock.day * 24 + StoryClock.hour) * 60 + StoryClock.minute
+
+
+func scene_beats(ending: String) -> Array:
+	return (CaseFile.current as LostCase).beats_for(ending, self)
+
+
+func card_body(ending: String, body: String) -> String:
 	match ending:
-		"lost_hand":
-			if knows_inside and not asked_age:
-				note = "\n\n가영의 식탁에 있던 표를 그가 어떻게 봤는지는, 폰을 건넨 뒤에야 생각합니다."
-			elif asked_age:
-				note = "\n\n콩이가 세 살이라던 사람과 역 앞의 남자가 같은 말투였다는 것을, 폰을 건넨 뒤에야 떠올립니다."
-		"lost_keep":
-			if step > LostStory.Step.WINDOW:
-				note = "\n\n그가 보낸 사진 속에서, 불 켜진 창 안에 서 있는 사람은 당신입니다."
 		"lost_police":
-			if knows_inside or (saw_ticket and saw_porridge):
-				note = "\n\n대신 당신이 한 줄을 덧붙입니다. 문 앞에 두었다던 사람이 식탁 위 속초 표를 읽었습니다."
-			elif asked_age or knows_unmarried:
-				note = "\n\n대신 당신이 한 줄을 덧붙입니다. 남편이라고 한 사람은 남편이 아니었습니다."
+			if trapped:
+				return body.replace("가영이 어디에 있는지는, 아직 모릅니다.", "가영이 어디서 내렸는지도, 이제 압니다.")
 		"lost_first":
-			if asked_age:
-				note = "\n\n그는 끝까지 목걸이도, 콩이 나이도 말하지 못했습니다."
-		"lost_sister":
-			if saw_ticket:
-				note = "\n\n문나영은 동생이 속초로 가지 않았고, 이제 연락이 닿았다고 말합니다."
-		"lost_witness":
-			if asked_age and (knows_inside or saw_ticket):
-				note = "\n\n콩이 사진을 보냈을 때 돌아온 대답과, 식탁 위의 표를 말한 문자도 함께 냅니다. 언니도 남편도 아닌 사람이 그 집에 들어갔다는 뜻입니다."
-			elif asked_age:
-				note = "\n\n콩이 사진을 보냈을 때 세 살이라는 대답도 함께 냅니다. 언니라고 한 번호와 남편이라고 한 번호는 같은 사람의 것이었습니다."
-			elif saw_unsent:
-				note = "\n\n취소된 문자에 무엇이 적혀 있었는지도 씁니다. 그것을 본 사람은 당신뿐입니다."
-			if cloud_opened:
-				note += "\n\n2024년 11월 3일 사진 옆에 가영이 남겨 둔 백업 기록도 함께 냈습니다."
-	return note
+			if not age_said.is_empty():
+				return body + "\n\n그는 끝까지 콩이가 몇 살이었는지 몰랐습니다."
+	return body
+
+
+## What the player has learned so far, as [who, line].
+func facts() -> Array:
+	var known := []
+	var add := func(when: bool, who: String, line: String) -> void:
+		if when:
+			known.append([who, line])
+	var opened := pocket_read
+	add.call(true, "문가영", "이 폰의 주인. 폰을 주운 사람이 먼저 열어 보기를 바랐다.")
+	add.call(knows_unmarried, "문가영", "엄마는 가영이 결혼한 적이 없다고 한다.")
+	add.call(place_read.has("ieum"), "문가영", "11월 19일 오후 2시에 신당동 상가 4층에 있었다. 재현에게는 치과라고 답했다.")
+	add.call(note_opened, "문가영", "폰을 일부러 막차에 두고 내렸다고 적었다.")
+	add.call(proved("night", 3), "문가영", "속초가 아니라 약수역에서 내렸다.")
+	add.call(proved("morning", 1), "문가영", "그 사람의 말을 함께 본 사람을 남기려 했다.")
+	add.call(call_accepted, "서재현", "전화로 결혼한 지 3년 된 남편이라고 했다.")
+	add.call(mail_opened, "서재현", "접근금지 결정을 받은 전 직장 동료. 혼인 관계가 아니다.")
+	add.call(age_said.has("jaehyun"), "서재현", "콩이가 세 살이라고 했다.")
+	add.call(knows_inside, "서재현", "집 안 식탁에 있던 속초 표를 알고 있다.")
+	add.call(proved("morning", 0), "서재현", "12월 4일 문 앞에 온 어댑터로 집 안을 봤다.")
+	add.call(saw_sister, "문나영", "밤에는 전화를 끈다. 가족이라는 사람에게는 콩이 나이를 물어보라고 했다.")
+	add.call(age_said.has("new"), LostCase.NEW, "콩이가 세 살이라고 했다.")
+	add.call(heard_man, LostCase.NEW, "언니라는 번호에서 남자 목소리가 들렸다.")
+	add.call(proved("night", 1), LostCase.NEW, "언니 문나영이 아니다.")
+	add.call(center_in, LostCase.CENTER, "이음 상담소라며 가영이 내린 역을 물었다.")
+	add.call(socks, LostCase.CENTER, "속초는 아니라고 했다. 속초 표 이야기는 들려준 적이 없다.")
+	add.call(proved("night", 2), LostCase.CENTER, "이음 상담소가 아니다.")
+	add.call(read_mail.has("ieum"), "이음 상담소", "밤에 문자로 어디에 있는지 묻지 않는다고 했다.")
+	add.call(opened.has("post:blanket"), "콩이", "재현이 피드에 몇 살이냐고 물었고, 가영은 답하지 않았다.")
+	add.call(proved("night", 1), "콩이", "이 년 전 열네 살에 떠났다.")
+	return known
 
 
 func clue_lines() -> PackedStringArray:
 	var lines: PackedStringArray = []
-	if call_handled:
-		lines.append("재현의 전화")
-	if saw_sister:
-		lines.append("언니의 당부")
-	if asked_age:
-		lines.append("세 살이라는 대답")
-	if knows_unmarried:
-		lines.append("엄마의 답장")
-	if knows_inside or saw_ticket:
-		lines.append("식탁 위의 표")
-	if saw_unsent:
-		lines.append("취소한 문자")
-	if heard_man:
-		lines.append("언니 번호의 남자")
-	if note_opened:
-		lines.append("두고 가는 것")
-	if saw_map:
-		lines.append("신당동 기록")
-	if mail_opened:
-		lines.append("결정문")
-	if deleted_seen:
-		lines.append("도어락 사진")
-	if cloud_opened:
-		lines.append("표를 둔 이유")
-	if morning_photo_seen:
-		lines.append("콩이의 목걸이")
+	for clue: Array in [
+		[call_handled, "재현의 전화"], [saw_sister, "언니의 당부"], [not age_said.is_empty(), "세 살이라는 대답"],
+		[knows_unmarried, "엄마의 답장"], [knows_inside, "식탁 위의 표"], [saw_unsent, "취소한 문자"], [heard_man, "언니 번호의 남자"],
+		[note_opened, "두고 가는 것"], [saw_map, "신당동 기록"], [mail_opened, "결정문"], [saw_outside, "유리창 밖"],
+		[deleted_seen, "도어락 사진"], [cloud_opened, "표를 둔 이유"], [morning_photo_seen, "콩이의 목걸이"],
+	]:
+		if clue[0]:
+			lines.append(clue[1])
 	for id in [ending_id, morning_ending]:
 		if id != "":
 			lines.append(CaseFile.current.ending(id)["title"])
@@ -146,58 +251,46 @@ func clue_lines() -> PackedStringArray:
 func hint_text(unlocked: bool) -> String:
 	if not unlocked:
 		return CaseFile.current.passcode_hint
-	if morning_ending != "" or (ending_id != "" and ending_id != CaseFile.current.continues):
+	if is_over():
 		return "이 선택은 기록에 남았습니다. 시계를 길게 눌러 결말 기록을 열면 물음으로 돌아가 다른 답을 고를 수 있습니다."
 	if morning:
 		if not morning_photo_seen:
 			return "언니가 아침에 사진을 보냈습니다. 목걸이를 자세히 보세요."
 		if not morning_mail_read:
 			return "메일함에 이 폰을 가진 사람에게 온 편지가 있습니다."
-		if not cloud_opened:
-			return "클라우드의 잠긴 백업을 보세요. 콩이가 떠난 날은 사진의 촬영일로 남아 있습니다."
+		if solved("morning") and not cloud_opened:
+			return "클라우드의 잠긴 백업을 보세요. 콩이가 떠난 날은 사진의 촬영일로 남아 있습니다. 1103을 넣으면 열립니다."
 		return "언니가 폰을 누구에게 줄지 묻습니다."
 	if not call_handled:
 		return "잠시 기다리면 재현의 전화가 옵니다. 받거나 거절한 뒤의 문자를 보세요."
-	if not saw_sister:
-		return "언니와 가영이 나눈 대화를 읽어 보세요. 가족이라는 사람을 확인할 방법이 있습니다."
-	if not asked_age and not knows_unmarried:
-		return "콩이 사진을 열어 나이를 확인한 뒤, 대화에서 ＋를 눌러 그 사진을 보내 보세요. 가족이라는 사람은 나이를 모릅니다."
-	if not note_opened:
-		return "메모의 '두고 가는 것'을 여세요. 휴대폰 암호와 같습니다."
-	if not mail_opened:
-		if saw_map:
-			return "메일함의 결정문 사본을 여세요. 암호는 신당동에 처음 간 날입니다."
-		return "상담소 메일이 묻는 건 치과에 간 날이 아닙니다. 치과라고 답한 날의 지도를 보세요."
-	if has_everything() and not saw_ticket and not choice_offered:
-		return "곧 역 앞에 도착합니다. 원하면 집 안 사진과 다른 기록을 더 볼 수 있습니다."
-	if not arrived and not choice_offered:
-		return "볼 것은 다 봤습니다. 재현이 곧 역 앞에 도착합니다."
+	if not knows_unmarried:
+		return "가영의 엄마에게 폰이 여기 있다고 알리고, 누가 연락했는지 말해 보세요. 정말 가족인지 엄마는 압니다."
+	if not solved("night"):
+		return "엄마가 묻는 것에 하나씩 답해 보세요. 답마다 근거가 되는 기록이 필요합니다."
+	if not outside_open:
+		return "재현이 역으로 오고 있습니다. 문은 열지 말고 기다려 보세요."
+	if not saw_outside:
+		return "카메라를 열고 '유리창 밖 비추기'를 누르세요. 문을 열지 않고도 밖을 볼 수 있습니다."
 	return "재현이 역 앞에서 폰을 달라고 합니다. 그 답에 따라 밤이 갈립니다."
 
 
 func stall_hint() -> Dictionary:
-	if morning_ending != "" or (ending_id != "" and ending_id != CaseFile.current.continues):
+	if is_over():
 		return {}
 	if morning:
 		if not morning_photo_seen:
 			return stall_note("messages", "메시지", "언니가 아침에 사진을 보냈습니다. 열어 보세요.")
 		if not morning_mail_read:
 			return stall_note("mail", "메일", "메일함에 이 폰을 가진 사람에게 온 편지가 있습니다.")
-		if not cloud_opened:
+		if solved("morning") and not cloud_opened:
 			return stall_note("cloud", "클라우드", "클라우드에 잠긴 백업이 있습니다. 열어 보세요.")
-		if choice_offered or morning_asked:
-			return stall_note("messages", "메시지", "언니의 물음에 답해 보세요.", true)
-		return {}
+		return stall_note("messages", "메시지", "언니의 물음에 답해 보세요.", true)
 	if choice_offered:
 		return stall_note("messages", "메시지", "재현의 물음에 답해 보세요. 그 답에 따라 밤이 갈립니다.", true)
 	if not call_handled:
 		return {}
-	if not saw_sister:
-		return stall_note("messages", "메시지", "읽지 않은 언니의 대화가 있습니다. 열어 보세요.")
-	if not asked_age and not knows_unmarried:
-		return stall_note("messages", "메시지", "가족이라는 번호에 콩이 사진을 보내 보세요.")
-	if not note_opened:
-		return stall_note("notes", "메모", "잠긴 메모가 있습니다. 열어 보세요.")
-	if not mail_opened:
-		return stall_note("mail", "메일", "메일함에 잠긴 기록이 있습니다. 암호는 지도에 남아 있습니다.")
+	if not knows_unmarried:
+		return stall_note("messages", "메시지", "가영의 엄마에게 폰이 여기 있다고 알려 보세요.")
+	if solved("night") and outside_open and not saw_outside:
+		return stall_note("camera", "카메라", LostCase.OUTSIDE_NOTICE)
 	return {}

@@ -22,7 +22,7 @@ func holding() -> bool:
 
 ## Nothing of the phone itself should show through these.
 func covers() -> bool:
-	return mode in ["bag", "off"] or _night.get_child_count() > 0
+	return mode in ["bag", "off", "asleep"] or _night.get_child_count() > 0
 
 
 ## pause: how long the finger stops halfway along the power slider.
@@ -54,6 +54,23 @@ func set_to(whose: String, pause := 0.0) -> void:
 			_drop_in()
 		"off":
 			_switch_off(pause)
+		"asleep":
+			var black := Ui.panel(_cover, Rect2(0, 0, Ui.W, Ui.H), Color.BLACK)
+			black.modulate.a = 0.0
+			black.create_tween().tween_property(black, "modulate:a", 1.0, 0.25)
+
+
+## Words that come back for a moment.
+func flash(text: String) -> void:
+	var wide := Ui.measure(text, 26, 500).x + 52.0
+	var bubble := Ui.panel(self, Rect2((Ui.W - wide) * 0.5, 380, wide, 60), Color("e9e9eb"), 28)
+	Ui.label(bubble, text, Rect2(0, 0, wide, 60), 26, Ui.INK, 500, HORIZONTAL_ALIGNMENT_CENTER)
+	bubble.modulate.a = 0.0
+	var show := bubble.create_tween()
+	show.tween_property(bubble, "modulate:a", 1.0, 0.08)
+	show.tween_interval(0.64)
+	show.tween_property(bubble, "modulate:a", 0.0, 0.08)
+	show.tween_callback(bubble.queue_free)
 
 
 ## A touch by someone who is not the player.
@@ -147,7 +164,7 @@ func _seal() -> void:
 	Ui.panel(note, Rect2(0, 0, Ui.W - 68, 34), Color("b3261e"), 4)
 	Ui.label(note, "증 거 물", Rect2(0, 0, Ui.W - 68, 34), 17, Color.WHITE, 700, HORIZONTAL_ALIGNMENT_CENTER)
 	Ui.label(note, "휴대전화 1대, 전원 켜짐", Rect2(18, 44, 280, 24), 15, Color("22252b"), 600)
-	Ui.label(note, CaseFile.current.emergency_detail, Rect2(18, 70, 290, 22), 14, Color("22252b"))
+	Ui.label(note, CaseFile.current.seal_label if CaseFile.current.seal_label != "" else CaseFile.current.emergency_detail, Rect2(18, 70, 290, 22), 14, Color("22252b"))
 	Ui.label(note, StoryClock.date_of(StoryClock.day) + " " + StoryClock.clock_text(), Rect2(18, 94, 280, 22), 14, Color("22252b"))
 
 

@@ -85,6 +85,20 @@ func focus_on(place_id: String, animated := true) -> void:
 			_fly(_spot(place), maxf(zoom, 3.4), 0.7 if animated else 0.0)
 
 
+## Where this phone is while it is being carried off, in the city's own units. Empty when it is lying still.
+var _here := Vector2.INF
+
+
+func travel(from: Vector2, to: Vector2, seconds: float) -> void:
+	_here = from * WORLD
+	selected = ""
+	_fly(_here, 2.6, 0.0)
+	var go := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	go.tween_method(func(t: float) -> void:
+		_here = (from * WORLD).lerp(to * WORLD, t)
+		_place(_bound(_middle() - _here * zoom, zoom)), 0.0, 1.0, seconds).set_delay(1.0)
+
+
 func _middle() -> Vector2:
 	return Vector2(size.x * 0.5, (size.y - covered) * 0.5)
 
@@ -355,6 +369,11 @@ func _draw() -> void:
 	for i in places.size():
 		if places[i]["id"] == selected:
 			_pin(i, true)
+	if _here != Vector2.INF:
+		var dot := _here * zoom + _at
+		draw_circle(dot, 26.0, Color(0.04, 0.48, 1.0, 0.16), true, -1.0, true)
+		draw_circle(dot, 11.0, Color.WHITE, true, -1.0, true)
+		draw_circle(dot, 8.0, Ui.BLUE, true, -1.0, true)
 	_draw_scale()
 
 

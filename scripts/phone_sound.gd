@@ -231,6 +231,30 @@ func _build(sound: String) -> AudioStreamWAV:
 			return _render(1.5, func(t: float) -> float:
 				var into := fmod(t, 0.5)
 				return sin(TAU * 2350.0 * t) * 0.4 * minf(into * 300.0, 1.0) if into < 0.11 else 0.0)
+		## The station at night: its shutter, its glass, shoes on a hard floor, the first train.
+		"shutter_up":
+			var slat := [0.0]
+			return _render(2.0, func(t: float) -> float:
+				slat[0] += ((randf() - 0.5) - slat[0]) * 0.5
+				var rattle := pow(absf(sin(PI * t * 11.0)), 6.0)
+				return (slat[0] * (0.35 + rattle * 1.3) + sin(TAU * 212.0 * t) * rattle * 0.12) * minf(t * 6.0, 1.0) * clampf((1.75 - t) * 6.0, 0.0, 1.0) + (sin(TAU * 96.0 * (t - 1.75)) * exp(-(t - 1.75) * 22.0) * 0.7 if t > 1.75 else 0.0))
+		"tap":
+			return _render(0.8, func(t: float) -> float:
+				var into := fmod(t, 0.34)
+				return (sin(TAU * 1180.0 * into) * 0.5 + sin(TAU * 2470.0 * into) * 0.25 + (randf() - 0.5) * 0.3) * exp(-into * 62.0) if t < 0.68 else 0.0)
+		"steps_slow":
+			return _steps(4, 0.72, 0.4, 1.0)
+		"steps_back":
+			return _steps(6, 0.44, 0.9, 0.25)
+		"train":
+			var rail := [0.0]
+			return _render(4.6, func(t: float) -> float:
+				rail[0] += ((randf() - 0.5) - rail[0]) * 0.05
+				var near := sin(PI * clampf(t / 4.6, 0.0, 1.0))
+				return (rail[0] * 2.2 + sin(TAU * 46.0 * t) * 0.16 + sin(TAU * (520.0 - t * 40.0) * t) * 0.02) * near, 11025)
+		"car_door":
+			return _render(0.7, func(t: float) -> float:
+				return (sin(TAU * 78.0 * t) * 0.9 + sin(TAU * 143.0 * t) * 0.35) * exp(-t * 15.0) + (randf() - 0.5) * exp(-t * 55.0) * 0.8)
 		"steps_run":
 			return _steps(9, 0.23, 1.0, 0.25)
 		"steps_rush":
@@ -291,6 +315,46 @@ func _build(sound: String) -> AudioStreamWAV:
 				var pitch := 118.0 + sin(t * 2.3) * 9.0
 				var voice := (sin(TAU * pitch * t) + sin(TAU * pitch * 2.0 * t) * 0.7 + sin(TAU * pitch * 3.0 * t) * 0.35 + sin(TAU * pitch * 5.0 * t) * 0.16) * 0.2
 				return room + sand + door + voice * _spoken(t, words), 11025)
+		## Three that 가영 kept: the lock at 22:15, a voice through the door, the dog on the floor.
+		"memo_lock":
+			var hall := [0.0]
+			return _render(12.0, func(t: float) -> float:
+				hall[0] += ((randf() - 0.5) - hall[0]) * 0.12
+				var sum: float = hall[0] * 0.05
+				for at: float in [1.0, 1.42, 1.84, 2.26, 6.6, 7.0, 7.4, 7.8]:
+					var into := t - at
+					if into > 0.0 and into < 0.12:
+						sum += sin(TAU * 2350.0 * t) * 0.26
+				for at: float in [2.9, 8.5]:
+					var into := t - at
+					if into > 0.0 and into < 0.6:
+						sum += (0.2 if fmod(t * 420.0, 1.0) < 0.5 else -0.2) * (1.0 if fmod(into, 0.2) < 0.12 else 0.0)
+				return sum, 11025)
+		"memo_call":
+			var hall := [0.0]
+			return _render(11.0, func(t: float) -> float:
+				hall[0] += ((randf() - 0.5) - hall[0]) * 0.12
+				var sum: float = hall[0] * 0.05
+				for at: float in [1.0, 1.5]:
+					var into := t - at
+					if into > 0.0:
+						sum += (sin(TAU * 168.0 * into) * 0.7 + hall[0]) * exp(-into * 30.0)
+				var pitch := 112.0 + sin(t * 3.1) * 7.0
+				var voice := (sin(TAU * pitch * t) + sin(TAU * pitch * 2.0 * t) * 0.6 + sin(TAU * pitch * 3.0 * t) * 0.18) * 0.13
+				return sum + voice * _spoken(t, [3.4, 3.62, 3.84, 6.2, 6.4, 6.62, 6.9, 7.1, 7.3]), 11025)
+		"memo_paws":
+			var room := [0.0]
+			return _render(9.0, func(t: float) -> float:
+				room[0] += ((randf() - 0.5) - room[0]) * 0.2
+				var sum: float = room[0] * 0.03
+				for i in 14:
+					var into := t - 0.6 - i * 0.19 - (0.5 if i > 7 else 0.0)
+					if into > 0.0 and into < 0.2:
+						sum += (sin(TAU * 1400.0 * into) * 0.12 + (randf() - 0.5) * 0.16) * exp(-into * 70.0)
+				var pant: float = pow(maxf(sin(PI * t / 0.21), 0.0), 2.0) * room[0] * 0.7 * clampf((t - 3.8) * 3.0, 0.0, 1.0) * clampf((8.4 - t) * 3.0, 0.0, 1.0)
+				var pitch := 236.0 + sin(t * 4.0) * 22.0
+				var voice := (sin(TAU * pitch * t) + sin(TAU * pitch * 2.0 * t) * 0.4) * 0.16
+				return sum + pant + voice * _spoken(t, [5.2, 5.4, 5.62, 6.1, 6.3]), 11025)
 		"memo_rain":
 			var wet := [0.0, 0.0]
 			return _looped(_render(4.0, func(t: float) -> float:

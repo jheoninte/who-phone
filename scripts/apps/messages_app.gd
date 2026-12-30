@@ -304,6 +304,10 @@ static func _decides(reply: Dictionary) -> bool:
 	return reply.has("ending") or reply.has("morning")
 
 
+func deciding() -> bool:
+	return _veil != null
+
+
 func _darken(on: bool) -> void:
 	var node := _tray.get_parent() as Control
 	_bar.visible = not on

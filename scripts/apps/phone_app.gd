@@ -63,12 +63,18 @@ func _recents() -> void:
 		Ui.avatar(row, who, Vector2(38, 32), 42)
 		var count: int = entry["count"]
 		Ui.label(row, who + (" (%d)" % count if count > 1 else ""), Rect2(72, 9, 200, 26), 17, Ui.RED if is_missed else Ui.INK, 600)
-		Ui.label(row, {"부재중": "부재중 전화", "수신": "수신 전화", "발신": "발신 전화"}[entry["kind"]], Rect2(72, 33, 200, 20), 13, Ui.GRAY)
+		Ui.label(row, {"부재중": "부재중 전화", "수신": "수신 전화", "발신": "발신 전화"}[entry["kind"]] + (" · " + str(entry["long"]) if entry.has("long") else ""), Rect2(72, 33, 200, 20), 13, Ui.GRAY)
 		var day: int = entry["day"]
 		Ui.label(row, entry["time"] if day == StoryClock.day else "%s %s" % [StoryClock.day_name(day), entry["time"]], Rect2(Ui.W - 176, 0, 126, 64), 14, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
 		Ui.symbol(row, "phone", Rect2(Ui.W - 40, 21, 22, 22), Ui.BLUE)
 		Ui.panel(row, Rect2(72, 63.3, Ui.W - 72, 0.7), Ui.LINE)
 		y += 64.0
+	if not CaseFile.current.blocked.is_empty():
+		var row := Ui.touch(pan.content, Rect2(0, y, Ui.W, 56), _open_blocked, TouchArea.Feedback.SHADE)
+		Ui.label(row, "차단한 번호", Rect2(20, 0, 200, 56), 16, Ui.INK)
+		Ui.label(row, str(CaseFile.current.blocked.size()), Rect2(Ui.W - 100, 0, 60, 56), 16, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
+		Ui.symbol(row, "forward", Rect2(Ui.W - 34, 20, 16, 16), Color("c4c4c8"))
+		y += 56.0
 	pan.set_extent(maxf(y + 100.0, pan.size.y + 1.0))
 
 
@@ -94,6 +100,13 @@ func _contacts() -> void:
 		Ui.label(pan.content, CaseFile.current.contacts_footer, Rect2(20, y + 16, Ui.W - 40, 22), 13, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
 		y += 40.0
 	pan.set_extent(maxf(y + 100.0, pan.size.y + 1.0))
+
+
+func _open_blocked() -> void:
+	var made := list_page("차단한 번호", "최근 통화", Ui.PAPER)
+	group(made["pan"].content, 160, CaseFile.current.blocked, "차단한 번호의 전화와 문자는 받지 않습니다.")
+	made["pan"].set_extent(Ui.H + 1.0)
+	push(made["page"])
 
 
 ## The owner's card shows the same birthday, note and emergency contact as the medical page.

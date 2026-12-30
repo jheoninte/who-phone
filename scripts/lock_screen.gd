@@ -69,13 +69,17 @@ func refresh() -> void:
 	_torch.add_theme_stylebox_override("panel", Ui.box(Color.WHITE if os.torch_on else Color(0.42, 0.45, 0.55, 0.5), 26))
 	_torch_icon.modulate = Color("2b6cff") if os.torch_on else Color.WHITE
 	Ui.clear(_list)
-	var tall := NoticeList.stack(_list, os.notices.slice(0, 5), Ui.W - 24, func(notice: Dictionary) -> void:
+	var shy := CaseFile.current.hide_previews
+	var shown: Array = os.notices.slice(0, 2 if shy else 5)
+	if shy:
+		shown = shown.map(func(notice: Dictionary) -> Dictionary: return notice.merged({"body": "메시지"}, true) if notice["app"] == "messages" else notice)
+	var tall := NoticeList.stack(_list, shown, Ui.W - 24, func(notice: Dictionary) -> void:
 		if asleep:
 			wake()
 			return
 		ask_passcode(notice))
 	_list.size.y = tall
-	_list.position.y = 712.0 - tall
+	_list.position.y = (728.0 if shy else 712.0) - tall
 
 
 func sleep() -> void:

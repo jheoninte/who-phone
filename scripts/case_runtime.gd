@@ -174,8 +174,10 @@ func evidence() -> Array:
 			continue
 		items.append(_photo_item(photo, "사진"))
 	var seen := {}
-	if CaseFile.current.camera.has("dark"):
+	if CaseFile.current.camera.has("dark") or CaseFile.current.camera.has("records"):
 		for shot in captures:
+			if CaseFile.current.camera.has("records") and not shot["scene"] in CaseFile.current.camera["records"]:
+				continue
 			if not seen.has(shot["scene"]):
 				seen[shot["scene"]] = true
 				var item := _photo_item(shot, "방금 찍은 사진")
@@ -607,6 +609,16 @@ func choose_morning(ending: String) -> void:
 func _ask(moment: String) -> void:
 	var asked: Dictionary = CaseFile.current.moments[moment]
 	thread_by_id(asked["thread"])["replies"] = asked["replies"].duplicate(true)
+
+
+## What happens on the phone after this answer. A case that changes it with what the player did overrides this.
+func scene_beats(ending: String) -> Array:
+	return CaseFile.current.scene(ending)
+
+
+## The words on an ending's card, for a case where one of them depends on what the player did.
+func card_body(_ending: String, body: String) -> String:
+	return body
 
 
 ## Extra closing lines earned by what the player noticed.

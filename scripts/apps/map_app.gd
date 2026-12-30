@@ -60,6 +60,15 @@ func build() -> void:
 	_history()
 
 
+## The phone itself is on the move, and the map follows it.
+func opened(what: Dictionary) -> void:
+	if not what.has("travel"):
+		return
+	_history()
+	_rest_paper(LOW)
+	_map.travel(what["from"], what["travel"], 7.0)
+
+
 func _set_paper(y: float) -> void:
 	_paper.position.y = y
 	_map.covered = Ui.H - y

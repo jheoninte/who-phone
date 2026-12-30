@@ -25,6 +25,8 @@ const CARD_STEP := 274.0
 
 ## Battery levels at which the phone asks for a charger.
 const LOW_STEPS := [20, 10, 5]
+## Apps whose page changed while a finger was on the screen.
+var _stale := {}
 
 var run: CaseRuntime
 var director: StoryDirector
@@ -268,6 +270,8 @@ func _play_air() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _mode != Mode.WAIT and not _stale.is_empty():
+		_redraw_stale()
 	StoryClock.running = not _time_stands_still()
 	var light := _wants_light()
 	status.ink = Color.WHITE if light else Ui.INK
@@ -462,7 +466,11 @@ func show_typing(tid: String, on: bool) -> void:
 		cards["messages"].view.set_typing(tid, on)
 
 
+## A page redrawn under a finger would lose the tap, so it waits for the finger to lift.
 func refresh_app(app_id: String) -> void:
+	if _mode == Mode.WAIT:
+		_stale[app_id] = true
+		return
 	if cards.has(app_id) and cards[app_id].view.has_method("refresh"):
 		cards[app_id].view.refresh()
 
@@ -501,6 +509,7 @@ func list_window(app_id: String) -> Rect2:
 
 func ring(who: String, on_answer: Callable) -> void:
 	shades.close()
+	_hide_banner()
 	if front != "" and cards.has(front) and cards[front].sealed:
 		go_home()
 	phone_call.answered.connect(on_answer, CONNECT_ONE_SHOT)
@@ -512,7 +521,7 @@ func _place_leave() -> void:
 	var on_call := phone_call.visible
 	var on_lock := locked and lock.visible and lock.stage == LockScreen.Stage.COVER
 	var on_home := not locked and front == "" and not switching
-	_leave.visible = not hands.holding() and not alert.visible and not ending.visible and not hint_ad.visible and not guide.showing() and (on_call or on_lock or on_home)
+	_leave.visible = not hands.holding() and not paper.showing and not alert.visible and not ending.visible and not hint_ad.visible and not guide.showing() and (on_call or on_lock or on_home)
 	if not _leave.visible:
 		return
 	_leave.position = Vector2(Ui.W - 122, 52) if on_home and not on_call else Vector2(14, 56)
@@ -637,6 +646,11 @@ func _on_minute(_hour: int, _minute: int) -> void:
 	_watch_battery()
 
 
+## Nothing covers the answer that decides the ending.
+func _choosing() -> bool:
+	return front == "messages" and cards["messages"].view.deciding()
+
+
 ## Each step is told once, and again only after the phone has been charged past it.
 func _watch_battery() -> void:
 	var left := StoryClock.battery
@@ -644,7 +658,7 @@ func _watch_battery() -> void:
 		run.low_told = 100
 		return
 	var step: int = LOW_STEPS.filter(func(mark: int) -> bool: return left <= mark).back()
-	if step >= run.low_told or locked or not can_ring():
+	if step >= run.low_told or locked or not can_ring() or _choosing():
 		return
 	run.low_told = step
 	if step == LOW_STEPS[0] and status.low_power:
@@ -1283,6 +1297,14 @@ func _up() -> void:
 			cards[front].view.swipe_back_end(total.x, _speed.x)
 	_area = null
 	_chain.clear()
+	_redraw_stale()
+
+
+func _redraw_stale() -> void:
+	var waiting := _stale.keys()
+	_stale.clear()
+	for app_id: String in waiting:
+		refresh_app(app_id)
 
 
 func _home_release(total: Vector2) -> void:
