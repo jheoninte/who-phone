@@ -3,6 +3,3 @@ build/
 web/*.import
 *.translation
 .DS_Store
-
-# 맥에서 빌드해 넣는 인앱 결제 플러그인
-ios/plugins/

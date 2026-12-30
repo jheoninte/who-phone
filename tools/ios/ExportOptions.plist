@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- A template. tools/ios/build.sh fills in the two capitals. Do not write the team ID here. -->
+<plist version="1.0">
+<dict>
+	<key>destination</key><string>upload</string>
+	<key>manageAppVersionAndBuildNumber</key><false/>
+	<key>method</key><string>METHOD</string>
+	<key>signingStyle</key><string>automatic</string>
+	<key>teamID</key><string>TEAM_ID</string>
+	<key>uploadSymbols</key><true/>
+</dict>
+</plist>

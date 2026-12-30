@@ -1,0 +1,93 @@
+#!/bin/bash
+# Makes the iPhone app from the current checkout. macOS with Xcode only.
+#
+#   tools/ios/build.sh              export, archive and check
+#   tools/ios/build.sh --validate   and ask Apple to validate it
+#   tools/ios/build.sh --upload     and validate it, then upload it to TestFlight
+#
+# TEAM_ID=...   the Apple team ID. Not needed when export_presets.cfg already has it on this Mac.
+#               Never commit it: this repository is public.
+# GODOT=...     the Godot 4.8 binary
+#
+# Signing is automatic, with the Apple account that is signed in to Xcode. There is no key file.
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+MODE=${1:-}
+case $MODE in ""|--validate|--upload) ;; *) sed -n '2,14p' "$0"; exit 2 ;; esac
+PRESETS=export_presets.cfg
+PLIST=/usr/libexec/PlistBuddy
+
+if [ -z "${GODOT:-}" ]; then
+	for path in ~/dev-build/tools/godot-4.8/Godot.app /Applications/Godot.app; do
+		[ -x "$path/Contents/MacOS/Godot" ] && GODOT=$path/Contents/MacOS/Godot && break
+	done
+fi
+[ -n "${GODOT:-}" ] || { echo "Set GODOT to the Godot 4.8 binary."; exit 1; }
+"$GODOT" --version | grep -q '^4\.8\.' || { echo "$GODOT is not Godot 4.8."; exit 1; }
+
+value() { sed -n "s|^$1=\"\(.*\)\"|\1|p" $PRESETS | head -1; }
+TEAM_ID=${TEAM_ID:-$(value application/app_store_team_id)}
+[ -n "$TEAM_ID" ] || { echo "Set TEAM_ID to the Apple team ID."; exit 1; }
+VERSION=$(value application/short_version)
+BUILD=$(sed -n '/^name="iOS"/,$ s|^application/version="\(.*\)"|\1|p' $PRESETS | head -1)
+BUNDLE=$(value application/bundle_identifier)
+for lib in ios/plugins/admob/poing-godot-admob-ads ios/plugins/ios-in-app-purchase/ios-in-app-purchase; do
+	[ -d "$lib.release.xcframework" ] || { echo "$lib is missing. Run tools/ios/build_plugins.sh."; exit 1; }
+done
+
+dir=build/ios-$BUILD
+archive=build/who-phone-build$BUILD.xcarchive
+[ -e "$archive" ] && { echo "$archive is already there. Raise application/version, or move that archive away."; exit 1; }
+rm -rf "$dir" && mkdir -p "$dir"
+# Without this Godot tries to read the icons of earlier builds.
+touch build/.gdignore
+
+# The team ID goes into the preset only while Godot exports.
+kept=$(mktemp) && cp $PRESETS "$kept"
+trap 'cp "$kept" $PRESETS; rm -f "$kept"' EXIT
+sed -i '' "s|^application/app_store_team_id=.*|application/app_store_team_id=\"$TEAM_ID\"|" $PRESETS
+
+echo "== $BUNDLE $VERSION ($BUILD), $(git rev-parse --short HEAD)"
+"$GODOT" --headless --path . --import > "$dir/import.log" 2>&1 || { tail -30 "$dir/import.log"; exit 1; }
+"$GODOT" --headless --path . --export-release "iOS" "$dir/who-phone.ipa" > "$dir/export.log" 2>&1 || { tail -30 "$dir/export.log"; exit 1; }
+grep -E 'ERROR|WARNING' "$dir/export.log" || true
+[ -d "$dir/who-phone.xcodeproj" ] || { echo "Godot made no Xcode project. See $dir/export.log."; exit 1; }
+
+echo "== archive"
+xcodebuild archive -project "$dir/who-phone.xcodeproj" -scheme who-phone -configuration Release \
+	-destination generic/platform=iOS -archivePath "$archive" -derivedDataPath build/dd-archive \
+	-allowProvisioningUpdates CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="$TEAM_ID" "CODE_SIGN_IDENTITY=Apple Development" \
+	> "$dir/archive.log" 2>&1 || { grep -E 'error:' "$dir/archive.log" || tail -30 "$dir/archive.log"; exit 1; }
+
+echo "== check"
+app=$(ls -d "$archive"/Products/Applications/*.app)
+info=$app/Info.plist
+same() { [ "$2" = "$3" ] && echo "ok   $1: $2" || { echo "FAIL $1: $2, expected $3"; exit 1; }; }
+has() { [ "$2" -gt 0 ] && echo "ok   $1" || { echo "FAIL $1"; exit 1; }; }
+same bundle "$($PLIST -c 'Print CFBundleIdentifier' "$info")" "$BUNDLE"
+same version "$($PLIST -c 'Print CFBundleShortVersionString' "$info")" "$VERSION"
+same build "$($PLIST -c 'Print CFBundleVersion' "$info")" "$BUILD"
+same "AdMob app" "$($PLIST -c 'Print GADApplicationIdentifier' "$info")" "$(sed -n 's|^ios/app_id="\(.*\)"|\1|p' project.godot)"
+has "tracking text" "$($PLIST -c 'Print NSUserTrackingUsageDescription' "$info" | wc -c)"
+same SKAdNetwork "$($PLIST -c 'Print SKAdNetworkItems' "$info" | grep -c skadnetwork)" 50
+binary=$app/$($PLIST -c 'Print CFBundleExecutable' "$info")
+has "purchase plugin" "$(strings - "$binary" | grep -c IOSInAppPurchase || true)"
+has "ad plugin" "$(strings - "$binary" | grep -c PoingGodotAdMobNativeCell || true)"
+codesign --verify --deep --strict "$app" && echo "ok   signature"
+du -sh "$app"
+
+send() { # method folder
+	sed -e "s|TEAM_ID|$TEAM_ID|" -e "s|METHOD|$1|" tools/ios/ExportOptions.plist > "$dir/$1.plist"
+	xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$dir/$1.plist" -exportPath "build/$2-$BUILD" -allowProvisioningUpdates
+}
+if [ -n "$MODE" ]; then
+	echo "== validate"
+	send validation validate
+fi
+if [ "$MODE" = --upload ]; then
+	echo "== upload"
+	send app-store-connect upload
+	echo "Uploaded $VERSION ($BUILD). Now raise application/version in $PRESETS and commit it."
+fi
+echo "BUILD OK $archive"
