@@ -38,7 +38,7 @@ const DARK_BEATS := [
 ]
 const LIT_AGAIN := "…다시 켜셨네요. 안 주무시는구나."
 const ACCUSED := "서윤이가 뭐라고 적어 뒀는지는 몰라도, 하나만 아세요. 25일 새벽에 그 집 번호 누르고 들어간 거, 저 아니에요. 서윤이에요."
-const MOM_CALLED := "방금 윤재라는 사람이 전화했어요. 서윤이 폰이 어디 있냐고 묻길래, 모른다고 했어요."
+const MOM_CALLED := "방금 윤재 그 사람이 저한테 전화했어요. 서윤이 폰이 어디 있냐고 묻길래, 모른다고 했어요."
 const MOM_REPLIES := [{"label": "잘하셨어요. 문은 열지 마세요.", "answer": "네. 서윤이한테 연락이 되면, 엄마가 걱정한다고 전해 주세요."}]
 const EARLY_SHOT := "응. 아까 불 껐을 때 찍은 사진 있지. 그걸 보내 봐. 그런 건 사람 눈에는 안 보여도 폰 카메라에는 보여."
 const EARLY_DARK := "응. 아까 불 껐을 때, 카메라로 벽도 봤어? 다시 끄고 찍어서 보내. 오래 끄지는 말고."
@@ -49,6 +49,17 @@ const SLIP := "사실 그날 나도"
 const SLIP_OVER := "아니야. 문부터 봐. 그것부터 하고."
 ## The adapter sees the charger go in.
 const PLUGGED := "충전기 꽂으셨네요. 오래 보실 생각인가 봐요."
+## What the finder can ask back depends on what he let slip: the table on the phone, or the screen in his text.
+const ASK_TABLE := {"label": "탁자에 둔 걸 어떻게 아세요?", "answer": "…그냥요. 보통 탁자에 두잖아요.", "slip": "여기서 다 보", "stays": true}
+const ASK_SCREEN := {"label": "화면 보는 걸 어떻게 아세요?", "answer": "…그냥요. 안 받으시면 보통 화면만 보고 계시잖아요.", "slip": "여기서 다 보", "stays": true}
+const MORNING_LIT := "불은 밤새 켜 두셨네요."
+const MORNING_RELIT := "그 뒤로는 불을 안 끄셨네요."
+## For a player who already showed her the photo, or the mail about the fifth adapter, before she asks.
+const MORNING_SHOWN := "건물 앞에 서 있는 사람은 윤재야."
+const FIFTH_SHOWN := {
+	"ask": "아까 네가 보여 준 메일, 다시 얘기하자. 어댑터는 다섯 개였는데, 주소 폴더는 네 개야. 남은 하나는 어떻게 됐을까?",
+	"answer": "…그래. 어디로, 누구한테 갔는지. 그 기록을 다시 보여 줘.",
+}
 const MORNING_WAIT := "아침인데, 창밖은 봤어?"
 
 
@@ -133,7 +144,7 @@ func _init() -> void:
 	first_thread = "unknown"
 	first_text = FIRST_CONTACT
 	caller = "윤재"
-	call_lines = ["여보세요. …서윤이가 아니네.", "놀라지 마요. 그 폰, 방금 탁자 위에 올려놨죠.", "거기 그대로 둬요. 내가 지금 가지러 갈게요.", "경찰은 부르지 말고. 서로 귀찮아지니까."]
+	call_lines = ["여보세요. …서윤이가 아니네.", "놀라지 마요. 그 폰, 방금 탁자 위에 올려놨죠.", "거기 그대로 둬요. 내가 지금 가지러 갈게요.", "경찰은 부르지 마시고요. 서로 귀찮아지니까요."]
 	followup = {"thread": "yunjae", "accepted": "그 폰은 탁자 위에 그대로 두세요. 문만 열어 주시면 돼요.", "declined": "왜 안 받아요. 지금 화면 보고 있으면서."}
 	missed = 4
 	read_mail = ["studio", "keep"]
@@ -153,7 +164,7 @@ func _init() -> void:
 	inquiry = {
 		"night": {"thread": "unknown", "steps": [
 			{
-				"lead": ["편지를 읽었구나.", "윤재는 곧 다시 와. 문을 열기 전에, 네가 뭘 본 건지 같이 맞춰야 해."],
+				"lead": ["지금쯤 편지는 읽었겠지.", "윤재는 곧 다시 와. 문을 열기 전에, 네가 뭘 본 건지 같이 맞춰야 해."],
 				"ask": "25일 새벽 1시 9분에 찍힌 빈 방 사진. 거기가 어디야?",
 				"choices": [
 					{"label": "서윤 씨 작업실이요.", "answer": "작업실에는 침대가 없어. 그 시각에 폰이 어디 있었는지 봐."},
@@ -195,7 +206,7 @@ func _init() -> void:
 			{
 				"ask": "그럼 그걸 네 방에 꽂은 사람은?",
 				"choices": [
-					{"label": "한서윤 씨요.", "answer": "서윤이가 그 방에 들어간 건 25일이야. 폴더는 그보다 먼저 만들어졌고."},
+					{"label": "한서윤 씨요.", "answer": "302 폴더는 17일에 만들어졌어. 서윤이가 그걸 본 건 24일이고."},
 					{"label": "윤재 씨요.", "answer": "말만으로는 경찰이 안 움직여. 그 사람이라는 걸 보여 주는 기록을 네가 갖고 있어야 해.", "right": true},
 					{"label": "지금 문자하는 당신이요.", "answer": "나라면 너한테 벽을 다시 보라고 하지 않았겠지."},
 				],
@@ -207,12 +218,17 @@ func _init() -> void:
 					"voice:plate": "내일 성미산로에 들어간다고 했네. 들어간 건 그 사람이 맞아. 뭘 들고 갔는지가 남았어.",
 				},
 				"weak": "그 기록에는 그 사람이 없어. 이름이 적혔거나, 보고 있지 않으면 모를 말을 한 기록이어야 해.",
-				"done": "어댑터를 시킨 사람. 네가 폰을 탁자에 올려놓은 걸, 문밖에서 알던 사람. 맞아.",
+				"done": "맞아. 그 사람이야.",
+				"done_for": {
+					"mail:parcel": "받는 분, 강윤재. 녹화되는 어댑터 다섯 개. …맞아. 그 사람이야.",
+					"mail:refund": "네 집 콘센트를 바꾸고 돈은 안 받았네. 한동안 봐야 마음이 놓인다고. …정말로 보고 있었던 거야. 맞아. 그 사람이야.",
+					"talk:yunjae": "네 방 안을 보고 있지 않으면 못 할 말이 섞여 있네. 맞아. 그 사람이야.",
+				},
 				"nudge": "그 물건이 작업실에 어떻게 들어왔는지, 누가 방 안 사정을 먼저 알았는지 떠올려 보세요.",
 				"hint": "택배 메일의 받는 사람과 자재비 정산 메일을 보세요. 윤재는 전화와 문자에서, 방 안을 보지 않으면 알 수 없는 말을 했습니다.",
 			},
 			{
-				"lead": ["윤재가 뭐라고 했구나.", "그 말도, 내 말도 믿지 마. 뭘 믿을지는 네가 정해."],
+				"lead": ["윤재가 이쯤에서 서윤이 얘기를 꺼냈을 거야.", "그 말도, 내 말도 믿지 마. 뭘 믿을지는 네가 정해."],
 				"ask": "잠긴 편지에 거짓말이 한 줄 있어. 어느 줄이야?",
 				"choices": [
 					{"label": "윤재가 온다는 줄이요.", "answer": "그건 네가 벌써 겪었잖아."},
@@ -236,9 +252,9 @@ func _init() -> void:
 				"lead": ["아침 사진 봤지. 건물 앞에 서 있는 사람은 윤재야.", "불이 꺼지기를 밤새 기다렸어."],
 				"ask": "그럼 길 건너에서 그 사진을 찍은 나는, 누구야?",
 				"choices": [
-					{"label": "맞은편에 사는 분이요.", "answer": "맞은편 사람이, 이 폰이 문 앞에 놓인 바로 그 분에 복도에 있었을까."},
+					{"label": "맞은편에 사는 분이요.", "answer": "맞은편 사람이, 이 폰이 문 앞에 놓인 바로 그 시각에 복도에 있었을까."},
 					{"label": "윤재 씨와 한패요.", "answer": "그랬으면 벽을 보라고 하지 않았겠지."},
-					{"label": "한서윤 씨죠.", "answer": "…나를 신고할 수도 있는 사람한테 묻는 거야. 뭘 보고 나라고 했어?", "right": true},
+					{"label": "한서윤 씨죠.", "answer": "…그 이름이 왜 나와. 서윤이는 이 폰을 두고 갔잖아. 뭘 보고 그렇게 생각했어?", "right": true},
 				],
 				"proof": ["mail:trade", "p2", "p3", "place:last", "note:n3", "note:habit", "cloud:vault", "app:clock", "web:tradein", "bank:cafe"],
 				"done_for": {
@@ -246,10 +262,10 @@ func _init() -> void:
 					"app:clock": "…여섯 시 반, 창밖 확인. 밤을 버티면 아침에 꼭 밖을 보라고 내가 맞춰 둔 알람이야. 그리고 십 분 뒤에 사진을 올렸지. 맞아. 내가 한서윤이야.",
 					"cloud:vault": "…잠긴 백업까지 열었구나. 맞아. 혼자라고 알면 윤재가 겁내지 않을 것 같아서, 쓰던 폰으로 문자를 보냈어. 내가 한서윤이야.",
 					"bank:cafe": "…카드 쓴 것까지 봤구나. 밤 열한 시에 한 잔, 해 뜨기 전에 또 한 잔. 여기 창가에서는 네 창이 보여. 맞아. 내가 한서윤이야.",
-					"web:tradein": "팔려던 폰을 도로 찾아왔지. 지금 너한테 문자하는 게 그 폰이야. 맞아. 내가 한서윤이야.",
+					"web:tradein": "…팔려던 폰을 도로 찾아왔지. 지금 너한테 문자하는 게 그 폰이야. 맞아. 내가 한서윤이야.",
 				},
 				"near": {"news:window": "거기 서 있던 건 윤재야. 묻는 건 길 건너에 있던 나고. 이 폰이 문 앞에 놓인 시각을 봐.", "web:cafe": "밤새 있을 데를 찾은 사람이 있었네. 길 건너, 창가 자리. 그게 누구인지까지 보여 줘.", "p7": "아침 사진은 내가 여기 있다는 것만 말해 줘. 내가 누구인지는 폰이 문 앞에 놓인 순간에 있어."},
-				"weak": "그것만으로는 나인지 모르잖아. 이 폰이 문 앞에 놓인 시각과, 그걸 찍은 기종을 봐.",
+				"weak": "그걸로 어떻게 서윤이라는 거야. 이 폰이 문 앞에 놓인 시각과, 그걸 찍은 기종을 봐.",
 				"done": "맞아. 22시 51분에 폰을 내려놓고, 2분 뒤에 케이블을 감은 사람. 쓰던 폰을 팔지 않고 다시 켠 사람. 내가 한서윤이야.",
 				"nudge": "문 앞 사진 두 장을 열고 ⓘ를 눌러, 찍은 기종을 확인해 보세요. 그 이름이 다른 앱에도 남아 있습니다.",
 				"hint": "문 앞 사진 두 장은 이 폰이 302호에 도착한 바로 그 시각에 찍혔습니다. 찍은 기종은 모델 12입니다. 메일함에서 모델 12를 찾아보세요.",
@@ -670,7 +686,6 @@ func threads() -> Array:
 			],
 			"replies": [
 				{"label": "누구세요?", "answer": "서윤이랑 작업실 같이 쓰는 사람이에요. 그 폰만 돌려받으면 돼요."},
-				{"label": "탁자에 둔 걸 어떻게 아세요?", "answer": "…그냥요. 보통 탁자에 두잖아요.", "slip": "여기서 다 보", "stays": true},
 				{"label": "서윤 씨는 어디 있어요?", "answer": "저도 찾고 있어요. 걔가 요즘 이상한 소리를 하고 다녀요. 믿지 마세요.", "stays": true},
 			],
 		},
@@ -705,7 +720,7 @@ func threads() -> Array:
 				{"from": "them", "text": CABLE_TEXT, "time": "22:54"},
 			],
 			"replies": [
-				{"label": "누구세요?", "answer": "주인을 찾는 사람. 너는 주인이 아니지."},
+				{"label": "누구세요?", "answer": "서윤이가 그 폰을 두고 가는 걸 본 사람. 너는 서윤이가 아니지."},
 				{"label": "잘못 보낸 것 같아요.", "answer": "주소는 맞는데. 302호."},
 			],
 		},
@@ -990,9 +1005,11 @@ func morning_mail() -> Dictionary:
 
 
 func reaction(tid: String, item: String, run: CaseRuntime, again: bool) -> Dictionary:
+	if tid == "unknown" and run.call("proved", "morning", 0):
+		return {"answer": _as_herself(item, run, again)}
 	## Sending one photo too early must not block the question once both have been seen.
 	if tid == "unknown" and item in ["p2", "p3"] and run.get("saw_entrance") and run.get("saw_cable") and not run.get("sender_asked"):
-		return {"answer": "폰이 놓이는 걸 제일 가까이서 본 사람. 25일에도 여기 있었어.", "asked_sender": true}
+		return {"answer": "폰이 놓이는 걸 제일 가까이서 본 사람. 누군지는 나중에. 지금은 문이 먼저야.", "asked_sender": true}
 	if again:
 		return {"answer": _again(tid, run)}
 	if tid == "unknown" and item in ["p2", "p3"] and not run.get("sender_asked"):
@@ -1020,9 +1037,11 @@ func _brush(tid: String, run: CaseRuntime) -> String:
 		"yunjae":
 			return "그런 것까지 보실 필요 없어요. 폰만 탁자에 두시면 제가 조용히 가져갈게요."
 		_:
+			if run.inquiry_open or run.choice_offered and not run.morning:
+				return "그거 말고. 지금 묻는 것부터 봐."
 			if run.morning:
 				return "그거 말고. 창밖 사진이랑 클라우드부터 봐."
-			return "그거 말고. 지금 묻는 것부터 봐." if run.mail_opened else "그거 말고. 편지랑 메일, 지도부터 제대로 봐. 시간 없어."
+			return "그거 말고. 편지에 적힌 것부터 다시 봐." if run.mail_opened else "그거 말고. 편지랑 메일, 지도부터 제대로 봐. 시간 없어."
 
 
 ## A plain line, or [until, before, after]: until is the night question (0 to 3) that has to be solved first,
@@ -1038,10 +1057,13 @@ func _said(tid: String, item: String, run: CaseRuntime) -> String:
 func _lines(tid: String, run: CaseRuntime) -> Dictionary:
 	match tid:
 		"yunjae":
+			## He says all five are in the workshop until someone shows him the one he sold.
+			var sold := run.already_shown(tid, "mail:quick") or run.already_shown(tid, "mail:buyer")
+			var counted := run.already_shown(tid, "mail:parcel")
 			return {
-				"p1": "그 창은 왜 찍었대요. 서윤이가 거기 갔었어요?",
+				"p1": [2, "그 창은 왜 찍었대요. 서윤이가 거기 갔었어요?", "길 건너에서 찍었네요. 거기를 또 갔었구나."],
 				"p2": "어라, 문 앞에 있던 거네요? 저는 그 시간에 거기 없었어요. 누가 찍은 거예요. 서윤이예요?",
-				"p3": "선을 누가 감아 뒀네요. 저는 그 시간에 거기 없었어요. 옆에 누가 있었어요?",
+				"p3": "선을 누가 가지런히 감아 뒀네요. 저는 아니에요. 옆에 누가 있었어요?",
 				"p4": "전원을 끄지 말라고요? 끄고 저한테 주세요. 그게 그쪽한테도 좋아요.",
 				"p5": "그날 밤 어디 다녀온 거래요. 저한테는 집이라고 했는데.",
 				"p6": [0, "어라, 서윤이가 이런 사진도 찍었어요? 남의 집 같은데, 지우시는 게 좋겠어요.", "어, 저건 302호잖아요. 서윤이가 왜 저 날 새벽에 들어가서 찍었지."],
@@ -1054,21 +1076,21 @@ func _lines(tid: String, run: CaseRuntime) -> Dictionary:
 				"note:folder": "아, 그거 현장 마감 사진이에요. 서윤이가 오해를 크게 했네요. 그 메모는 지우세요.",
 				"mail:draft": "서윤이가 그런 것까지 썼어요? 직접 만나서 설명드릴게요. 문만 열어 주세요.",
 				"mail:keep": "그 방에 도착한 시각이요? 무슨 편지인데요.",
-				"mail:parcel": "공구랑 같이 시킨 충전기예요. 콘센트 교체할 때 쓰는 거라. 다섯 개 다 작업실에 있어요.",
-				"mail:quick": "남는 거 하나 중고로 팔아서 대신 보내 준 거예요. 신경 안 쓰셔도 돼요.",
-				"mail:buyer": "남는 거 하나 판 거예요. 누군지는 저도 몰라요. 그쪽하고는 상관없잖아요.",
+				"mail:parcel": "공구랑 같이 시킨 충전기예요. 콘센트 교체할 때 쓰는 거라. " + ("하나 판 것 말고는 다 작업실에 있어요." if sold else "다섯 개 다 작업실에 있어요."),
+				"mail:quick": ("아, 다섯 개 다 있다고 했죠. 하나는 팔았어요. 깜빡했네요." if counted else "남는 거 하나 중고로 팔아서 대신 보내 준 거예요. 신경 안 쓰셔도 돼요."),
+				"mail:buyer": ("아, 그 다섯 개 중에 하나는 팔았어요. 깜빡했네요." if counted else "남는 거 하나 판 거예요. 누군지는 저도 몰라요. 그쪽하고는 상관없잖아요."),
 				"mail:refund": "맞아요. 제가 손댄 집은 늘 깔끔하게 마무리해 드려요. 그 방은 특히 신경 썼고요.",
 				"cam:room": "방 예쁘게 정리해 두셨네요. 그 스탠드, 처음에는 반대쪽에 두셨죠.",
 				"cam:room_dark": "…어두워서 잘 안 보이네요. 눈 나빠져요. 폰은 내려놓고 그대로 주무세요.",
 				"mail:studio": "그 집 전기는 제가 봤죠. 그러니까 제가 가서 한번 봐 드릴게요.",
 				"cloud:vault": "보세요. 들어갔다고 자기 입으로 썼네요. 나쁜 건 걔예요.",
-				"cloud:note": "처음 머문 날이요? 서윤이가 거기 간 적이 있어요?",
+				"cloud:note": [2, "처음 머문 날이요? 서윤이가 거기 간 적이 있어요?", "제 말이 맞죠. 걔가 거기 들어갔었다니까요."],
 				"p7": "…누가 찍었어요. 서윤이 지금 어디 있어요.",
 				"app:calls": "전화를 왜 안 받으세요. 계속 보고 계시면서.",
-				"place:night": "25일 새벽에 거기 46분이나 있었대요? 경찰 부르면 서윤이가 곤란해지는데.",
+				"place:night": [2, "25일 새벽에 거기 46분이나 있었대요? 경찰 부르면 서윤이가 곤란해지는데.", "거봐요. 46분이나 있었네요. 경찰 부르면 서윤이가 곤란해져요."],
 				"post:plate302": "제가 달아 드린 거 맞아요. 똑바로 달렸죠? 매일 보시잖아요.",
 				"post:numbers": "호수만 있으면 됐죠. 누가 사는지는 살다 보면 알게 되니까.",
-				"voice:room": "…이거 어디서 녹음한 거래요. 들어갔네요, 걔가.",
+				"voice:room": [2, "…이거 어디서 녹음한 거래요.", "…이거까지 녹음했네요. 들어갔다니까요, 걔가."],
 				"voice:plate": "그걸 녹음하고 있었어요? 저한테는 말 안 했는데.",
 				"web:socket": "서윤이가 그런 걸 찾아봤어요? 요즘 예민하더라고요. 그냥 충전기예요.",
 				"web:infrared": "그런 거 따라 하지 마세요. 불은 켜 두시고요. …아니, 편한 대로 하세요.",
@@ -1084,14 +1106,15 @@ func _lines(tid: String, run: CaseRuntime) -> Dictionary:
 			}
 		"unknown":
 			var letters := [2, "몇 개인지 세어 봤어? 폴더도 세어 봐.", "친절한 척하면서 네 방 벽에 그걸 꽂아 뒀어. 절대 문 열지 마."]
+			var found: bool = run.call("proved", "night", 1)
 			return {
 				"p1": "그 창, 아직 켜져 있지.",
 				"p2": "내가 찍어서 보낸 거잖아. 전원 끄지 마.",
 				"p3": "내가 찍어서 보낸 거잖아. 충전선 묶어 뒀으니까, 전원 끄지 마.",
 				"p4": "전원을 끄지 마. 그 메모대로.",
 				"p5": "유리창에 흐리게 비친 사람. 서윤이지.",
-				"p6": [0, "…그 사진, 그냥 넘기지 마. 어디서 본 방 같지 않아?", "침대 옆 벽을 봐. 스탠드 말고. 지금 네 방에도 있는지."],
-				"d1": "삭제된 것까지 열었네. …누가 들어갔는지는 나중에 따져. 지금은 문이 먼저야.",
+				"p6": "그 사진에서 찾을 건 찾았어. 이제 누가 꽂았는지야." if found else [0, "…그 사진, 그냥 넘기지 마. 어디서 본 방 같지 않아?", "침대 옆 벽을 봐. 스탠드 말고. 지금 네 방에도 있는지."],
+				"d1": [3, "삭제된 것까지 열었네. …누가 들어갔는지는 나중에 따져. 지금은 문이 먼저야.", "현관 안쪽이지. 창만 봤다는 편지하고는 안 맞아."],
 				"note:n1": "그 메모를 읽었구나. 끄지 마.",
 				"note:n2": "그 메모는 윤재에게 보내지 마.",
 				"note:blank": "하고 싶은 말은 많은데, 첫 줄을 못 썼네.",
@@ -1104,25 +1127,25 @@ func _lines(tid: String, run: CaseRuntime) -> Dictionary:
 				"mail:quick": "…잠깐. 하나를 다른 데로 보냈다고? 그건 나도 못 본 메일이야. 나중에 다시 얘기해.",
 				"mail:buyer": "이 말투, 윤재는 아니야. …누군지는 나도 몰라.",
 				"mail:refund": [2, "한동안 봐야 마음이 놓인다고. 그 말, 두 번 읽어 봐.", letters[2]],
-				"cam:room": [0, "낯익지. 어디서 본 방이야?", "…네 방 맞지. 거기 벽에 네가 안 산 물건이 하나 있을 거야."],
+				"cam:room": "그래, 네 방. 그 어댑터는 아직 뽑지 마. 뽑으면 그 사람이 알아." if found else [0, "낯익지. 어디서 본 방이야?", "…네 방 맞지. 거기 벽에 네가 안 산 물건이 하나 있을 거야."],
 				"cam:room_dark": "보라색 점 보이지. 지금도 보고 있어. 얼른 불부터 다시 켜." if run.room_dark else "보라색 점 보이지. 그 사진, 지우지 마.",
 				"mail:trade": ["morning", "…그 메일은 지금 볼 거 아니야. 오늘 밤 일이 먼저야.", "…그 메일은 왜 봤어."],
 				"mail:studio": "그 집 번호를 아는 사람이 몇 명인지 생각해 봐.",
-				"cloud:note": "보안 질문은 네가 맞춰 봐. 답은 적어 두지 않았어.",
+				"cloud:note": "보안 질문은 네가 맞춰 봐. 답은 거기 안 적혀 있어.",
 				"cloud:vault": "편지에는 창만 봤다고 적혀 있지. 기록은 다르고.",
 				"p7": "아침 창밖. 서 있는 사람 말고, 찍은 사람도 생각해 봐.",
 				"post:plate302": "그 문패, 네 문에 달린 거야. 단 사람 이름도 거기 있지.",
-				"voice:room": "…그건 지운 줄 알았는데.",
+				"voice:room": [3, "…1시 13분. 누구 숨소리인지는 조금 있다가 얘기해.", "그 방에서 난 소리지. 서윤이가 거기 있었다는 소리."],
 				"voice:plate": "커피 두고 간다던 날이네. 다정한 사람이었어. 다들 그렇게 알았고.",
 				"web:socket": "찾아본 날짜를 봐. 폴더를 본 날이야.",
-				"web:infrared": "그 방법, 기억해 둬. 곧 필요해.",
-				"web:trespass": "…그것까지 봤어? 들킬까 봐 무서웠던 거야. 그래도 지금 위험한 건 윤재야.",
+				"web:infrared": "그 방법대로 해서 찾았잖아." if found else "그 방법, 기억해 둬. 곧 필요해.",
+				"web:trespass": [3, "…그걸 왜 찾아봤는지는 조금 있다가. 지금 위험한 건 윤재야.", "들킬까 봐 무서웠던 거겠지. 그래도 지금 위험한 건 윤재야."],
 				"web:tradein": "…그건 왜 봤어.",
 				"news:plates": "마지막으로 나오는 사람. 그 말을 자랑처럼 했네. 아무도 안 물어봤는데.",
 				"news:window": "너를 본 사람이 하나 더 있었네. 네 불 보고 마음이 놓였대.",
 				"bank:share": "잘 웃고, 잘 사 주는 사람이었어. 그래서 아무도 몰랐던 거야.",
 				"bank:cafe": "…그 카드를 누가 긁었는지는, 네가 생각해 봐.",
-				"store:cctv": ["morning", "그건 그냥 게임이야. 이 일하고는 상관없어. 하던 것부터 봐.", "예약해 둔 걸 잊고 있었네. 나중에 할 거야. 지금은 네 답이 먼저야."],
+				"store:cctv": "그건 그냥 게임이야. 이 일하고는 상관없어. 하던 것부터 봐.",
 				"delivery:cake": "그건 윤재하고 상관없어. 지금은 네 방부터 봐.",
 				"market:names": "이름을 새겨 달라는 사람도 있구나. …너는 문패에 이름이 없지.",
 				"app:clock": ["morning", "…신경 쓰지 마. 아침 될 때까지 불만 켜 둬.", "너더러 밖을 보라고 맞춰 둔 알람이네. 십 분 뒤에 사진이 올라왔고."],
@@ -1131,6 +1154,59 @@ func _lines(tid: String, run: CaseRuntime) -> Dictionary:
 		"mom":
 			return _mom_told_who() if run.call("mom_knows") else _mom_unaware()
 	return {}
+
+
+## Once her name is out, the unknown number stops speaking of 서윤 as someone else.
+func _as_herself(item: String, run: CaseRuntime, again: bool) -> String:
+	var solved: bool = run.solved("morning")
+	if again and not item in ["mail:quick", "mail:buyer"]:
+		return "그건 아까 봤어."
+	var line := str({
+		"p1": "두고 가기 전에 한 번 더 올려다봤어. 네 창이 켜져 있어서 다행이라고 생각했어.",
+		"p2": "내려놓고 바로 찍었어. 선이 엉킨 것도 모르고.",
+		"p3": "그냥 갈 수가 없어서, 선만 다시 감아 놨어.",
+		"p4": "내가 쓴 거야. 꺼지면 다 끝나니까.",
+		"p5": "거기 비친 거, 나야. 쓰던 폰을 찾아오던 길.",
+		"p6": "내가 찍었어. 네가 없는 네 방에서. …미안해.",
+		"p7": "길 건너에서 찍었어. 손이 시려서 한 장밖에 못 찍었어.",
+		"d1": "현관에서 찍었어. 지웠는데, 남아 있었네.",
+		"place:night": "46분이나 있었어. 금방 나올 생각이었는데.",
+		"note:n1": "이름을 알았으면 이름을 적었을 거야.",
+		"note:n2": "네 스탠드를 켜 둔 채로 나왔어. 많이 놀랐지.",
+		"note:blank": "첫 줄만 몇 번을 썼어. 결국 못 보냈고.",
+		"note:habit": "엄마가 세어 봤대. 열한 번.",
+		"note:names": "아직 네 이름을 모르네.",
+		"note:folder": "네 집 다 내가 문패를 만들었어. 그래서 못 본 척할 수가 없었어.",
+		"mail:draft": "거짓말을 한 줄 썼어. 들어갔다고 쓰면, 네가 나머지도 안 믿을 것 같았어.",
+		"mail:keep": "지도는 지우지 못했어. 지우면 증거도 같이 없어지니까.",
+		"mail:parcel": "들어온 건 다섯 개야. 폴더는 네 개고.",
+		"mail:quick": "중화동. 거기 사는 사람한테도 알려야 해." if solved else "…나간 기록이네. 그게 답이야.",
+		"mail:buyer": "이 말투, 윤재는 아니야. …누군지는 나도 몰라.",
+		"mail:refund": "한동안 봐야 마음이 놓인다니. 이제는 무슨 뜻인지 알겠지.",
+		"mail:trade": "그때 팔았으면, 너한테 문자도 못 했겠지.",
+		"mail:studio": "초기 번호 그대로였어. 그래서 나도 들어갈 수 있었던 거야.",
+		"cam:room": "네 방이네. 그날은 스탠드만 켜져 있었어.",
+		"cam:room_dark": "아직 벽에 있지. 뽑지 말고 그대로 둬.",
+		"cloud:note": "네가 지도까지 볼 거라고 믿었어.",
+		"cloud:vault": "거기 적은 게 전부야. 더 숨긴 건 없어.",
+		"post:plate302": "만든 건 나고, 단 건 윤재야.",
+		"voice:room": "…내 숨소리야. 그날은 냉장고 소리도 무서웠어.",
+		"voice:plate": "저 때는 고마웠어. 다정한 사람인 줄 알았으니까.",
+		"web:socket": "폴더를 본 날 찾아봤어. 아니기를 바라면서.",
+		"web:infrared": "찾아보기만 했어. 직접 해 본 건 너야.",
+		"web:trespass": "…그게 무서워서 신고를 못 했어.",
+		"web:tradein": "직원이 두 번 물어봤어. 정말 취소할 거냐고.",
+		"bank:share": "그날 떡볶이는 윤재가 냈어. 그 돈이 어디서 났는지는 안 물어봤고.",
+		"bank:cafe": "커피 두 잔이면 밤을 새우더라. 거기 창가에서 네 창이 보여.",
+		"store:cctv": "예약해 둔 걸 잊고 있었네. 나중에 할 거야. 지금은 네 답이 먼저야.",
+		"delivery:cake": "엄마한테는 케이크만 보냈어. 다음에는 내가 가야지.",
+		"market:names": "그 사람은 이름을 알려 줬어. 그래서 새길 수 있어.",
+		"app:clock": "밤을 버티면 아침에 밖을 보라고, 내가 맞춰 둔 알람이야.",
+		"talk:yunjae": "나도 몇 번을 다시 읽었어. 전에는 이상한 줄도 몰랐던 말들.",
+	}.get(item, ""))
+	if line != "":
+		return line
+	return "그건 됐어. 이제 네가 정하면 돼." if solved else "그거 말고. 다섯 번째부터 찾자. 그것부터 하고."
 
 
 ## She thinks her daughter is writing, so she speaks to her daughter.

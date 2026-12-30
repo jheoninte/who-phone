@@ -59,12 +59,70 @@ func mom_knows() -> bool:
 ## Someone who already put the light out does not get told to do it for the first time.
 func open_step() -> void:
 	super()
+	_fit_fifth()
 	if inquiry_moment != "night" or inquiry_step != 1:
 		return
 	var shot := captures.any(func(photo: Dictionary) -> bool: return photo["scene"] == "room_dark")
 	for reply in thread_by_id(inquiry_thread())["replies"]:
 		if reply["deduce"] and (shot or dark_seen):
 			reply["answer"] = AddresseeCase.EARLY_SHOT if shot else AddresseeCase.EARLY_DARK
+
+
+## She does not start over about something the player has already shown her.
+func current_step() -> Dictionary:
+	var step := super()
+	if step.is_empty() or inquiry_moment != "morning":
+		return step
+	if inquiry_step == 0 and already_shown("unknown", "p7"):
+		return step.merged({"lead": [AddresseeCase.MORNING_SHOWN] + step["lead"].slice(1)}, true)
+	if inquiry_step == 1 and _fifth_shown():
+		return step.merged({"ask": AddresseeCase.FIFTH_SHOWN["ask"]}, true)
+	return step
+
+
+func mark_shown(tid: String, item_id: String) -> void:
+	super(tid, item_id)
+	_fit_fifth()
+
+
+## The mail may be shown before the question or while it is still open.
+func _fit_fifth() -> void:
+	if inquiry_moment != "morning" or inquiry_step != 1 or not inquiry_open or not _fifth_shown():
+		return
+	for reply in thread_by_id(inquiry_thread())["replies"]:
+		if reply.get("deduce", false):
+			reply["answer"] = AddresseeCase.FIFTH_SHOWN["answer"]
+
+
+func _fifth_shown() -> bool:
+	return already_shown("unknown", "mail:quick") or already_shown("unknown", "mail:buyer")
+
+
+## "Who are you?" makes no sense once she has said her name.
+func close_step() -> bool:
+	var closed := super()
+	if closed and inquiry_moment == "morning":
+		thread_by_id(inquiry_thread())["replies"] = []
+	return closed
+
+
+func call_followup(accepted: bool) -> Dictionary:
+	var replies: Array = thread_by_id("yunjae")["replies"]
+	if replies.any(func(reply: Dictionary) -> bool: return reply["label"] == AddresseeCase.ASK_TABLE["label"]):
+		return super(accepted)
+	replies.insert(mini(1, replies.size()), (AddresseeCase.ASK_TABLE if accepted else AddresseeCase.ASK_SCREEN).duplicate())
+	return super(accepted)
+
+
+## He does not say the light was on all night to someone whose light went out.
+func begin_morning(clock: String) -> void:
+	super(clock)
+	if not dark_seen:
+		return
+	var thread := thread_by_id("yunjae")
+	var said := str(thread["messages"].back()["text"]).replace(AddresseeCase.MORNING_LIT, AddresseeCase.MORNING_RELIT)
+	thread["messages"].back()["text"] = said
+	thread["preview"] = said
 
 
 ## She only asks for the light when it is still off. Many players put it back on before they send the photo.

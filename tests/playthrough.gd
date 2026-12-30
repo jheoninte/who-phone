@@ -316,6 +316,7 @@ func story() -> void:
 	await snap("fifth")
 	await go_home()
 	await deduce("한서윤 씨죠.", "보상 판매 취소 안내", "deduce_morning")
+	await snap("morning_denied_then_named")
 	await deduce("다른 집으로 보냈어요.", "접수 확인", "deduce_fifth")
 	await go_home()
 	await until("morning question", func() -> bool: return phone.run.morning_asked and banner_up())
@@ -810,6 +811,8 @@ func living() -> void:
 	await snap("draft")
 	check("the field keeps the draft", phone.cards["messages"].view._field.text == "엄마, 나 사실")
 	## He starts, stops, says too much and takes it back.
+	check("nobody asks about the table before he mentions it", not run.thread_by_id("yunjae")["replies"].any(func(reply: Dictionary) -> bool: return "탁자" in reply["label"]))
+	run.call_followup(true)
 	phone.open_app("messages", {"thread": "yunjae"})
 	await wait(0.8)
 	var talk: Array = run.thread_by_id("yunjae")["messages"]
@@ -2479,9 +2482,38 @@ func details() -> void:
 	check("the first answer unlocks plainer replies", says.call("yunjae", "p6").contains("302"))
 	run.inquiry_step = 3
 	check("the fourth question keeps its own secret", not says.call("mom", "d1").contains("남의 집에"))
+	## The unknown number does not own up to anything before it is proved, and speaks as herself afterwards.
+	var guilty := ["지운 줄", "예약해 둔", "내가 한서윤", "내 숨소리"]
+	run.morning = true
+	run.inquiry_moment = "morning"
+	run.inquiry_step = 0
+	run.inquiry_open = true
+	var step: Dictionary = run.current_step()
+	for item: String in case._lines("unknown", run):
+		check("not a confession: " + item, not guilty.any(func(word: String) -> bool: return word in says.call("unknown", item)))
+	var right: Dictionary = step["choices"].filter(func(choice: Dictionary) -> bool: return choice.get("right", false))[0]
+	check("the name alone gets a denial", right["answer"].begins_with("…그 이름이 왜 나와") and "나인지" not in step["weak"])
+	check("she brings the photo up herself", step["lead"][0].begins_with("아침 사진 봤지"))
+	run.mark_shown("unknown", "p7")
+	check("not twice, if it was already shown", run.current_step()["lead"].size() == 2 and run.current_step()["lead"][0] == AddresseeCase.MORNING_SHOWN)
+	run.inquiry_step = 1
+	run.open_step()
+	for item: String in case._lines("unknown", run):
+		check("no longer about someone else: " + item, "서윤이" not in says.call("unknown", item))
+	run.mark_shown("unknown", "mail:quick")
+	check("the fifth adapter is not news twice", run.current_step()["ask"] == AddresseeCase.FIFTH_SHOWN["ask"] and run.thread_by_id("unknown")["replies"].any(func(reply: Dictionary) -> bool: return reply["answer"] == AddresseeCase.FIFTH_SHOWN["answer"]))
+	run.inquiry_step = 0
+	run.inquiry_open = false
 	run.inquiry_moment = ""
+	run.morning = false
+	check("he counts five until he is shown the one he sold", "다섯 개 다" in says.call("yunjae", "mail:parcel"))
+	run.mark_shown("yunjae", "mail:quick")
+	check("and then four", "하나 판 것" in says.call("yunjae", "mail:parcel"))
+	run.shown.clear()
+	run.inquiry_misses.clear()
 	run.mail_opened = false
 	run.captures.clear()
+	run.thread_by_id("unknown")["replies"] = run.inquiry_kept
 	phone.lock.ask_passcode({})
 	await wait(0.6)
 	await digits("0803")
@@ -3010,7 +3042,7 @@ func apps() -> void:
 		["night", 2, "post:plate302", false, "문패를 달러"], ["night", 2, "voice:plate", false, "내일 성미산로"],
 		["night", 3, "web:trespass", false, "들어간 사람이"], ["night", 3, "voice:room", true, "…그것까지"],
 		["night", 3, "app:health", true, "맞아. 서윤이는"],
-		["morning", 0, "app:clock", true, "…여섯 시 반"], ["morning", 0, "cloud:vault", true, "…잠긴 백업까지"], ["morning", 0, "web:tradein", true, "팔려던 폰을"],
+		["morning", 0, "app:clock", true, "…여섯 시 반"], ["morning", 0, "cloud:vault", true, "…잠긴 백업까지"], ["morning", 0, "web:tradein", true, "…팔려던 폰을"],
 		["morning", 0, "bank:cafe", true, "…카드 쓴 것까지"], ["morning", 1, "bank:share", false, "남는 자재"],
 	]:
 		run.inquiry_moment = item[0]
