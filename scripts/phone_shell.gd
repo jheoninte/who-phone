@@ -294,13 +294,15 @@ func _settle_at_home() -> void:
 func unlock() -> void:
 	locked = false
 	sound.play("unlock", -10.0)
-	status.announce("lock", "잠금 해제됨")
 	lock.leave()
 	notices = notices.filter(func(notice: Dictionary) -> bool: return notice["app"] != "phone")
-	if front == "":
-		home.scale = Vector2.ONE * 1.16
-		home.modulate.a = 0.0
-		_move_home(1.0, 1.0, 0.5)
+	if front == "" and not after_unlock.has("app"):
+		home.scale = Vector2.ONE
+		home.modulate.a = 1.0
+		_home_veil.color.a = 0.0
+		home.arrive(LockScreen.SWING)
+		_wall.scale = Vector2.ONE * 1.18
+		create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).tween_property(_wall, "scale", Vector2.ONE, 0.85).set_delay(LockScreen.SWING)
 	home.refresh()
 	director.unlocked()
 	var what := after_unlock

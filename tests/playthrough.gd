@@ -2674,6 +2674,109 @@ func pinch() -> void:
 	finished = true
 
 
+## The lock opens, and the home screen lands exactly where it belongs even if a finger is quicker.
+func unlocking() -> void:
+	phone.director._call_armed = true
+	await wait(0.5)
+	phone.lock.wake()
+	await wait(0.8)
+	await snap("unlock_cover")
+	var places := {}
+	for id: String in phone.home._icons:
+		places[id] = phone.home._icons[id].position
+	press(Vector2(195, 780))
+	for y in [760, 720, 680, 650]:
+		_motion(Vector2(195, y))
+		await wait(0.04)
+	await snap("unlock_lift")
+	release(Vector2(195, 560))
+	await wait(0.6)
+	check("the pad is there", phone.lock.stage == LockScreen.Stage.PASSCODE)
+	await digits("0308")
+	for i in 8:
+		await wait(0.1)
+		await snap("unlock_%d" % i)
+	await wait(1.0)
+	await snap("unlock_done")
+	var settled := func() -> bool:
+		return phone.home._icons.keys().all(func(id: String) -> bool:
+			var icon: Control = phone.home._icons[id]
+			return icon.position.is_equal_approx(places[id]) and icon.scale.is_equal_approx(Vector2.ONE) and icon.modulate.a > 0.99)
+	check("everything has landed", settled.call())
+	phone.lock_device()
+	await wait(0.4)
+	phone.lock.wake()
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0308")
+	await wait(0.32)
+	phone.open_app("weather")
+	await wait(1.2)
+	await go_home()
+	await wait(0.7)
+	check("also when an app is opened in the middle of it", settled.call())
+	finished = true
+
+
+## The map fills in step by step, and shows more the closer it is.
+func map() -> void:
+	phone.director._call_armed = true
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0308")
+	await wait(1.0)
+	phone.open_app("map")
+	await wait(0.45)
+	await snap("map_first")
+	var view: MapView = phone.cards["map"].view._map
+	check("no pin before the ground", view._pin_age(0) < 0.0)
+	await wait(1.2)
+	await snap("map_filling")
+	await wait(3.0)
+	await snap("map_whole")
+	check("the ground is there", view._tiles.size() >= 1)
+	var kinds := func() -> Dictionary:
+		var found := {}
+		for index: int in view._goal:
+			if view._goal[index] > 0.0:
+				var kind: String = view.city.labels[index]["kind"]
+				found[kind] = int(found.get(kind, 0)) + 1
+		return found
+	check("from far away there are districts and stations, no shops", kinds.call().has("area") and kinds.call().has("station") and not kinds.call().has("spot"))
+	var ends := [[Vector2(170, 230), Vector2(220, 270)], [Vector2(60, 140), Vector2(330, 360)]]
+	for step in 3:
+		await fingers(ends[0], ends[1], 0.4)
+		await lift_fingers(ends[1])
+		await wait(1.8)
+		await snap("map_near_%d" % step)
+	check("close up there are shops and roads", kinds.call().has("spot") and kinds.call().has("road") and view._level() >= 3)
+	check("it stops at the closest view", is_equal_approx(view.zoom, MapView.MOST))
+	await swipe(Vector2(195, 470), Vector2(195, 700), 0.3)
+	await wait(1.6)
+	await snap("map_open")
+	check("the sheet goes down", phone.cards["map"].view._paper.position.y == MapApp.LOW)
+	for step in 4:
+		await fingers(ends[1], ends[0], 0.4)
+		await lift_fingers(ends[0])
+		await wait(0.6)
+	await wait(1.5)
+	await snap("map_far")
+	check("it stops at the farthest view", is_equal_approx(view.zoom, MapView.LEAST) and view._level() == 0)
+	await tap(Vector2(Ui.W - 36, 88))
+	await wait(0.4)
+	check("the phone may not know where it is", phone.alert.visible)
+	await tap_text("확인")
+	await wait(0.4)
+	await swipe(Vector2(195, 716), Vector2(195, 440), 0.3)
+	await wait(0.6)
+	await tap_text("성미산로 12")
+	await wait(2.4)
+	await snap("map_place")
+	check("a place is brought close", view.zoom > 3.0 and phone.run.place_read.has("last"))
+	await go_home()
+	finished = true
+
+
 ## The bank opens on its splash and stops at its login. The payments are in its text messages.
 func bank() -> void:
 	phone.open_app("bank")

@@ -21,6 +21,8 @@ var _weekday: Label
 var _battery: Label
 var _sky: TextureRect
 var _pages := 2
+var _dock: Array[Control] = []
+var _arrival: Tween
 
 
 func setup(shell: PhoneShell) -> void:
@@ -48,9 +50,10 @@ func setup(shell: PhoneShell) -> void:
 		for i in _pages:
 			var near := clampf(1.0 - absf(pan.offset / Ui.W - i), 0.0, 1.0)
 			_dots.draw_circle(Vector2(Ui.W * 0.5 - (_pages - 1) * 8 + i * 16, 6), 3.6, Color(1, 1, 1, lerpf(0.4, 1.0, near)), true, -1.0, true))
-	Ui.panel(self, Rect2(13, 728, Ui.W - 26, 90), Color(1, 1, 1, 0.24), 32)
+	_dock.append(Ui.panel(self, Rect2(13, 728, Ui.W - 26, 90), Color(1, 1, 1, 0.24), 32))
 	for i in DOCK.size():
 		_icon(self, DOCK[i], Vector2(27 + i * 92, 743), false)
+		_dock.append(_icons[DOCK[i]])
 	StoryClock.minute_changed.connect(func(_h: int, _m: int) -> void: refresh())
 	refresh()
 
@@ -80,9 +83,52 @@ func icon_frame(app_id: String) -> Rect2:
 	return Rect2(icon.position - Vector2(pan.offset, 0), icon.size)
 
 
+## After the lock opens, everything on the page falls into place from in front of the glass: the outer things first,
+## the middle last, and the dock from below.
+func arrive(wait: float) -> void:
+	if _arrival:
+		_arrival.custom_step(9.0)
+	var parts: Array = []
+	var middle := Vector2(Ui.W * 0.5, 400.0)
+	for node in pan.content.get_children():
+		var part := node as Control
+		if part == null or int(part.position.x / Ui.W) != pan.page():
+			continue
+		var rest := part.position
+		var center := rest + part.size * 0.5 - Vector2(pan.offset, 0)
+		var far := clampf(center.distance_to(middle) / 420.0, 0.0, 1.0)
+		part.pivot_offset = part.size * 0.5
+		parts.append([part, rest, center - middle, (1.0 - far) * 0.16])
+	var docked: Array = _dock.map(func(part: Control) -> Array: return [part, part.position])
+	_arrival = create_tween()
+	_arrival.tween_method(func(now: float) -> void:
+		for item: Array in parts:
+			var near := _spring((now - item[3]) / 0.72)
+			var grown := lerpf(1.75, 1.0, near)
+			item[0].scale = Vector2.ONE * grown
+			item[0].position = item[1] + item[2] * (grown - 1.0)
+			item[0].modulate.a = clampf((now - item[3]) / 0.2, 0.0, 1.0)
+		for item: Array in docked:
+			item[0].position.y = item[1].y + 130.0 * (1.0 - _spring((now - 0.06) / 0.7)), 0.0, 1.0, 1.0).set_delay(wait)
+	## Nothing is seen before its turn.
+	for item: Array in parts:
+		item[0].modulate.a = 0.0
+	for item: Array in docked:
+		item[0].position.y = item[1].y + 130.0
+
+
+## A spring that never swings back: quick at first, then a long soft landing.
+static func _spring(t: float) -> float:
+	if t <= 0.0:
+		return 0.0
+	return 1.0 if t >= 1.0 else (1.0 - exp(-8.0 * t) * (1.0 + 8.0 * t)) / (1.0 - exp(-8.0) * 9.0)
+
+
 ## Only the app in flight hides its icon. Every other icon comes back at once, so a flight that was
 ## interrupted before it landed can never leave a gap on the home screen.
 func hide_icon(app_id := "") -> void:
+	if _arrival and _arrival.is_running():
+		_arrival.custom_step(9.0)
 	for id: String in _icons:
 		_icons[id].modulate.a = 0.0 if id == app_id else 1.0
 
