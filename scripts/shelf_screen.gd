@@ -220,6 +220,8 @@ func _card(host: Control, case: CaseFile, spot: Rect2) -> void:
 	var seen := EndingRecord.seen_in(case).size()
 	if seen > 0:
 		facts.append("결말 %d/%d" % [seen, case.ending_ids().size()])
+	if EndingRecord.letter_waiting(case):
+		facts.append("읽지 않은 편지 1통")
 	Ui.label(paper, " · ".join(facts), Rect2(x, low - (58.0 if compact else 76.0), width, 20), 12 if compact else 13, Color(1, 1, 1, 0.55))
 	var action := "해금"
 	if CaseShelf.can_open(case):

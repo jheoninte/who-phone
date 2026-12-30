@@ -5,6 +5,7 @@ extends RefCounted
 const FILE := "endings.save"
 const TALLY := "tally.save"
 const PLATE := "plate.save"
+const LETTERS := "letters.save"
 
 static var _plate_from := ""
 static var _plate := ""
@@ -70,6 +71,32 @@ static func seen_in(case: CaseFile) -> PackedStringArray:
 		if case.ending_ids().has(id):
 			ids.append(id)
 	return ids
+
+
+## The case's last letter comes only to someone who has seen every ending.
+static func has_letter(case: CaseFile) -> bool:
+	return not case.letter("").is_empty() and seen_in(case).size() == case.ending_ids().size()
+
+
+## It has come, and nobody has opened it yet.
+static func letter_waiting(case: CaseFile) -> bool:
+	return has_letter(case) and not _letters().has(case.id)
+
+
+static func open_letter(case: CaseFile) -> void:
+	var ids := _letters()
+	if not ids.has(case.id):
+		ids.append(case.id)
+		AutoSave.store(AutoSave.folder + LETTERS, var_to_bytes(ids))
+
+
+static func _letters() -> PackedStringArray:
+	if FileAccess.file_exists(AutoSave.folder + LETTERS):
+		var bytes := FileAccess.get_file_as_bytes(AutoSave.folder + LETTERS)
+		var saved: Variant = bytes_to_var(bytes) if bytes.size() >= 8 else null
+		if saved is PackedStringArray:
+			return saved
+	return PackedStringArray()
 
 
 ## Going back is earned: the first run has to live with its answer.

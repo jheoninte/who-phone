@@ -78,6 +78,7 @@
 - **정체와 말의 순서.** 알 수 없는 번호는 아침 1단계가 풀리기 전까지 서윤을 남처럼 말하고, 이름을 맞혀도 근거가 나올 때까지 부인합니다. 풀린 뒤의 기록 반응은 `_as_herself()`가 "나"로 말합니다. 이미 보여 준 사진이나 메일을 처음 듣는 듯이 다시 묻지 않고(`current_step()`), 직접 볼 수 없는 일은 아는 척하지 않습니다. 윤재에게 되묻는 말은 전화를 받았는지에 따라 달라집니다. `details` 경로가 확인합니다.
 - **소리 자막과 시계.** 문밖에서 나는 소리는 짧은 자막으로도 나옵니다 (`HEARD`). 통화, 이야기 카드, 잠긴 편지 화면에서는 이야기 시계가 멈추고, 밤의 시계는 02:49를 넘지 않습니다 (`night_until`).
 - **문패.** "수신인" 결말 뒤에 이름을 적으면 302호 아래 문패에 새겨집니다. 이름은 `plate.save`로 기기에만 저장하고 보내지 않습니다.
+- **끝까지 쓴 편지.** 결말 여섯 개를 다 보면 마지막 결말 뒤에 서윤의 편지가 한 번 도착합니다 (`letter()`). 문패에 새긴 이름으로 시작하고, 이름이 없으면 "302호에 사는 분께"로 시작합니다. 추신에서 문가영 이야기로 다음 사건을 엽니다. 결말 기록에는 처음부터 잠긴 줄이 있고, 받은 뒤에는 다시 읽을 수 있습니다. 읽었는지는 `letters.save`에 남습니다. 유실물의 답은 편지에 적지 않습니다.
 - **다음 폰.** 다섯 번째 주소 카드의 "다음 사건 보기"는 폰 다섯 대가 놓인 화면으로 이어지고, 다음 폰만 켜집니다.
 - "주소 폴더" 메모나 빈 방 사진을 열면, 편지를 읽기 전에 한 번 윤재가 방 안을 보지 않으면 모를 문자를 보냅니다. 서윤은 길 건너에서 보이는 것만 말합니다.
 - 전화에 답하지 않으면 윤재가 다시 연락하고, 엄마는 윤재에게 폰을 맡긴다는 말을 들은 적이 없다고 합니다. 같은 기록도 보내는 사람마다 답이 다릅니다.
@@ -264,7 +265,7 @@ godot --path . --fixed-fps 60 --resolution 480x960 res://tests/playthrough.tscn 
 godot --path . --resolution 480x960 res://tests/playthrough.tscn -- --fast=1.6 --only=switcher
 ```
 
-`--only=map`, `unlocking`, `pinch`, `promo`, `apps`, `living`, `people`, `details`, `edges`, `endings`, `switcher`, `tour`, `album`, `sender`, `saves`, `rewind`, `shelf`, `paywall`, `store`, `ads`, `lost`, `lost_endings`, `lost_records`, `lost_silence`, `lost_replies`, `records`, `pressure`, `addressee_records`, `room`, `dorm`, `taxi`로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다. `paywall`과 `store`를 빼면 테스트는 유료 사건을 연 상태로 시작합니다.
+`--only=map`, `letter`, `unlocking`, `pinch`, `promo`, `apps`, `living`, `people`, `details`, `edges`, `endings`, `switcher`, `tour`, `album`, `sender`, `saves`, `rewind`, `shelf`, `paywall`, `store`, `ads`, `lost`, `lost_endings`, `lost_records`, `lost_silence`, `lost_replies`, `records`, `pressure`, `addressee_records`, `room`, `dorm`, `taxi`로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다. `paywall`과 `store`를 빼면 테스트는 유료 사건을 연 상태로 시작합니다.
 
 ## 아직 아닌 것
 

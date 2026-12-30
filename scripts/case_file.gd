@@ -68,6 +68,13 @@ var inquiry := {}
 var epilogue := {}
 ## A nameplate the player may put a name on after one ending: ending, scene and at (the blank plate, in photo pixels).
 var plate := {}
+
+
+## What arrives once every ending has been seen: title, from, and body with a blank line between paragraphs.
+## name is what the player put on the nameplate, or nothing. Empty when the case has no letter.
+func letter(_name: String) -> Dictionary:
+	return {}
+
 var continue_label := "다음 날 아침"
 var morning_photo_id := ""
 var morning_messages: Array = []

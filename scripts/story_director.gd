@@ -406,6 +406,9 @@ func place_call(who: String, lines: Array, done: Callable) -> void:
 
 # --- Story cards ------------------------------------------------------------
 
+const LETTER_COMES := "편지 한 통이 도착했습니다"
+
+
 ## The card is remembered until it is dismissed, so it is still there after a reload.
 func _show_card(kind: String) -> void:
 	run.card = kind
@@ -417,10 +420,19 @@ func _show_card(kind: String) -> void:
 		"morning":
 			_show_ending(run.morning_ending)
 		"plate":
-			os.ending.name_plate(CaseFile.current.plate, "기록 하나가 더 있습니다", _show_card.bind("epilogue"))
+			if EndingRecord.letter_waiting(CaseFile.current):
+				os.ending.name_plate(CaseFile.current.plate, LETTER_COMES, _show_card.bind("letter"))
+			else:
+				os.ending.name_plate(CaseFile.current.plate, "기록 하나가 더 있습니다", _show_card.bind("epilogue"))
+		"letter":
+			## The night that leads on to a morning still has its morning.
+			if run.ending_id == CaseFile.current.continues and not run.morning:
+				os.ending.letter(on_to_the_next, CaseFile.current.continue_label, _begin_morning)
+			else:
+				os.ending.letter(on_to_the_next, "기록 다시 보기", _after_last_card)
 		"epilogue":
 			var last: Dictionary = CaseFile.current.epilogue
-			os.ending.present(last, last["next"], _on_to_the_next, true, "기록 다시 보기", _after_last_card)
+			os.ending.present(last, last["next"], on_to_the_next, true, "기록 다시 보기", _after_last_card)
 
 
 func _show_ending(ending_id: String) -> void:
@@ -433,11 +445,16 @@ func _show_ending(ending_id: String) -> void:
 	if CaseFile.current.people.any(func(person: Dictionary) -> bool: return person.get("tally", false) and person["needs"] == ending_id):
 		var found := run.records_found()
 		EndingRecord.keep_tally(CaseFile.current.id, run.total_misses(), found[0], found[1])
-	if ending_id == CaseFile.current.continues:
+	var plated: bool = CaseFile.current.plate.get("ending", "") == ending_id
+	if EndingRecord.letter_waiting(CaseFile.current) and not plated:
+		if ending_id != CaseFile.current.continues:
+			run.track_once("case_complete", ending_id)
+		os.ending.present(card, LETTER_COMES, _show_card.bind("letter"))
+	elif ending_id == CaseFile.current.continues:
 		os.ending.present(card, CaseFile.current.continue_label, _begin_morning)
 	else:
 		run.track_once("case_complete", ending_id)
-		if CaseFile.current.plate.get("ending", "") == ending_id:
+		if plated:
 			os.ending.present(card, "작은 문패 보기", _show_card.bind("plate"), true)
 		elif _epilogue_after(ending_id):
 			os.ending.present(card, "기록 하나가 더 있습니다", _show_card.bind("epilogue"), true)
@@ -454,7 +471,7 @@ func _epilogue_after(ending_id: String) -> bool:
 	return others.is_empty() or ending_id == case.epilogue["ending"]
 
 
-func _on_to_the_next() -> void:
+func on_to_the_next() -> void:
 	run.card = ""
 	CaseShelf.next_up = CaseFile.current.epilogue.get("case", "")
 	os.put_down()

@@ -784,7 +784,7 @@ func endings() -> void:
 		StoryClock.hour = 1
 		await tap_text("다른 결말 보기")
 		await wait(0.4)
-		await tap_text("처음부터 다시")
+		await tap_text("처음부터")
 		await wait(0.4)
 		await load_game(tap_text.bind("처음부터"))
 		check("restart rewinds everything", StoryClock.hour == 23 and phone.locked and not phone.run.ended)
@@ -1166,6 +1166,41 @@ func reopen(when: String) -> void:
 	await wait(0.3)
 
 
+## The letter when the night that leads on is the last of the six, and nobody has put a name on the plate.
+func letter() -> void:
+	phone.director._call_armed = true
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0308")
+	await wait(1.0)
+	for id: String in ["door", "police", "open", "truth"]:
+		EndingRecord.add(id)
+	check("five are not enough", not EndingRecord.has_letter(CaseFile.current))
+	EndingRecord.add("stay")
+	phone.run.ending_id = "light"
+	phone.director._show_card("branch")
+	await wait(6.0)
+	await tap_text("편지 한 통이 도착했습니다")
+	await wait(1.4)
+	await snap("letter_no_name")
+	check("it calls them by the door number", phone.ending.find_children("*", "Label", true, false).any(func(label: Node) -> bool: return (label as Label).text.begins_with("302호에 사는 분께.")))
+	await tap_text(CaseFile.current.continue_label)
+	await wait(2.5)
+	check("the morning still follows", phone.run.morning and phone.locked)
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0308")
+	await wait(1.0)
+	phone.ending.open_record()
+	await wait(0.6)
+	await tap_text("끝까지 쓴 편지")
+	await wait(0.6)
+	await tap_text("다음 사건 보기")
+	await wait(1.5)
+	check("the letter opens the next phone", get_tree().current_scene != null and find_label(get_tree().current_scene, "유실물") != null)
+	finished = true
+
+
 ## Sees all six endings in one case by going back to each question.
 func rewind() -> void:
 	phone.director._call_armed = true
@@ -1189,6 +1224,7 @@ func rewind() -> void:
 	await tap_text("다른 결말 보기")
 	await wait(0.6)
 	await snap("record_first")
+	check("the letter has a shut line of its own", find_label(phone, "아직 오지 않은 편지") != null)
 	check("morning cannot be reached yet", find_label(phone, "이번 진행에서는 아직 이 물음에 닿지 않았습니다.") != null)
 	await tap_text("닫기")
 	await wait(0.3)
@@ -1231,9 +1267,40 @@ func rewind() -> void:
 		await back_to("morning")
 		check("still morning", phone.run.morning and StoryClock.day == 28 and phone.run.morning_ending == "")
 		await answer(next[0], next[1])
-	await tap_text("다른 결말 보기")
+	## The sixth ending brings the letter, once, and it begins with the name on the plate.
+	check("the letter is not read yet", EndingRecord.letter_waiting(CaseFile.current))
+	EndingRecord.keep_plate("하늘")
+	await tap_text("작은 문패 보기")
+	await wait(1.2)
+	await tap_text("이름 없이 두기")
+	await wait(0.4)
+	EndingRecord.keep_plate("하늘")
+	await tap_text("편지 한 통이 도착했습니다")
+	await wait(1.4)
+	await snap("letter")
+	check("it calls the player by name", find_label(phone.ending, "하늘 님께.") != null and not EndingRecord.letter_waiting(CaseFile.current))
+	var sheet: Pan = phone.ending.find_children("Letter", "", true, false)[0]
+	sheet.jump_to(sheet.limit() * 0.5)
+	await wait(0.3)
+	await snap("letter_middle")
+	sheet.jump_to(sheet.limit())
+	await wait(0.3)
+	await snap("letter_end")
+	check("it leads to the next case", find_label(phone.ending, "다음 사건 보기") != null)
+	await reopen("on the letter")
+	check("the letter is still there", find_label(phone.ending, "하늘 님께.") != null)
+	await tap_text("기록 다시 보기")
+	await wait(1.0)
+	phone.open_menu()
+	await wait(0.4)
+	await tap_text("결말 기록")
 	await wait(0.6)
 	await snap("record_full")
+	await tap_text("끝까지 쓴 편지")
+	await wait(0.6)
+	check("it can be read again", find_label(phone.ending, "보낸 사람 한서윤") != null)
+	await tap_text("닫기")
+	await wait(0.6)
 	check("all six recorded", EndingRecord.seen_in(CaseFile.current).size() == 6 and find_label(phone, "아직 보지 못한 결말") == null)
 	await back_to("night")
 	check("back from the morning to the night", not phone.run.morning and StoryClock.day == 27)

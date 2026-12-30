@@ -102,6 +102,52 @@ func name_plate(plate: Dictionary, next_text: String, done: Callable) -> void:
 	Ui.label(buttons, "이름은 이 기기에만 저장됩니다.", Rect2(32, 562, Ui.W - 64, 22), 13, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_CENTER)
 
 
+## The letter that comes after every ending, as a card of its own.
+func letter(next: Callable, second: String, second_action: Callable) -> void:
+	Ui.clear(_stack)
+	Ui.clear(_record)
+	_stack.visible = true
+	visible = true
+	modulate.a = 1.0
+	_stack.modulate.a = 0.0
+	create_tween().tween_property(_stack, "modulate:a", 1.0, 0.9)
+	os.sound.play("receive", -10.0)
+	_paper(_stack)
+	Ui.fill_button(_stack, CaseFile.current.epilogue["next"], Rect2(32, 700, Ui.W - 64, 50), Color(1, 1, 1, 0.16), func() -> void: _dismiss(next))
+	Ui.text_button(_stack, second, Rect2(32, 754, Ui.W - 64, 44), Color(1, 1, 1, 0.7), func() -> void: _dismiss(second_action), 15)
+
+
+## The same letter, read again from the list of endings.
+func _open_letter() -> void:
+	Ui.clear(_record)
+	_paper(_record)
+	Ui.fill_button(_record, CaseFile.current.epilogue["next"], Rect2(32, 700, Ui.W - 64, 50), Color(1, 1, 1, 0.16), os.director.on_to_the_next)
+	Ui.text_button(_record, "닫기", Rect2(32, 754, Ui.W - 64, 44), Color(1, 1, 1, 0.7), func() -> void:
+		var over := _over_card
+		open_record()
+		_over_card = over, 16)
+	_show_record()
+
+
+func _paper(parent: Control) -> void:
+	var case := CaseFile.current
+	var said := case.letter(EndingRecord.plate_name())
+	EndingRecord.open_letter(case)
+	Ui.label(parent, said["title"], Rect2(28, 62, Ui.W - 56, 34), 24, Color.WHITE, 600)
+	Ui.label(parent, "보낸 사람 " + said["from"], Rect2(28, 96, Ui.W - 56, 22), 14, Color(1, 1, 1, 0.55))
+	var sheet := Ui.panel(parent, Rect2(20, 130, Ui.W - 40, 552), Color("f3eee3"), 6)
+	var pan := Pan.make(sheet, Rect2(0, 0, Ui.W - 40, 552))
+	pan.name = "Letter"
+	var y := 30.0
+	for part in str(said["body"]).split("\n\n"):
+		var after := part.begins_with("추신")
+		if after:
+			Ui.panel(pan.content, Rect2(26, y + 4, 40, 1), Color(0.17, 0.16, 0.14, 0.35))
+			y += 26.0
+		y += Ui.para(pan.content, part, Vector2(26, y), Ui.W - 92, 17, Color("2b2925"), 400, HORIZONTAL_ALIGNMENT_LEFT, 7).size.y + 20.0
+	pan.set_extent(y + 16.0)
+
+
 func open_record() -> void:
 	_over_card = visible
 	_stack.visible = false
@@ -109,10 +155,13 @@ func open_record() -> void:
 	var ids := EndingRecord.seen_in(CaseFile.current)
 	Ui.label(_record, "결말 기록", Rect2(28, 72, Ui.W - 56, 46), 32, Color.WHITE, 600)
 	Ui.label(_record, "%d개 중 %d개를 봤습니다." % [CaseFile.current.ending_ids().size(), ids.size()], Rect2(28, 118, Ui.W - 56, 24), 15, Color(1, 1, 1, 0.6))
-	_branch(162, "그날 밤의 물음", "night", ids)
-	_branch(420, "아침의 물음", "morning", ids)
+	var letters := not CaseFile.current.letter("").is_empty()
+	_branch(150 if letters else 162, "그날 밤의 물음", "night", ids)
+	_branch(386 if letters else 420, "아침의 물음", "morning", ids)
+	if letters:
+		_letter_row(626)
 	Ui.fill_button(_record, "닫기", Rect2(28, 692, Ui.W - 56, 48), Color(1, 1, 1, 0.16), _close_record)
-	var links := [["처음부터 다시", os.ask_restart], ["사건 목록", os.put_down]]
+	var links := [["처음부터", os.ask_restart], ["사건 목록", os.put_down]]
 	if PeopleCards.ready(CaseFile.current):
 		links.append(["인물 정리", _open_people])
 	if os.run.is_over():
@@ -191,6 +240,18 @@ func open_facts() -> void:
 	pan.set_extent(y + 20.0)
 	Ui.fill_button(_record, "닫기", Rect2(28, 742, Ui.W - 56, 48), Color(1, 1, 1, 0.16), _close_record)
 	_show_record()
+
+
+## The seventh line is there from the start, shut until the six above it are filled.
+func _letter_row(y: float) -> void:
+	var case := CaseFile.current
+	var come := EndingRecord.has_letter(case)
+	var row := Ui.touch(_record, Rect2(28, y, Ui.W - 56, 50), _open_letter if come else Callable(), TouchArea.Feedback.SHADE if come else TouchArea.Feedback.NONE)
+	row.shade_radius = 14.0
+	Ui.panel(row, Rect2(0, 0, Ui.W - 56, 50), Color(0.95, 0.93, 0.89, 0.16) if come else Color(1, 1, 1, 0.07), 14).show_behind_parent = true
+	Ui.label(row, case.letter("")["title"] if come else "아직 오지 않은 편지", Rect2(16, 0, 190, 50), 16, Color.WHITE if come else Color(1, 1, 1, 0.38), 500 if come else 400)
+	var side := "읽지 않음" if EndingRecord.letter_waiting(case) else "다시 읽기"
+	Ui.label(row, side if come else "결말을 모두 보면 도착", Rect2(170, 0, row.size.x - 186, 50), 13, RecordCard.BRASS if come else Color(1, 1, 1, 0.38), 400, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 ## Unseen endings give nothing away.
