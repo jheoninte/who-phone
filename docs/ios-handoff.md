@@ -91,7 +91,7 @@ StoreKit 2를 쓰는 [godot_ios_plugin_iap](https://github.com/hrk4649/godot_ios
   - 광고 유닛 하나를 메일과 뉴스가 같이 씁니다. 2026-12-30에 AdMob에 만든 `list_native_ios`이고, ID는 `project.godot`의 `ios/native_unit`에 있습니다. 비어 있으면 출시용 빌드에는 목록 광고가 없고, 디버그 빌드는 Google 테스트 유닛을 씁니다.
   - 추적 허용 팝업을 띄우지 않습니다. 동의가 필요 없는 상태일 때만 폰 잠금을 풀거나 앱을 열 때 광고 SDK를 시작하고 미리 받습니다. 추적을 허용하기 전에는 iOS가 광고 식별자를 주지 않습니다.
   - 정책 때문에 지키는 것: "광고" 표시, 가려지지 않는 AdChoices(오른쪽 위 여백), 배경은 눌리지 않음, 영상 광고의 최소 크기 120pt, 게임 화면이 광고를 덮지 않음. 근거: https://support.google.com/admob/answer/6329638, https://developers.google.com/admob/ios/native/advanced
-  - 리눅스에서는 대신 만든 헤더로 문법만 확인했습니다. 맥 컴파일과 실제 아이폰 확인이 남아 있습니다. 볼 것: 광고 위에서 손가락을 밀어도 목록이 움직이는지, 스크롤할 때 광고가 어긋나지 않는지, 메일을 열고 닫을 때와 알림이 내려올 때 광고가 남지 않는지. 광고 화면은 Godot의 `GDTView`를 이름으로 찾아 그 안에 넣습니다. Godot 4.8의 `drivers/apple_embedded/godot_view_apple_embedded.h`에 그 클래스가 있습니다. 못 찾으면 루트 화면에 넣습니다.
+  - 2026-12-30에 `2479c9d`의 두 패치로 맥에서 release와 debug를 오류 없이 컴파일했습니다. 실제 아이폰 확인이 남아 있습니다. 볼 것: 광고 위에서 손가락을 밀어도 목록이 움직이는지, 스크롤할 때 광고가 어긋나지 않는지, 메일을 열고 닫을 때와 알림이 내려올 때 광고가 남지 않는지. 광고 화면은 Godot의 `GDTView`를 이름으로 찾아 그 안에 넣습니다. Godot 4.8의 `drivers/apple_embedded/godot_view_apple_embedded.h`에 그 클래스가 있습니다. 못 찾으면 루트 화면에 넣습니다.
 - 유럽 등 동의가 필요한 지역의 선택 화면은 AdMob의 "개인정보 보호 및 메시지"에서 이 앱에 맞춰 게시해야 나옵니다. 아직 게시하지 않았습니다. 이 게임의 처리방침 주소가 먼저 있어야 합니다.
 
 2026-12-29에 커밋 `d9876b2`로 만든 1.1 (7)은 맥의 `~/dev-build/who-phone/build/who-phone-build7-real.xcarchive`에 있습니다. 같은 폴더의 `who-phone-build7.xcarchive`는 테스트 광고 ID가 든 이전 것이라 올리지 않습니다. 앱 ID, 추적 안내 문구, SKAdNetwork 50개, SDK와 두 플러그인의 연결을 확인했고 애플 검증을 통과했습니다. Google의 두 framework에 dSYM이 없다는 경고가 나오지만 업로드를 막지는 않습니다. 업로드한 뒤 실제 아이폰에서 AD를 눌러 추적 허용 팝업과 이어지는 흐름(광고 또는 "광고 없이 바로 알려 드립니다.")을 확인했습니다. 테스트 ID로 만든 앱은 빌드 6보다 약 3.7MB 컸습니다.
@@ -104,6 +104,7 @@ git -C ../.. checkout -- platforms/ios/src/ads/PoingGodotAdMobModule.h platforms
 rm -f src/ads/PoingGodotAdMobNativeCell.h src/ads/PoingGodotAdMobNativeCell.mm src/ads/adformats/NativeCell.h src/ads/adformats/NativeCell.mm
 git -C ../.. apply ~/dev-build/who-phone/addons/admob_ios/tracking.patch
 git -C ../.. apply ~/dev-build/who-phone/addons/admob_ios/native_cell.patch
+# 아래 두 줄은 처음 한 번만. godot 링크가 이미 있으면 건너뜁니다 (rmdir가 실패함)
 mkdir -p godot && swift package resolve && rmdir godot
 ln -s ~/dev-build/plugins/godot_ios_plugin_iap/godot_ios_plugin_iap/godot godot
 mkdir -p bin/static_libraries/ads/release bin/static_libraries/ads/debug bin/xcframeworks/ads
