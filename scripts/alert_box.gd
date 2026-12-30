@@ -10,7 +10,7 @@ func setup() -> void:
 	size = Vector2(Ui.W, Ui.H)
 
 
-## buttons: [[text, Callable], …]. Two short buttons sit side by side, more stack.
+## buttons: [[text, Callable, symbol after the text (optional)], …]. Two short buttons sit side by side, more stack.
 func present(title: String, body: String, buttons: Array) -> void:
 	Ui.clear(self)
 	Ui.panel(self, Rect2(0, 0, Ui.W, Ui.H), Color(0, 0, 0, 0.4))
@@ -26,10 +26,13 @@ func present(title: String, body: String, buttons: Array) -> void:
 		if wide and i == 1:
 			Ui.panel(card, Rect2(spot.position, Vector2(0.7, 46)), Ui.LINE)
 		var action: Callable = buttons[i][1]
-		Ui.text_button(card, buttons[i][0], spot, Ui.BLUE, func() -> void:
+		var face := Ui.text_button(card, buttons[i][0], spot, Ui.BLUE, func() -> void:
 			visible = false
 			if action.is_valid():
 				action.call(), 17, 600 if i == buttons.size() - 1 else 400)
+		if buttons[i].size() > 2 and buttons[i][2] != "":
+			var side := spot.size.x * 0.5 + Ui.measure(buttons[i][0], 17, 400).x * 0.5 + 8.0
+			Ui.symbol(face, buttons[i][2], Rect2(side, 12, 22, 22), Ui.BLUE)
 	y += 46.0 if wide else buttons.size() * 46.0
 	back.size.y = y
 	card.size.y = y

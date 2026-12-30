@@ -35,8 +35,11 @@ var ending: EndingScreen
 var alert: AlertBox
 var status: StatusBar
 var hint_ad: HintAd
+var guide: HintGuide
 
 var locked := true
+## The hint already paid for with an ad. It opens again without one until the next hint.
+var _hint_seen := ""
 ## Story minutes with no call, message, or scheduled visit, while a record is still unopened.
 var _stall_quiet := 0
 var _stall_sent := ""
@@ -172,6 +175,9 @@ func _ready() -> void:
 	add_child(alert)
 	alert.setup()
 	add_child(status)
+	guide = HintGuide.new()
+	add_child(guide)
+	guide.setup(self)
 	hint_ad = HintAd.new()
 	add_child(hint_ad)
 	hint_ad.setup()
@@ -192,9 +198,9 @@ func _ready() -> void:
 	add_child(autosave)
 
 
-## Story time waits during a call, a story card, and while the locked letter is on screen.
+## Story time waits during a call, a story card, an ad, and while the locked letter is on screen.
 func _time_stands_still() -> bool:
-	if phone_call.visible or ending.visible:
+	if phone_call.visible or ending.visible or hint_ad.visible:
 		return true
 	return front == "mail" and not locked and not cards["mail"].view.pages.is_empty() and cards["mail"].view.pages.back().get_meta("letter", false)
 
@@ -417,6 +423,19 @@ func can_ring() -> bool:
 	return not (ending.visible or alert.visible or phone_call.visible or hint_ad.visible or _mode != Mode.IDLE)
 
 
+## Whether the clock is on screen with nothing covering it, so the guide can point there.
+func can_guide() -> bool:
+	if not can_ring() or not status.show_clock or shades.any_open():
+		return false
+	if _banner == null or not is_instance_valid(_banner):
+		return true
+	## The guide takes the place of a quiet reminder, never of a message from the story.
+	if _banner.get_meta("stall", false):
+		_hide_banner()
+		return true
+	return false
+
+
 func ring(who: String, on_answer: Callable) -> void:
 	shades.close()
 	if front != "" and cards.has(front) and cards[front].sealed:
@@ -430,7 +449,7 @@ func _place_leave() -> void:
 	var on_call := phone_call.visible
 	var on_lock := locked and lock.visible and lock.stage == LockScreen.Stage.COVER
 	var on_home := not locked and front == "" and not switching
-	_leave.visible = not alert.visible and not ending.visible and (on_call or on_lock or on_home)
+	_leave.visible = not alert.visible and not ending.visible and not hint_ad.visible and not guide.showing() and (on_call or on_lock or on_home)
 	if not _leave.visible:
 		return
 	_leave.position = Vector2(Ui.W - 122, 52) if on_home and not on_call else Vector2(14, 56)
@@ -447,11 +466,13 @@ func call_out(who: String, label := "", result := "응답 없음") -> void:
 
 func open_menu() -> void:
 	sound.key()
+	if not _hint_is_free():
+		Ads.warm()
 	var lines := run.clue_lines()
 	var body := "아직 맞춘 기록이 없습니다." if lines.is_empty() else "맞춘 기록\n" + " · ".join(lines)
 	var choices := [
-		["힌트 보기", _show_hint],
-		["조작 방법", func() -> void: alert.present("조작 방법", "화면 아래쪽을 위로 쓸면 홈.\n천천히 끌다 멈추면 앱 전환.\n왼쪽 가장자리를 밀면 뒤로.\n위 왼쪽을 내리면 알림, 오른쪽을 내리면 제어 센터.\n대화의 ＋ 에서 열어 본 기록을 보낼 수 있습니다.\n사건 목록은 잠금 화면과 홈 화면의 버튼, 또는 시계를 길게 눌러 엽니다.\n키보드에서는 Esc가 홈입니다.", [["확인", Callable()]])],
+		["힌트 보기", _show_hint, "" if _hint_is_free() else "ad_play"],
+		["조작 방법", func() -> void: alert.present("조작 방법", "화면 아래쪽을 위로 쓸면 홈.\n천천히 끌다 멈추면 앱 전환.\n왼쪽 가장자리를 밀면 뒤로.\n시계를 길게 누르면 힌트와 이 메뉴.\n위 왼쪽을 내리면 알림, 오른쪽을 내리면 제어 센터.\n대화의 ＋ 에서 열어 본 기록을 보낼 수 있습니다.\n사건 목록은 잠금 화면과 홈 화면의 버튼, 또는 시계를 길게 눌러 엽니다.\n키보드에서는 Esc가 홈입니다.", [["확인", Callable()]])],
 		["사건 목록", put_down],
 		["처음부터", ask_restart],
 		["닫기", Callable()],
@@ -465,6 +486,20 @@ func open_menu() -> void:
 
 
 func _show_hint() -> void:
+	if _hint_is_free():
+		_open_hint()
+	else:
+		hint_ad.present(_open_hint)
+
+
+## One ad opens one hint, both its first push and the rest. Reading it again is free,
+## and so is a note that only says to wait or that the case is over.
+func _hint_is_free() -> bool:
+	return run.is_over() or (not locked and not run.call_handled) or _hint_seen == run.hint_key(not locked)
+
+
+func _open_hint() -> void:
+	_hint_seen = run.hint_key(not locked)
 	Analytics.track("hint_open", CaseFile.current.id)
 	var nudge: String = "" if locked else run.nudge()
 	if nudge == "":
@@ -777,6 +812,11 @@ class Banner:
 
 
 func _show_banner(notice: Dictionary) -> void:
+	if guide.showing():
+		## A reminder is already in the notification list, and the guide says more.
+		if bool(notice.get("stall", false)):
+			return
+		guide.hide_guide()
 	Ui.clear(_banner_layer)
 	var width := Ui.W - 20.0
 	var tall := NoticeList.height(notice, width)
@@ -791,6 +831,7 @@ func _show_banner(notice: Dictionary) -> void:
 	NoticeList.card(holder, shown, Rect2(0, 0, width, tall), func() -> void: close_banner_and_open(notice), Color(0.15, 0.16, 0.2, 0.97))
 	holder.flicked.connect(_hide_banner)
 	holder.set_meta("thread", notice.get("thread", ""))
+	holder.set_meta("stall", notice.get("stall", false))
 	_banner = holder
 	if _banner_motion:
 		_banner_motion.kill()

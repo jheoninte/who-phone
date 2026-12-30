@@ -7,6 +7,9 @@ signal chosen(case: CaseFile)
 const TALL := Vector2(390, 844)
 const WIDE := Vector2(980, 640)
 
+## Shown wherever a case is sold, so nobody learns it only after paying.
+const AD_NOTE := "힌트를 볼 때는 광고가 나옵니다."
+
 var _board: Control
 var _wide := false
 var _pan: Pan
@@ -334,6 +337,7 @@ func _open_rack(id: String) -> void:
 	if CaseShelf.can_open(next):
 		_open_button(sheet, "폰 열기", Rect2(24, 616, 342, 50), next)
 	else:
+		Ui.label(sheet, AD_NOTE, Rect2(24, 530, 342, 20), 13, Color(1, 1, 1, 0.62), 400, HORIZONTAL_ALIGNMENT_CENTER)
 		_sheet_button(sheet, "「%s」만 열기 · %s" % [next.title, CaseStore.price_of(CaseShelf.product_of(next))], Rect2(24, 560, 342, 50), true, func() -> void:
 			CaseStore.buy(CaseShelf.product_of(next)))
 		_sheet_button(sheet, "%s 사건 모두 열기 · %s" % ["남은" if CaseShelf.owns_any_paid() else "네", CaseStore.price_of(CaseShelf.PACK_ID)], Rect2(24, 620, 342, 50), true, func() -> void:
@@ -374,7 +378,7 @@ func _make_veil(shade: float) -> void:
 
 func _sheet(case: CaseFile, room: Vector2) -> void:
 	var card_w := minf(342.0, room.x - 28.0)
-	var card_h := 548.0 if OS.is_debug_build() and not CaseStore.store_ready() else 510.0
+	var card_h := 568.0 if OS.is_debug_build() and not CaseStore.store_ready() else 530.0
 	var card := Ui.panel(_veil, Rect2((room - Vector2(card_w, card_h)) * 0.5, Vector2(card_w, card_h)), Color("171a21"), 22)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	Ui.label(card, case.title, Rect2(20, 18, card_w - 40.0, 32), 22, Color.WHITE, 700)
@@ -385,7 +389,9 @@ func _sheet(case: CaseFile, room: Vector2) -> void:
 	if case.notice != "":
 		sheet_y += Ui.para(card, case.notice, Vector2(20, sheet_y), card_w - 40.0, 13, Color("e0a880")).size.y + 8.0
 	Ui.para(card, "이 사건은 한 번 열면 이 기기에서 계속 플레이할 수 있습니다.", Vector2(20, sheet_y), card_w - 40.0, 14, Color(1, 1, 1, 0.72))
-	var y := sheet_y + 64.0
+	sheet_y += 44.0
+	Ui.para(card, AD_NOTE, Vector2(20, sheet_y), card_w - 40.0, 14, Color(1, 1, 1, 0.72))
+	var y := sheet_y + 40.0
 	_sheet_button(card, "이 사건 열기 · %s" % CaseStore.price_of(CaseShelf.product_of(case)), Rect2(20, y, card_w - 40.0, 46), true, func() -> void:
 		CaseStore.buy(CaseShelf.product_of(case)))
 	y += 56.0

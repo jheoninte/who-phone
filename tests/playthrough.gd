@@ -1,6 +1,6 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=apps|people|edges|tour|switcher|endings|album|sender|saves|rewind|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|pressure|addressee_records|room|dorm|taxi]
+## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=apps|people|edges|tour|switcher|endings|album|sender|saves|rewind|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|guide|pressure|addressee_records|room|dorm|taxi]
 
 var phone: PhoneShell
 var shots := ""
@@ -236,7 +236,7 @@ func story() -> void:
 	phone.open_menu()
 	await wait(0.4)
 	await tap_text("힌트 보기")
-	await wait(0.4)
+	await watch_hint_ad()
 	check("the first hint only points the way", find_label(phone.alert, phone.run.current_step()["nudge"]) != null)
 	await snap("hint_first")
 	await tap_text("더 자세히 보기")
@@ -1707,6 +1707,11 @@ func paywall() -> void:
 	game._shelf._open_by_id("lost")
 	check("a card to a paid case shows the price first", game._shelf._sheet_case != null and game._prologue == null)
 	game._shelf._close_sheet()
+	game._shelf._open_rack("lost")
+	await wait(0.2)
+	check("the next-phone screen says it too", find_label(game, ShelfScreen.AD_NOTE) != null)
+	await snap("rack_locked")
+	game._shelf._close_sheet()
 	await wait(0.2)
 	await open_from_list(0)
 	check("the free case still opens", get_tree().current_scene._prologue != null)
@@ -1717,6 +1722,8 @@ func paywall() -> void:
 	check("a locked case does not open", get_tree().current_scene._prologue == null and get_tree().current_scene._phone == null)
 	check("the unlock sheet offers this case", _scene_button("이 사건 열기 · ₩5,500") != null)
 	check("the unlock sheet warns before purchase", find_label(get_tree().current_scene, "스토킹 피해를 다룹니다.") != null)
+	check("and says that hints come with an ad", find_label(get_tree().current_scene, ShelfScreen.AD_NOTE) != null)
+	await snap("sheet")
 	await tap_scene("닫기")
 	await wait(0.2)
 	check("closing the sheet leaves the case locked", find_open_buttons()[1].text == "해금")
@@ -1802,6 +1809,100 @@ func store() -> void:
 	fake.answer("purchasedProducts", {"result": "success", "productIDs": [CaseShelf.PACK_ID]})
 	await wait(0.3)
 	check("restoring the pack opens every case", notes[-1] == "구입 항목을 복원했습니다." and find_open_buttons().all(func(button: Button) -> bool: return button.text == "폰 열기"))
+	finished = true
+
+
+## Sits through the stand-in ad that opens a hint.
+func watch_hint_ad() -> void:
+	await wait(0.3)
+	check("a hint starts with an ad", phone.hint_ad.visible and not phone.alert.visible)
+	await until("the ad ends", func() -> bool: return not phone.hint_ad.visible)
+	await wait(0.4)
+
+
+func _ad_mark() -> bool:
+	return phone.alert.find_children("*", "TextureRect", true, false).any(func(mark: TextureRect) -> bool: return mark.texture.resource_path.ends_with("ad_play.svg"))
+
+
+## A player who gets nowhere is shown where the hints are, and a hint costs one ad.
+func guide() -> void:
+	var guided := func() -> bool: return phone.guide.showing()
+	await until("first contact arrives", func() -> bool: return not phone.lock.asleep)
+	phone.lock.ask_passcode({})
+	await until("a player stuck on the passcode is shown the clock", guided, 90)
+	await wait(0.6)
+	await snap("guide_lock")
+	await digits(CaseFile.current.passcode)
+	await wait(1.0)
+	check("getting somewhere takes the guide away", not phone.locked and not phone.guide.showing())
+	phone.open_menu()
+	await wait(0.4)
+	check("being told to wait costs no ad", not _ad_mark())
+	await tap_text("닫기")
+	await until("the first call", func() -> bool: return phone.phone_call.visible)
+	await wait(1.0)
+	check("no guide during a call", not phone.guide.showing())
+	await wait(0.4)
+	await tap_text("거절")
+	await until("the call is over", func() -> bool: return phone.run.call_handled and not phone.phone_call.visible)
+	await until("every message has come", func() -> bool: return phone.run.beats.is_empty())
+	## With his texts answered, the hint no longer changes on its own.
+	phone.run.replied["yunjae"] = ""
+	await wait(6.0)
+	var began := StoryClock.total()
+	for i in 30:
+		if phone.guide.showing():
+			break
+		phone.open_app("weather")
+		await wait(1.5)
+		await go_home()
+		await wait(1.5)
+	await until("tapping around without finding anything still counts as stuck", guided, 60)
+	check("it took a while", StoryClock.total() - began >= 4)
+	await wait(0.6)
+	await snap("guide_home")
+	var at := Vector2(66, 30)
+	press(at)
+	var held := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - held < 700:
+		await get_tree().process_frame
+	release(at)
+	await wait(0.5)
+	check("holding the clock opens the menu and ends the guide", phone.alert.visible and not phone.guide.showing())
+	check("the hint shows that it takes an ad", _ad_mark())
+	await snap("guide_menu")
+	await tap_text("힌트 보기")
+	await wait(0.4)
+	var clock := StoryClock.total()
+	await snap("guide_ad")
+	await tap_text("닫기")
+	await wait(0.4)
+	check("leaving the ad early shows no hint", not phone.alert.visible and not phone.hint_ad.visible)
+	phone.open_menu()
+	await wait(0.4)
+	await tap_text("힌트 보기")
+	clock = StoryClock.total()
+	await watch_hint_ad()
+	check("the story waits for the ad", StoryClock.total() - clock <= 1)
+	check("the ad opens the hint", phone.alert.visible and find_label(phone.alert, "힌트") != null)
+	await snap("guide_hint")
+	await tap_text("확인")
+	await wait(0.4)
+	phone.open_menu()
+	await wait(0.4)
+	check("the same hint is free the second time", not _ad_mark())
+	await tap_text("힌트 보기")
+	await wait(0.4)
+	check("and opens at once", phone.alert.visible and not phone.hint_ad.visible)
+	await tap_text("확인")
+	await wait(0.4)
+	phone.run.saw_entrance = true
+	phone.run.saw_cable = true
+	phone.run.sender_asked = false
+	phone.open_menu()
+	await wait(0.4)
+	check("the next hint takes another ad", _ad_mark())
+	await tap_text("닫기")
 	finished = true
 
 

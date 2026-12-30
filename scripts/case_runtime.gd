@@ -488,6 +488,30 @@ func hint(unlocked: bool) -> String:
 	return str(step["hint"])
 
 
+## Which hint is on offer. Answering a question and then proving it is one hint.
+func hint_key(unlocked: bool) -> String:
+	var step := current_step()
+	return hint_text(unlocked) if not unlocked or step.is_empty() or not inquiry_open else str(step["hint"])
+
+
+## Changes whenever something new is opened, answered, sent or received. Browsing leaves it alone.
+func progress_mark() -> String:
+	var parts := PackedStringArray([str(inquiry_step), str(inquiry_misses), str(unread_count())])
+	for thread in threads:
+		parts.append(str(thread["messages"].size()))
+	for found: Dictionary in [read_mail, cloud_read, place_read, replied]:
+		parts.append(str(found.size()))
+	for property in get_property_list():
+		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and property["type"] == TYPE_BOOL:
+			parts.append(str(int(get(property["name"]))))
+	return ",".join(parts)
+
+
+## Nothing is left to find on this path. Only the ending record can go further.
+func is_over() -> bool:
+	return morning_ending != "" or (ending_id != "" and not morning)
+
+
 func quiet_hint() -> Dictionary:
 	if current_step().is_empty() or not inquiry_open:
 		return stall_hint()
