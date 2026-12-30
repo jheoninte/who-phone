@@ -61,7 +61,7 @@ func _init() -> void:
 	air = ["air_night", "air_morning"]
 	wallpaper = "wallpaper"
 	home_wallpaper = "wall_bench"
-	home_dim = 0.36
+	home_dim = 0.26
 	wall_notes = [["성미산로 골목", "12월 27일에 바꿈"], ["작업대", "10월 11일에 바꿈"]]
 
 	owner = "한서윤"
