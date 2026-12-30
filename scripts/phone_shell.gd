@@ -35,6 +35,7 @@ var shades: Shades
 var phone_call: CallScreen
 var _leave: Control
 var ending: EndingScreen
+var hands: PhoneHands
 var alert: AlertBox
 var status: StatusBar
 var hint_ad: HintAd
@@ -174,6 +175,9 @@ func _ready() -> void:
 	add_child(phone_call)
 	phone_call.setup(self)
 	_banner_layer = Ui.layer(self)
+	hands = PhoneHands.new()
+	add_child(hands)
+	hands.setup()
 	_heard = Ui.layer(self)
 	_leave = Ui.layer(self)
 	Ui.panel(_leave, Rect2(0, 0, 108, 30), Color(0, 0, 0, 0.42), 15)
@@ -218,17 +222,34 @@ func _time_stands_still() -> bool:
 
 
 ## Writes a sound from outside the phone on screen for a moment.
-func hear(text: String) -> void:
+func hear(text: String, seconds := 3.4) -> void:
 	Ui.clear(_heard)
-	var wide := Ui.measure(text, 15, 500).x + 32.0
-	var note := Ui.panel(_heard, Rect2((Ui.W - wide) * 0.5, 596, wide, 34), Color(0, 0, 0, 0.74), 17)
-	Ui.label(note, text, Rect2(0, 0, wide, 34), 15, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)
+	var wide := minf(Ui.measure(text, 15, 500).x + 32.0, Ui.W - 40.0)
+	var note := Ui.panel(_heard, Rect2((Ui.W - wide) * 0.5, 596, wide, 34), Color(0.05, 0.05, 0.06, 0.92), 17)
+	var words := Ui.para(note, text, Vector2(16, 6), wide - 32.0, 15, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	note.size.y = maxf(words.size.y + 13.0, 34.0)
+	note.position.y = 630.0 - note.size.y
 	note.modulate.a = 0.0
 	var show := note.create_tween()
 	show.tween_property(note, "modulate:a", 1.0, 0.25)
-	show.tween_interval(3.4)
+	show.tween_interval(seconds)
 	show.tween_property(note, "modulate:a", 0.0, 0.5)
 	show.tween_callback(note.queue_free)
+
+
+## The phone leaves the player's hands: whatever they were doing stops, and the screen is open.
+func taken() -> void:
+	_release_press(false)
+	_mode = Mode.IDLE
+	_fingers.clear()
+	shades.close_now()
+	alert.visible = false
+	_hide_banner()
+	if switching:
+		go_home()
+	if locked:
+		after_unlock = {}
+		unlock()
 
 
 func _play_air() -> void:
@@ -244,7 +265,8 @@ func _process(_delta: float) -> void:
 	var bar := Color(1, 1, 1, 0.92) if light else Color(0, 0, 0, 0.88)
 	if _bar.self_modulate != bar:
 		_bar.self_modulate = bar
-	_bar.visible = not alert.visible and not ending.visible
+	_bar.visible = not alert.visible and not ending.visible and not hands.covers()
+	status.visible = ending.visible or not hands.covers()
 	_wall.visible = home.visible or locked
 	_place_leave()
 	if _mode == Mode.WAIT and _from.y < 54.0 and _from.x < 130.0 and Time.get_ticks_msec() - _down_at > 550:
@@ -464,7 +486,7 @@ func _place_leave() -> void:
 	var on_call := phone_call.visible
 	var on_lock := locked and lock.visible and lock.stage == LockScreen.Stage.COVER
 	var on_home := not locked and front == "" and not switching
-	_leave.visible = not alert.visible and not ending.visible and not hint_ad.visible and not guide.showing() and (on_call or on_lock or on_home)
+	_leave.visible = not hands.holding() and not alert.visible and not ending.visible and not hint_ad.visible and not guide.showing() and (on_call or on_lock or on_home)
 	if not _leave.visible:
 		return
 	_leave.position = Vector2(Ui.W - 122, 52) if on_home and not on_call else Vector2(14, 56)
@@ -578,6 +600,11 @@ func _stall_notice_up(body: String) -> bool:
 
 func _on_minute(_hour: int, _minute: int) -> void:
 	if director.is_coming(director._show_card):
+		return
+	## While an ending is happening nobody else writes. Only a name still owed is worth a reminder.
+	if run.scene != "":
+		if run.hands == "":
+			_watch_stall()
 		return
 	director.minute_passed()
 	_watch_stall()
@@ -903,6 +930,9 @@ func _hide_banner() -> void:
 # --- Touch routing ----------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
+	if hands.holding() and not ending.visible:
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventScreenTouch:
 		_finger(event.index, event.position, event.pressed)
 	elif event is InputEventScreenDrag:

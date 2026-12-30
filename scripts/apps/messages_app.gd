@@ -23,6 +23,9 @@ var _typing := {}
 var _dots: TypingBubble
 ## At a fork in the story the page darkens and the answers become a sheet of cards. A card is picked first and
 ## sent by a second touch.
+## The player is being asked for their own name, and how far that field is lifted above the keyboard.
+var _naming := false
+var _name_lift := 0.0
 var _veil: Control
 var _picked := ""
 
@@ -93,6 +96,8 @@ func _forget_thread() -> void:
 	_draft = {}
 	_picked = ""
 	_veil = null
+	_naming = false
+	_name_lift = 0.0
 	_raise = 0.0
 
 
@@ -137,6 +142,8 @@ func _open(tid: String) -> void:
 	_draft = {}
 	_picked = ""
 	_veil = null
+	_naming = false
+	_name_lift = 0.0
 	_raise = 0.0
 	var thread := os.run.thread_by_id(tid)
 	var node := page(Color.WHITE)
@@ -195,19 +202,28 @@ func _set_field(text: String) -> void:
 	var draft := os.run.draft(open_thread)
 	if text == "" and draft != "":
 		text = draft
-	var rest := "메시지" if os.run.has_sent_record() or os.run.evidence().is_empty() else "＋ 를 눌러 본 기록 보내기"
+	var rest := "메시지" if os.run.scene != "" or os.run.has_sent_record() or os.run.evidence().is_empty() else "＋ 를 눌러 본 기록 보내기"
 	_field.text = text if text != "" else rest
 	_field.add_theme_color_override("font_color", Ui.INK if text != "" else Color("b9b9bf"))
 
 
 ## Replies the player can choose. They stay visible until one is really sent.
 func _fill_tray() -> void:
+	## A name half typed stays where it is.
+	if _naming and os.run.name_asked == open_thread:
+		return
 	Ui.clear(_tray)
 	var replies: Array = os.run.thread_by_id(open_thread)["replies"]
 	var forked := replies.any(_decides)
 	_darken(forked)
 	if forked:
 		_fill_fork(replies)
+		return
+	if _naming != (os.run.name_asked == open_thread):
+		_naming = not _naming
+		_bar.visible = not _naming
+	if _naming:
+		_fill_name()
 		return
 	var y := 4.0
 	for reply in replies:
@@ -229,6 +245,58 @@ func _fill_tray() -> void:
 		y += 44.0
 	_tray.size.y = y
 	_layout(_raise)
+
+
+## Someone has asked who is holding the phone. This is the one line the player writes themselves.
+func _fill_name() -> void:
+	var field := LineEdit.new()
+	field.max_length = 8
+	field.text = EndingRecord.plate_name()
+	field.placeholder_text = "이름 또는 별명"
+	field.context_menu_enabled = false
+	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	field.add_theme_font_override("font", Ui.font(400))
+	field.add_theme_font_size_override("font_size", 17)
+	field.add_theme_color_override("font_color", Ui.INK)
+	field.add_theme_color_override("font_placeholder_color", Color("b9b9bf"))
+	field.add_theme_color_override("caret_color", Ui.BLUE)
+	for look in ["normal", "focus"]:
+		var shape := Ui.box(Color.WHITE, 20)
+		shape.border_color = Ui.BLUE
+		shape.set_border_width_all(1)
+		shape.content_margin_left = 16
+		field.add_theme_stylebox_override(look, shape)
+	var row := Ui.touch(_tray, Rect2(16, 6, Ui.W - 104, 42), func() -> void:
+		field.grab_focus()
+		field.edit())
+	row.add_child(field)
+	field.size = row.size
+	var send := func(_typed := "") -> void:
+		var name := field.text.strip_edges()
+		if name != "":
+			_name_done(name)
+	field.text_submitted.connect(send)
+	## The device's own keyboard comes up over the lower part of the screen.
+	field.focus_entered.connect(func() -> void: _lift_name(300.0))
+	field.focus_exited.connect(func() -> void: _lift_name(0.0))
+	Ui.fill_button(_tray, "보내기", Rect2(Ui.W - 80, 6, 66, 42), Ui.BLUE, send)
+	Ui.text_button(_tray, "나중에 말할게요", Rect2(16, 54, 150, 32), Ui.BLUE, func() -> void: _name_done(""), 15)
+	Ui.label(_tray, "이름은 이 기기에만 저장됩니다.", Rect2(166, 54, Ui.W - 184, 32), 12, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
+	_tray.size.y = 96.0
+	_name_lift = 0.0
+	_layout(0.0)
+
+
+func _name_done(name: String) -> void:
+	_name_lift = 0.0
+	os.director.name_given(name)
+
+
+func _lift_name(to: float) -> void:
+	if not _naming:
+		return
+	_name_lift = to
+	_layout(0.0)
 
 
 ## Only these answers lead to an ending.
@@ -399,7 +467,10 @@ func _layout(raise: float) -> void:
 	_raise = raise
 	_keys.position.y = Ui.H - Keyboard.TALL * raise
 	_bar.position.y = _keys.position.y - lerpf(82.0, 54.0, raise)
-	_tray.position.y = Ui.H - _tray.size.y if _veil != null else _bar.position.y - _tray.size.y
+	if _naming:
+		_tray.position.y = Ui.H - 34.0 - _tray.size.y - _name_lift
+	else:
+		_tray.position.y = Ui.H - _tray.size.y if _veil != null else _bar.position.y - _tray.size.y
 	var stuck := _thread_pan.at_end()
 	_thread_pan.size.y = _tray.position.y - THREAD_TOP
 	if stuck or raise > 0.0:

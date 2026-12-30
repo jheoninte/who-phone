@@ -89,6 +89,22 @@ func total() -> int:
 	return (day * 24 + hour) * 60 + minute + _over
 
 
+## Lets hours pass at once. Someone who is already later than that only waits a little more.
+func skip_to(when: Array) -> String:
+	var wanted: int = (when[0] * 24 + when[1]) * 60 + when[2]
+	var now := (day * 24 + hour) * 60 + minute
+	if now >= wanted:
+		wanted = now + 12
+	var used := (wanted - now) / 30
+	battery = mini(battery + used * 3, 100) if charging() else maxi(battery - used, mini(battery, 4))
+	day = wanted / 1440
+	hour = wanted / 60 % 24
+	minute = wanted % 60
+	_accum = 0.0
+	minute_changed.emit(hour, minute)
+	return clock_text()
+
+
 func _night_over() -> bool:
 	return [day, hour, minute] == CaseFile.current.night_until
 

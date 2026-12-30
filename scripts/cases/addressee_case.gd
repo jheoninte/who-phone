@@ -8,20 +8,21 @@ const BANK := "온담은행"
 const NIGHT_TEXT := "[Web발신]\n[" + BANK + "] 야간 이용 내역 모아 보기\n%s"
 const FIRST_CONTACT := "폰 주웠지. 그 방 불, 끄지 마."
 const CABLE_TEXT := "충전선은 같이 묶어 뒀어. 꺼지면 안 되니까."
-const LIGHT_TEXT := "아직 켜져 있네. 불이 켜진 집에는 못 들어와."
+const LIGHT_TEXT := "아직 켜져 있네."
 const FINAL_TEXT := "불을 끄지 마. 그 집에 있는 사람이 너라는 걸, 이제 알겠어. 편지함에 네 앞으로 쓴 편지가 있어."
-const READ_NO_ANSWER := "읽으셨네요. 폰 들고 계시면서 왜 답이 없어요."
-const SECOND_CALL := ["방금 문자 읽으셨죠.", "…불 끄고 주무세요. 그럼 제가 문 앞에서 폰만 가져갈게요.", "아무한테도 말하지 말고요."]
+const READ_NO_ANSWER := "읽으셨네요. 늦은 시간에 죄송해요. 답 한 번만 주시면 안 될까요."
+const SECOND_CALL := ["늦게 또 죄송해요. 문자는 보셨을까 해서요.", "서윤이가 정말 걱정돼서 그래요. 저 지금 그쪽으로 가고 있어요.", "피곤하시면 불 끄고 먼저 주무세요. 폰만 문 앞에 두시면 제가 조용히 가져갈게요."]
 const SECOND_DECLINED := "안 받으셔도 돼요. 화면 보고 계신 거 아니까."
 const SECOND_TAKEN := "폰은 탁자에 그대로 두시고, 불만 꺼 주세요. 늦었잖아요."
 const STILL_ON := "아직 켜져 있네. 열어 본 사람, 너지."
-## 윤재 sees the room through the adapter, so he can tell what the finder is doing. 서윤 only sees the window.
+## Until here 윤재 is a worried colleague and the other number is the strange one. Now he says what nobody told him:
+## he sees the room through the adapter. 서윤 only sees the window.
 const WATCHED := [
 	["yunjae", "아까부터 폰만 들여다보시네요. 뭘 그렇게 열심히 보세요?"],
 	["yunjae", "별로 기분 좋은 내용 아닐 텐데. 그만 덮어 두세요."],
 	["unknown", "창가에서 폰 들고 있는 거, 밖에서도 보여. 편지부터 찾아."],
 ]
-const WATCHED_REPLIES := [{"label": "지금 저를 보고 있어요?", "answer": "아니요. 창에 불이 켜져 있길래요. 저는 아직 멀리 있어요."}]
+const WATCHED_REPLIES := [{"label": "지금 저를 보고 있어요?", "answer": "…아니요. 답이 늦으시니까 그러신가 했죠. 저는 아직 멀리 있어요.", "slip": "여기서 다 보"}]
 ## What the hallway sounds like, for players who have the sound off.
 const HEARD := {
 	"gate": "[아래층에서 공동현관문이 닫히는 소리]", "steps_up": "[계단을 올라오는 발소리]",
@@ -49,9 +50,12 @@ const SLIP := "사실 그날 나도"
 const SLIP_OVER := "아니야. 문부터 봐. 그것부터 하고."
 ## The adapter sees the charger go in.
 const PLUGGED := "충전기 꽂으셨네요. 오래 보실 생각인가 봐요."
-## What the finder can ask back depends on what he let slip: the table on the phone, or the screen in his text.
-const ASK_TABLE := {"label": "탁자에 둔 걸 어떻게 아세요?", "answer": "…그냥요. 보통 탁자에 두잖아요.", "slip": "여기서 다 보", "stays": true}
-const ASK_SCREEN := {"label": "화면 보는 걸 어떻게 아세요?", "answer": "…그냥요. 안 받으시면 보통 화면만 보고 계시잖아요.", "slip": "여기서 다 보", "stays": true}
+## What the finder can ask back depends on what he has said so far. Both answers sound reasonable at first.
+## The table was never mentioned to him, and the map says nobody was ever given this phone's place.
+const ASK_TABLE := {"label": "탁자에 둔 걸 어떻게 아세요?", "answer": "아, 보통 탁자에 두시잖아요. 이상하게 들렸으면 죄송해요.", "stays": true}
+const ASK_PLACE := {"label": "폰이 여기 있는 걸 어떻게 아세요?", "answer": "서윤이가 저한테 위치를 공유해 뒀거든요. 그 건물로 떠서 저도 놀랐어요.", "stays": true}
+## Sent as the record of who put it there, before he has said anything only a watcher could.
+const TALK_TOO_SOON := "그 대화만 보면 아직 걱정하는 사람 같기도 해. 말 말고 물건 쪽 기록을 찾아."
 const MORNING_LIT := "불은 밤새 켜 두셨네요."
 const MORNING_RELIT := "그 뒤로는 불을 안 끄셨네요."
 ## For a player who already showed her the photo, or the mail about the fifth adapter, before she asks.
@@ -144,8 +148,14 @@ func _init() -> void:
 	first_thread = "unknown"
 	first_text = FIRST_CONTACT
 	caller = "윤재"
-	call_lines = ["여보세요. …서윤이가 아니네.", "놀라지 마요. 그 폰, 방금 탁자 위에 올려놨죠.", "거기 그대로 둬요. 내가 지금 가지러 갈게요.", "경찰은 부르지 마시고요. 서로 귀찮아지니까요."]
-	followup = {"thread": "yunjae", "accepted": "그 폰은 탁자 위에 그대로 두세요. 문만 열어 주시면 돼요.", "declined": "왜 안 받아요. 지금 화면 보고 있으면서."}
+	call_lines = [
+		"여보세요, 서윤아? …아, 서윤이가 아니시구나.",
+		"놀라셨죠. 서윤이랑 작업실을 같이 쓰는 사람이에요. 저녁부터 연락이 안 돼서요.",
+		"서윤이가 저한테 위치를 공유해 놨는데, 폰이 그 건물에 있는 걸로 나오더라고요.",
+		"폰은 탁자에 그대로 두세요. 제가 지금 가지러 갈게요.",
+		"신고는 조금만 기다려 주세요. 걔가 요즘 많이 불안해해서, 놀라면 더 숨을 거예요.",
+	]
+	followup = {"thread": "yunjae", "accepted": "놀라게 해 드려서 죄송해요. 폰은 탁자에 그대로 두시면 돼요. 근처에 가면 연락드릴게요.", "declined": "전화를 안 받으시네요. 서윤이랑 작업실 같이 쓰는 사람이에요. 서윤이가 위치를 공유해 놔서, 폰이 그 건물에 있는 걸 봤어요. 걱정돼서요."}
 	missed = 4
 	read_mail = ["studio", "keep"]
 
@@ -153,7 +163,7 @@ func _init() -> void:
 		"night": {"thread": "unknown", "question": "이제 문 앞에 누가 오는지 알겠지. 문을 열 거야?", "replies": [
 			{"label": "문을 열게요.", "answer": "…그럼 어댑터부터 뽑아. 그 사람이 먼저 뽑기 전에.", "ending": "door"},
 			{"label": "경찰에 알릴게요.", "answer": "그럼 그 폰은 네 손에서 떠난다. 기록도 같이.", "ending": "police"},
-			{"label": "불은 켜 둘게요.", "answer": "문은 열지 마. 아침까지만 불을 남겨 둬.", "ending": "light", "last_word": LIGHT_TEXT},
+			{"label": "불은 켜 둘게요.", "answer": "문은 열지 마. 아침까지만 불을 남겨 둬.", "ending": "light"},
 		]},
 		"morning": {"thread": "unknown", "question": "이제 다 알았네. 어떻게 할 거야? 네가 고른 대로 할게.", "replies": [
 			{"label": "문을 열게요.", "answer": "그럼 창밖은 보지 마.", "morning": "open"},
@@ -213,6 +223,7 @@ func _init() -> void:
 				"proof": ["mail:parcel", "mail:refund", "talk:yunjae"],
 				"near": {
 					"note:folder": "그 폴더는 작업실 공용 컴퓨터에 있었어. 누가 만들었는지는 그 메모에 없어.",
+					"place:last": "위치를 공유받는 사람은 아무도 없지. 그 사람이 거짓말을 한 건 맞아. 그럼 네 방은 뭘로 알았을까. 물건 쪽 기록을 찾아.",
 					"post:plate302": "문패를 달러 네 방에 간 사람이 누군지는 알겠네. 이제 그 사람이 뭘 꽂았는지. 물건 쪽 기록을 찾아.",
 					"news:plates": "제일 마지막으로 나오는 사람이 누군지는 알겠네. 이제 뭘 두고 나왔는지. 물건 쪽 기록을 찾아.",
 					"voice:plate": "내일 성미산로에 들어간다고 했네. 들어간 건 그 사람이 맞아. 뭘 들고 갔는지가 남았어.",
@@ -324,7 +335,7 @@ func _init() -> void:
 	cloud_status = "5GB 중 4.8GB 사용 · 마지막 백업 12월 27일 22:49"
 
 	map = {
-		"image": "city_map", "focus": "window", "route": ["hapjeong", "window", "last"], "status": "위치 서비스 꺼짐",
+		"image": "city_map", "focus": "window", "route": ["hapjeong", "window", "last"], "status": "공유하는 사람 없음",
 		"names": [["망원동", Vector2(0.10, 0.60)], ["합정동", Vector2(0.20, 0.13)], ["성산동", Vector2(0.80, 0.42)], ["성미산", Vector2(0.75, 0.2)], ["한강", Vector2(0.62, 0.93), Color("6b7f92")], ["성미산로", Vector2(0.655, 0.30), Color("9a7420"), 12]],
 	}
 	weather = {
@@ -358,7 +369,7 @@ func _init() -> void:
 		{"by": "is:deleted_seen", "title": "지운 사진 한 장", "tease": "삭제된 사진은 30일 동안 남습니다."},
 		{"by": "read:news:window", "title": "창을 올려다본 사람", "tease": "아침 뉴스에 이 창이 나옵니다."},
 	]
-	location = {"on": false, "rows": [{"title": "위치 서비스"}], "footer": "12월 27일 22:51 이후 꺼져 있습니다. 이전 기록은 지도에 남아 있습니다."}
+	location = {"on": false, "rows": [{"title": "위치 서비스"}, {"title": "내 위치를 보는 사람", "value": "없음"}, {"title": "위치 공유 기록", "value": "공유한 적 없음"}], "footer": "12월 27일 22:51 이후 꺼져 있습니다. 이전 기록은 지도에 남아 있습니다."}
 
 
 	account = "seoyun.han@메일 · 클라우드"
@@ -675,18 +686,19 @@ func threads() -> Array:
 			"time": "23:16",
 			"unread": true,
 			"messages": [
-				{"from": "them", "text": "공용 컴퓨터 네가 켰지. 폴더 열어 봤어?", "time": "19:20", "day": 24},
+				{"from": "them", "text": "공용 컴퓨터, 네가 켜 놨지? 폴더도 하나 열려 있던데.", "time": "19:20", "day": 24},
 				{"from": "me", "text": "무슨 폴더?", "time": "19:41", "day": 24},
 				{"from": "them", "text": "아니야. 현장 사진이라 지저분해서.", "time": "19:42", "day": 24},
-				{"from": "them", "text": "오늘 말한 거, 없던 일로 하자. 네 폰에 있는 것만 나한테 줘.", "time": "21:04"},
+				{"from": "them", "text": "아까 한 얘기, 오해야. 네 폰에 있는 거 잠깐만 보여 줘. 보고 풀자.", "time": "21:04"},
 				{"from": "me", "text": "폰은 벌써 보낼 데를 정했어.", "time": "21:11"},
-				{"from": "them", "text": "어디. 경찰이야?", "time": "21:12"},
+				{"from": "them", "text": "어디. 설마 경찰이야?", "time": "21:12"},
 				{"from": "me", "text": "아니. 제일 먼저 알아야 하는 사람한테.", "time": "21:18"},
+				{"from": "them", "text": "너 요즘 잠도 못 자잖아. 걱정돼서 그래.", "time": "21:20"},
 				{"from": "them", "text": "서윤아 전화 좀 받아. 지금 어디야?", "time": "23:16"},
 			],
 			"replies": [
-				{"label": "누구세요?", "answer": "서윤이랑 작업실 같이 쓰는 사람이에요. 그 폰만 돌려받으면 돼요."},
-				{"label": "서윤 씨는 어디 있어요?", "answer": "저도 찾고 있어요. 걔가 요즘 이상한 소리를 하고 다녀요. 믿지 마세요.", "stays": true},
+				{"label": "누구세요?", "answer": "강윤재라고 해요. 서윤이랑 작업실을 같이 써요. 저녁부터 연락이 안 돼서 계속 찾고 있었어요."},
+				{"label": "서윤 씨는 어디 있어요?", "answer": "저도 몰라서 찾고 있어요. 요즘 누가 지켜보는 것 같다고 무서워했거든요. 모르는 번호로 문자가 오면 믿지 마세요.", "stays": true},
 			],
 		},
 		{
@@ -720,7 +732,7 @@ func threads() -> Array:
 				{"from": "them", "text": CABLE_TEXT, "time": "22:54"},
 			],
 			"replies": [
-				{"label": "누구세요?", "answer": "서윤이가 그 폰을 두고 가는 걸 본 사람. 너는 서윤이가 아니지."},
+				{"label": "누구세요?", "answer": "그건 말 못 해. 너는 서윤이가 아니지. 열흘 전에 이사 온 사람이잖아."},
 				{"label": "잘못 보낸 것 같아요.", "answer": "주소는 맞는데. 302호."},
 			],
 		},
@@ -862,7 +874,7 @@ func places() -> Array:
 			"id": "last",
 			"name": "성미산로 12",
 			"when": "12월 27일 22:51",
-			"detail": "이 폰이 302호 문 앞에 도착한 시각. 이 뒤로 위치 서비스가 끊겼다.",
+			"detail": "이 폰이 302호 문 앞에 도착한 시각. 이 뒤로 위치 서비스가 끊겼다. 이 폰의 위치를 공유받는 사람은 없다.",
 			"x": 0.648,
 			"y": 0.564,
 		},
@@ -1087,6 +1099,7 @@ func _lines(tid: String, run: CaseRuntime) -> Dictionary:
 				"cloud:note": [2, "처음 머문 날이요? 서윤이가 거기 간 적이 있어요?", "제 말이 맞죠. 걔가 거기 들어갔었다니까요."],
 				"p7": "…누가 찍었어요. 서윤이 지금 어디 있어요.",
 				"app:calls": "전화를 왜 안 받으세요. 계속 보고 계시면서.",
+				"place:last": "거기서 끊겼네요. …공유 표시가 없다고요? 잠깐 켜 줬다가 껐나 보죠. 그건 지금 중요한 게 아니에요.",
 				"place:night": [2, "25일 새벽에 거기 46분이나 있었대요? 경찰 부르면 서윤이가 곤란해지는데.", "거봐요. 46분이나 있었네요. 경찰 부르면 서윤이가 곤란해져요."],
 				"post:plate302": "제가 달아 드린 거 맞아요. 똑바로 달렸죠? 매일 보시잖아요.",
 				"post:numbers": "호수만 있으면 됐죠. 누가 사는지는 살다 보면 알게 되니까.",
@@ -1134,6 +1147,7 @@ func _lines(tid: String, run: CaseRuntime) -> Dictionary:
 				"cloud:note": "보안 질문은 네가 맞춰 봐. 답은 거기 안 적혀 있어.",
 				"cloud:vault": "편지에는 창만 봤다고 적혀 있지. 기록은 다르고.",
 				"p7": "아침 창밖. 서 있는 사람 말고, 찍은 사람도 생각해 봐.",
+				"place:last": "공유받는 사람이 없지. 그럼 윤재는 네가 거기 있는 걸 어떻게 알았을까.",
 				"post:plate302": "그 문패, 네 문에 달린 거야. 단 사람 이름도 거기 있지.",
 				"voice:room": [3, "…1시 13분. 누구 숨소리인지는 조금 있다가 얘기해.", "그 방에서 난 소리지. 서윤이가 거기 있었다는 소리."],
 				"voice:plate": "커피 두고 간다던 날이네. 다정한 사람이었어. 다들 그렇게 알았고.",
@@ -1278,38 +1292,146 @@ func ending(ending_id: String) -> Dictionary:
 		"door":
 			return {
 				"title": "열린 문",
-				"body": "윤재는 폰을 받아 들고도 돌아가지 않습니다. 온 김에 콘센트를 봐 주겠다고 합니다. 당신은 콘센트 이야기를 한 적이 없습니다.\n\n그가 나간 뒤, 침대 옆 벽에는 빈 구멍 두 개만 남았습니다.\n\n알 수 없는 번호는 더 이상 연락하지 않습니다. 나머지 세 집의 주소는 폰과 함께 사라졌습니다.\n\n그날 밤 당신은 불을 끄지 못합니다.",
+				"body": "그가 나간 뒤, 침대 옆 벽에는 빈 구멍 두 개만 남았습니다. 당신은 그에게 콘센트 이야기를 한 적이 없습니다.\n\n알 수 없는 번호가 연락할 곳은 없어졌습니다. 나머지 세 집의 주소도 폰과 함께 사라졌습니다.\n\n그날 밤 당신은 불을 끄지 못합니다.",
 			}
 		"police":
 			return {
 				"title": "넘겨진 폰",
-				"body": "경찰은 벽에서 어댑터를 뽑아 봉투에 담았습니다. 저장된 영상은 열흘 치였습니다. 당신이 이 집에서 산 날 전부입니다.\n\n강윤재는 새벽에 작업실에서 붙잡혔습니다.\n\n빈칸은 하나 남았습니다. 이 폰을 문 앞에 두고, 밤새 불을 지켜본 사람입니다. 알 수 없는 번호는 꺼져 있었습니다. 맞은편 골목에는 젖지 않은 자리 하나만 남아 있었습니다.\n\n고맙다는 말을 어디로 보내야 하는지, 당신은 모릅니다.",
+				"body": "경찰은 벽에서 어댑터를 뽑아 봉투에 담았습니다. 저장된 영상은 열흘 치였습니다. 당신이 이 집에서 산 날 전부입니다.\n\n강윤재는 새벽에 작업실에서 붙잡혔습니다.\n\n받지 못한 그 번호로 다시 걸었을 때, 전화기는 꺼져 있었습니다. 맞은편 골목에는 젖지 않은 자리 하나만 남아 있었습니다.\n\n고맙다는 말을 어디로 보내야 하는지, 당신은 모릅니다.",
 			}
 		"light":
 			return {
 				"title": "켜 둔 불",
-				"body": "불을 끄지 않았습니다. 벽의 어댑터에는 수건을 덮었습니다.\n\n새벽 세 시, 도어락 덮개가 올라가는 소리가 났습니다. 번호를 누르는 소리는 나지 않았습니다. 문틈으로 새는 불빛을, 문밖의 사람도 보고 있었습니다.\n\n발소리가 계단을 내려갔습니다. 그리고 알 수 없는 번호가 한 줄을 남깁니다.\n\n아직 켜져 있네.",
+				"body": "불빛은 문틈을 지나 계단까지 새어 나갔습니다. 문밖의 사람도 그걸 보고 있었습니다.\n\n당신은 벽의 어댑터에 수건을 덮고, 스탠드 옆에 앉아 아침을 기다립니다.\n\n길 건너 어딘가에도 이 불을 보고 있는 사람이 있습니다. 누구인지는 아직 모릅니다.",
 			}
 		"open":
 			return {
 				"title": "아침의 문",
-				"body": "문을 열자 윤재가 서 있습니다. 그는 폰보다 당신의 어깨 너머, 침대 옆 벽을 먼저 봅니다.\n\n길 건너에 있던 사람이 뛰어왔을 때는 이미 늦었습니다. 폰도 어댑터도 그의 가방 안에 있었습니다.\n\n한서윤은 남의 집에 들어간 일로 혼자 조사를 받습니다. 왜 들어갔는지 보여 줄 기록은 이제 없습니다.\n\n그 기록을 받은 사람은 당신 하나였습니다.",
+				"body": "길 건너에 있던 사람이 3층까지 뛰어왔을 때, 문은 열려 있고 벽은 비어 있었습니다.\n\n한서윤은 남의 집에 들어간 일로 혼자 조사를 받습니다. 왜 들어갔는지 보여 줄 기록은 이제 없습니다.\n\n그 기록을 받은 사람은 당신 하나였습니다.",
 			}
 		"truth":
 			return {
 				"title": "수신인",
-				"body": "길을 건너온 사람은 버스 창에 비치던 그 어두운 패딩 차림이었습니다. 한서윤은 먼저 고개를 숙였습니다. 허락 없이 들어갔다고, 편지에 거짓말을 적었다고 했습니다.\n\n강윤재는 건물 앞에서 붙잡혔습니다. 네 집의 벽에서 어댑터 네 개가 나왔습니다.\n\n경찰서로 가는 차 안에서 한서윤이 물었습니다.\n이름이 어떻게 되세요.\n\n며칠 뒤, 302호 문패 아래에 작은 문패가 하나 더 붙었습니다. 당신의 이름이었습니다.",
+				"body": "문밖에는 버스 창에 비치던 그 어두운 패딩 차림의 사람이 서 있었습니다. 한서윤은 먼저 고개를 숙였습니다. 허락 없이 들어갔다고, 편지에 거짓말을 적었다고 했습니다.\n\n네 집의 벽에서 어댑터 네 개가 나왔습니다. 두 사람은 같은 차를 타고 경찰서로 갔습니다.\n\n며칠 뒤, 302호 문패 아래에 작은 문패가 하나 더 붙었습니다. 이번에는 숫자가 아니었습니다.",
 			}
 		"stay":
 			return {
 				"title": "켜 둔 아침",
-				"body": "문은 열리지 않았습니다. 302호의 불은 아침에도 켜져 있습니다.\n\n윤재는 여덟 시가 넘어서야 자리를 떴습니다. 길 건너의 한서윤도 끝내 올라오지 않았습니다. 당신이 부르지 않았다는 것을 알아들었습니다.\n\n당신은 혼자 어댑터를 뽑고 도어락 번호를 바꿨습니다.\n\n다른 세 집의 창에도 밤마다 불이 꺼집니다. 거기 사는 사람들은 아직 모릅니다. 아는 사람은 이제 둘입니다.",
+				"body": "당신은 혼자 어댑터를 뽑고 도어락 번호를 바꿨습니다.\n\n한서윤은 끝내 올라오지 않았습니다. 당신이 부르지 않았다는 것을 알아들었습니다.\n\n다른 세 집의 창에도 밤마다 불이 꺼집니다. 거기 사는 사람들은 아직 모릅니다. 아는 사람은 이제 둘입니다.",
 			}
 		_:
 			return {
 				"title": "그날 밤",
-				"body": "불을 끄라는 사람과, 끄지 말라는 사람이 있습니다.\n\n한 사람은 당신이 폰을 탁자에 올려놓은 것을 압니다. 한 사람은 이 폰이 문 앞에 놓인 순간을 압니다.\n\n둘 다, 여기 없으면 모를 일을 알고 있습니다.\n\n한서윤이 당신 앞으로 쓴 편지는 메일함에 잠겨 있습니다.",
+				"body": "이름을 밝힌 사람은 서윤을 걱정합니다. 이름을 숨긴 사람은 불을 끄지 말라고만 합니다.\n\n믿기 쉬운 쪽은 정해져 있습니다.\n\n하지만 둘 다, 당신이 알려 준 적 없는 것을 알고 있습니다.\n\n한서윤이 당신 앞으로 쓴 편지는 메일함에 잠겨 있습니다.",
 			}
+
+
+## The endings, lived through on the phone. Each card afterwards only says what the phone could not show.
+## 윤재 stays polite to the last line. 서윤 drops her blunt disguise at the moment she asks for a name.
+func scene(ending_id: String) -> Array:
+	match ending_id:
+		"light":
+			return [
+				[3.0, "clock", [28, 2, 58]],
+				[4.4, "hear", "gate", HEARD["gate"], -14.0, 0],
+				[4.0, "hear", "steps_up", HEARD["steps_up"], -9.0, 0],
+				[4.6, "say", "yunjae", "불이 아직 켜져 있네요."],
+				[4.4, "hear", "lid", HEARD["lid"], -4.0, 90],
+				[2.8, "say", "unknown", "대답하지 마. 불만 켜 둬."],
+				[5.0, "say", "yunjae", "불만 꺼 주시면 그냥 갈게요. 폰은 안 가져가도 돼요."],
+				[6.0, "guard"],
+				[4.0, "say", "yunjae", "…안 끄시네요."],
+				[3.6, "hear", "steps_down", HEARD["steps_down"], -6.0, 0],
+				[4.2, "hear", "gate", HEARD["gate"], -16.0, 0],
+				[3.6, "typing", "unknown", true],
+				[2.6, "say", "unknown", LIGHT_TEXT],
+			]
+		"door":
+			return [
+				[2.8, "hear", "steps_up", HEARD["steps_up"], -7.0, 0],
+				[3.6, "hear", "knock", "[노크 소리]", -4.0, 0],
+				[2.4, "say", "yunjae", "저예요. 문 앞이에요. 폰만 받고 바로 갈게요."],
+				[0.8, "ask", "yunjae", {"label": "지금 열게요."}],
+				[1.8, "hear", "door", "[잠금이 풀리고 문이 열리는 소리]", -4.0, 40],
+				[3.2, "voice", "윤재: 늦게 죄송해요. 와, 방이 따뜻하네요."],
+				[4.4, "voice", "윤재: 온 김에 침대 옆 콘센트 좀 봐 드릴게요."],
+				[4.8, "say", "unknown", "그 폰 주지 마."],
+				[2.2, "voice", "윤재: 폰은 이리 주세요."],
+				[2.2, "hands", "held"],
+				[2.0, "wipe", "notes", "메모 8개를 삭제하겠습니까?", "이 동작은 취소할 수 없습니다."],
+				[4.0, "wipe", "photos", "사진을 모두 삭제하겠습니까?", "이 동작은 취소할 수 없습니다."],
+				[3.8, "say", "unknown", "문 열었어?"],
+				[2.8, "voice", "윤재: 거봐요. 아무것도 아니었죠?"],
+				[3.0, "off"],
+			]
+		"police":
+			return [
+				[3.0, "dial", "112", ["네, 112입니다. 무슨 일이세요?", "나: 제 방 벽에 카메라가 숨겨져 있어요. 단 사람이 지금 오고 있어요.", "주소가 어떻게 되세요?", "나: 성미산로 12, 302호요.", "바로 출동합니다. 도착할 때까지 문 열지 마세요."]],
+				[3.0, "say", "yunjae", "방금 어디에 전화하셨어요?"],
+				[4.4, "say", "yunjae", "오해예요. 만나서 설명드릴게요. 문만 열어 주세요."],
+				[3.6, "hear", "siren", "[사이렌 소리가 가까워집니다]", -9.0, 0],
+				[3.4, "say", "yunjae", "그거 제가 한 거 아니에요. 서윤이가"],
+				[1.8, "hear", "steps_run", "[누군가 계단을 뛰어 내려가는 소리]", -5.0, 0],
+				[4.6, "hear", "knock", "[노크 소리]", -4.0, 0],
+				[2.2, "voice", "경찰입니다. 신고하신 분 계십니까?"],
+				[4.6, "voice", "이 폰은 증거물로 가져가겠습니다."],
+				[2.6, "hands", "evidence"],
+				[3.0, "ring", "알 수 없음"],
+				[7.0, "missed", "알 수 없음"],
+				[2.4, "say", "unknown", "잘했어. …고마워."],
+			]
+		"open":
+			return [
+				[3.0, "say", "yunjae", "저 3층이에요. 폰만 주시면 돼요."],
+				[0.8, "ask", "yunjae", {"label": "지금 열게요."}],
+				[1.6, "say", "unknown", "아니야. 열지 마."],
+				[1.5, "say", "unknown", "내가 잘못 말했어. 열지 마."],
+				[1.5, "say", "unknown", "지금 뛰어가고 있어"],
+				[1.2, "hear", "door", "[잠금이 풀리고 문이 열리는 소리]", -4.0, 40],
+				[2.8, "voice", "윤재: 고마워요. 금방 끝나요."],
+				[2.8, "hands", "held"],
+				[1.8, "voice", "윤재: 서윤이가 이런 걸 다 적어 놨구나."],
+				[3.4, "hands", "bag"],
+				[1.8, "hear", "steps_run", "[계단을 내려가는 소리. 가방이 흔들립니다]", -9.0, 60],
+				[3.4, "ring", "알 수 없음"],
+				[7.4, "missed", "알 수 없음"],
+				[1.6, "say", "unknown", "계단이야. 거의 다 왔어."],
+				[3.8, "off"],
+			]
+		"truth":
+			return [
+				[3.2, "say", "unknown", "경찰에는 내가 먼저 전화했어. 내 이름으로."],
+				[4.0, "hear", "siren", "[사이렌 소리가 건물 앞에서 멈춥니다]", -10.0, 0],
+				[4.8, "say", "yunjae", "서윤이 거기 있죠. 바꿔 주세요."],
+				[4.0, "say", "unknown", "윤재는 지금 경찰하고 있어. 이제 나도 올라갈게."],
+				[3.8, "hear", "steps_up", "[계단을 천천히 올라오는 발소리]", -8.0, 0],
+				[4.0, "say", "unknown", "3층이야. 문 앞에 서 있어."],
+				[2.2, "typing", "unknown", true],
+				[1.6, "typing", "unknown", false],
+				[1.4, "typing", "unknown", true],
+				[2.0, "say", "unknown", "이름이 어떻게 되세요?"],
+				[0.6, "name", "unknown", "나중에 말할게요.", "%s 씨. …이제 편지 첫 줄을 쓸 수 있겠어요.", "…괜찮아요. 저도 이름 대신 주소만 적었으니까요."],
+				[2.8, "say", "unknown", "저는 한서윤이에요. 노크 세 번 할게요."],
+				[3.0, "hear", "knock", "[똑. 똑. 똑.]", -3.0, 0],
+				[1.6, "ask", "unknown", {"label": "지금 열게요."}],
+				[1.8, "hear", "door", "[잠금이 풀리고 문이 열리는 소리]", -4.0, 40],
+				[3.0, "voice", "서윤: …불, 아직 켜 두셨네요."],
+			]
+		"stay":
+			return [
+				[3.0, "say", "yunjae", "문은 안 여실 거예요?"],
+				[4.6, "say", "yunjae", "그럼 콘센트는 건드리지 마세요. 감전돼요."],
+				[4.6, "clock", [28, 8, 10]],
+				[4.4, "say", "yunjae", "오늘은 그냥 갈게요. 불편한 데 있으면 언제든 부르세요."],
+				[4.2, "typing", "unknown", true],
+				[2.4, "typing", "unknown", false],
+				[1.8, "typing", "unknown", true],
+				[1.8, "say", "unknown", "나 올라가도 돼?"],
+				[2.8, "take_back", "unknown"],
+				[2.4, "typing", "unknown", true],
+				[2.6, "say", "unknown", "아니야. 문 번호부터 바꿔. 잘 있어."],
+			]
+	return []
 
 
 ## The letter she could not begin, written to the end once every ending has been seen. Its last part only says what

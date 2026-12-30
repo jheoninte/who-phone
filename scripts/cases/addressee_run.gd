@@ -110,7 +110,7 @@ func call_followup(accepted: bool) -> Dictionary:
 	var replies: Array = thread_by_id("yunjae")["replies"]
 	if replies.any(func(reply: Dictionary) -> bool: return reply["label"] == AddresseeCase.ASK_TABLE["label"]):
 		return super(accepted)
-	replies.insert(mini(1, replies.size()), (AddresseeCase.ASK_TABLE if accepted else AddresseeCase.ASK_SCREEN).duplicate())
+	replies.insert(mini(1, replies.size()), (AddresseeCase.ASK_TABLE if accepted else AddresseeCase.ASK_PLACE).duplicate())
 	return super(accepted)
 
 
@@ -127,10 +127,18 @@ func begin_morning(clock: String) -> void:
 
 ## She only asks for the light when it is still off. Many players put it back on before they send the photo.
 func judge(item_id: String) -> Dictionary:
+	if item_id == "talk:yunjae" and inquiry_moment == "night" and inquiry_step == 2 and not gave_himself_away():
+		inquiry_proving = false
+		return {"answer": AddresseeCase.TALK_TOO_SOON, "proved": false}
 	var verdict := super(item_id)
 	if not room_dark:
 		verdict["answer"] = str(verdict["answer"]).replace(" 불, 다시 켜.", " 잘했어. 이제 불 끄지 마.")
 	return verdict
+
+
+## 윤재 has said something only a person watching this room could know.
+func gave_himself_away() -> bool:
+	return call_accepted or watched or dark_seen or plugged_told or pressure > 0
 
 
 func can_send_final() -> bool:
@@ -182,7 +190,9 @@ func facts() -> Array:
 	add.call(mail_opened, "한서윤", "편지에는 창만 봤고, 들어가지 않았다고 썼다.")
 	add.call(proved("night", 3), "한서윤", "편지의 그 줄은 거짓말이다. 302호에 들어갔다.")
 	add.call(opened.has("contact:윤재"), "윤재", "같은 작업실에서 도배와 전기를 맡는다.")
-	add.call(call_accepted, "윤재", "전화로, 내가 폰을 탁자에 올려놓은 것을 말했다.")
+	add.call(call_handled, "윤재", "서윤이 위치를 공유해 줘서 폰이 여기 있는 걸 알았다고 했다.")
+	add.call(call_handled and place_read.has("last"), "윤재", "그 말은 맞지 않는다. 이 폰의 위치를 공유받는 사람은 없다.")
+	add.call(call_accepted and (watched or mail_opened), "윤재", "전화로 탁자 이야기를 했다. 폰을 탁자에 둔 것은 아무에게도 말한 적이 없다.")
 	add.call(read_mail.has("parcel"), "윤재", "작업실로 온 어댑터 다섯 개를 받은 사람이다.")
 	add.call(read_mail.has("refund"), "윤재", "현장 네 곳의 침대 옆 콘센트를 바꾸고 돈을 받지 않았다.")
 	add.call(proved("night", 2), "윤재", "302호 벽에 어댑터를 꽂았다.")
@@ -236,6 +246,10 @@ func clue_lines() -> PackedStringArray:
 func hint_text(unlocked: bool) -> String:
 	if not unlocked:
 		return CaseFile.current.passcode_hint
+	if scene_waits():
+		return "한서윤이 문 앞에서 답을 기다립니다. 메시지에서 답하세요." if scene == "truth" else "윤재가 문 앞에서 답을 기다립니다. 메시지에서 답하세요."
+	if scene != "" and not room_dark:
+		return "당신이 고른 대로 일이 벌어지고 있습니다. 폰을 지켜보세요."
 	if room_dark:
 		return "방의 불이 꺼져 있습니다. 카메라에서 다시 켜세요. 불이 켜진 집에는 그가 들어오지 않습니다."
 	if not call_handled:
@@ -272,6 +286,10 @@ func hint_text(unlocked: bool) -> String:
 
 
 func stall_hint() -> Dictionary:
+	if scene_waits():
+		return stall_note("messages", "메시지", "답을 기다리는 사람이 있습니다. 메시지를 열어 보세요.")
+	if scene == "light" and room_dark:
+		return stall_note("camera", "카메라", "방의 불이 꺼져 있습니다. 다시 켜세요.")
 	if morning_ending != "" or (ending_id != "" and ending_id != "light"):
 		return {}
 	if morning:

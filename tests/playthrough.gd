@@ -1,6 +1,6 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=apps|music|news|people|edges|tour|switcher|endings|album|sender|saves|rewind|living|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|guide|pressure|addressee_records|room|dorm|taxi]
+## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=apps|music|news|people|edges|tour|switcher|endings|album|sender|saves|rewind|living|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|guide|pressure|trust|addressee_records|room|dorm|taxi]
 
 var phone: PhoneShell
 var shots := ""
@@ -270,7 +270,7 @@ func story() -> void:
 	await go_home()
 	await until("choice", func() -> bool: return phone.run.choice_offered and banner_up())
 	await reply_unknown("불은 켜 둘게요.", "choice")
-	await until("light ending", func() -> bool: return phone.ending.visible, 40)
+	await live_through("light")
 	await wait(6.0)
 	await snap("light_ending")
 	await tap_text("다음 날 아침")
@@ -321,15 +321,11 @@ func story() -> void:
 	await go_home()
 	await until("morning question", func() -> bool: return phone.run.morning_asked and banner_up())
 	await reply_unknown("같이 경찰서로 가요.", "morning_choice")
-	await until("next day card", func() -> bool: return phone.ending.visible, 40)
+	await live_through("truth", "하늘")
 	await wait(5.0)
 	await snap("next_day")
 	await tap_text("작은 문패 보기")
 	await wait(0.6)
-	await snap("plate_blank")
-	phone.ending.find_children("*", "LineEdit", true, false)[0].text = "하늘"
-	await tap_text("새기기")
-	await wait(0.4)
 	await snap("plate_named")
 	check("the name is on the plate and stays on this device", EndingRecord.plate_name() == "하늘" and find_label(phone.ending, "302호, 하늘.") != null)
 	await tap_text("기록 하나가 더 있습니다")
@@ -372,7 +368,7 @@ func edges() -> void:
 	check("locked", phone.locked)
 	await until("call rings while locked", func() -> bool: return phone.phone_call.visible)
 	await tap_text("거절")
-	await until("decline follow-up", func() -> bool: return phone.run.thread_by_id("yunjae")["preview"].begins_with("왜 안 받아"))
+	await until("decline follow-up", func() -> bool: return phone.run.thread_by_id("yunjae")["preview"]== CaseFile.current.followup["declined"])
 	check("missed call logged", phone.run.calls[0]["kind"] == "부재중")
 	await swipe(Vector2(195, 740), Vector2(195, 300), 0.2)
 	await wait(0.5)
@@ -431,7 +427,7 @@ func edges() -> void:
 	await digits("0109")
 	await until("choice", banner_up)
 	await reply_unknown("경찰에 알릴게요.", "police")
-	await until("police ending", func() -> bool: return phone.ending.visible)
+	await live_through("police")
 	await wait(6.0)
 	await snap("police_ending")
 	check("clock moved", StoryClock.minute != 17 or StoryClock.hour != 23)
@@ -776,7 +772,7 @@ func endings() -> void:
 			phone.director.check_choice()
 		await until("question", func() -> bool: return banner_up() and phone.run.thread_by_id("unknown")["replies"].size() == 3)
 		await reply_unknown(want[0], want[1])
-		await until(want[1] + " ending", func() -> bool: return phone.ending.visible)
+		await live_through(want[1])
 		await wait(6.5)
 		await snap(want[1] + "_ending")
 		var card := CaseFile.current.ending(want[1])
@@ -818,6 +814,12 @@ func living() -> void:
 	var talk: Array = run.thread_by_id("yunjae")["messages"]
 	await tap_text("탁자에 둔 걸 어떻게 아세요?")
 	await send_it()
+	await until("a reasonable answer", func() -> bool: return str(talk.back()["text"]) == AddresseeCase.ASK_TABLE["answer"])
+	run.suggest("yunjae", AddresseeCase.WATCHED_REPLIES)
+	phone.refresh_app("messages")
+	await wait(0.8)
+	await tap_text("지금 저를 보고 있어요?")
+	await send_it()
 	await wait(1.7)
 	await snap("typing")
 	var dots: TypingBubble = phone.cards["messages"].view._dots
@@ -828,7 +830,7 @@ func living() -> void:
 	await until("taken back", func() -> bool: return talk.back().has("unsent"))
 	await wait(1.6)
 	await snap("slip_gone")
-	await until("the answer", func() -> bool: return str(talk.back()["text"]).begins_with("…그냥요"))
+	await until("the answer", func() -> bool: return str(talk.back()["text"]).begins_with("…아니요"))
 	## An answer that opens with an ellipsis: on, off, on.
 	var seen := []
 	phone.director._write_back("yunjae", {"answer": "…네."})
@@ -1021,7 +1023,7 @@ func saves() -> void:
 	await wait(0.6)
 	await tap_text("거절")
 	await reopen("before the follow-up")
-	await until("follow-up arrives", func() -> bool: return phone.run.thread_by_id("yunjae")["preview"].begins_with("왜 안 받아"))
+	await until("follow-up arrives", func() -> bool: return phone.run.thread_by_id("yunjae")["preview"]== CaseFile.current.followup["declined"])
 	check("missed call kept", phone.run.calls[0]["kind"] == "부재중")
 	phone.open_app("messages", {"thread": "yunjae"})
 	await wait(0.8)
@@ -1093,7 +1095,10 @@ func saves() -> void:
 	await send_it()
 	await until("ending chosen", func() -> bool: return phone.run.ending_id == "light")
 	await reopen("before the light ending")
-	await until("light ending", func() -> bool: return phone.ending.visible)
+	await until("somebody is on the stairs", func() -> bool: return phone.run.scene_step >= 3)
+	await reopen("with somebody on the stairs")
+	check("the night goes on where it was", phone.run.scene == "light" and StoryClock.hour == 2)
+	await live_through("")
 	check("last line arrived first", phone.run.thread_by_id("unknown")["preview"] == AddresseeCase.LIGHT_TEXT)
 	await wait(6.0)
 	await tap_text("다음 날 아침")
@@ -1115,8 +1120,10 @@ func saves() -> void:
 	await tap_text("같이 경찰서로 가요.")
 	await send_it()
 	await until("morning chosen", func() -> bool: return phone.run.morning_ending == "truth")
-	await reopen("before the last card")
-	await until("last card", func() -> bool: return phone.ending.visible)
+	await until("she asks for a name", func() -> bool: return phone.run.name_asked != "", 60)
+	await reopen("before a name is given")
+	check("she is still asking", phone.run.name_asked == "unknown")
+	await live_through("", "", "before the last card")
 	await reopen("on the last card")
 	check("last card still there", phone.ending.visible and find_label(phone.ending, "수신인") != null)
 	await wait(6.0)
@@ -1314,11 +1321,119 @@ func rewind() -> void:
 	finished = true
 
 
+## 윤재 is believable at first, his excuse can be checked, and the light has to be guarded on the last night.
+func trust() -> void:
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0308")
+	await wait(1.0)
+	var run: AddresseeRun = phone.run
+	var talk: Array = run.thread_by_id("yunjae")["messages"]
+	await until("call rings", func() -> bool: return phone.phone_call.visible)
+	await tap_text("거절")
+	await until("he says who he is", func() -> bool: return talk.back()["text"] == CaseFile.current.followup["declined"])
+	run.peeked = true
+	phone.director.progressed()
+	check("he does not watch out loud before anyone has answered", not run.watched)
+	phone.open_app("messages", {"thread": "yunjae"})
+	await wait(0.8)
+	await snap("worried")
+	await tap_text("폰이 여기 있는 걸 어떻게 아세요?")
+	await send_it()
+	await until("a shared location", func() -> bool: return talk.back()["text"] == AddresseeCase.ASK_PLACE["answer"])
+	check("a warm answer first, then the turn", run.watched)
+	var lied := func() -> bool: return run.facts().any(func(fact: Array) -> bool: return fact[1].begins_with("그 말은 맞지 않는다"))
+	check("the lie is not pointed out yet", not lied.call())
+	phone.director.place_seen("last")
+	check("the map shows it was a lie", lied.call())
+	await until("he turns", func() -> bool: return talk.back()["text"] == AddresseeCase.WATCHED[1][1])
+	await snap("the_turn")
+	await go_home()
+	phone.open_app("settings")
+	await wait(0.8)
+	await tap_text("위치 서비스")
+	await wait(0.8)
+	check("the settings agree", find_label(phone, "공유한 적 없음") != null)
+	await snap("location")
+	## The conversation is proof only once he has given himself away.
+	run.inquiry_moment = "night"
+	run.inquiry_step = 2
+	run.watched = false
+	check("a worried man proves nothing", not run.judge("talk:yunjae")["proved"])
+	run.watched = true
+	check("a watching one does", run.judge("talk:yunjae")["proved"])
+	run.ended = true
+	run.mail_opened = true
+	skip_inquiry()
+	await until("the choice", func() -> bool:
+		phone.director.check_choice()
+		return run.choice_offered, 40)
+	phone.open_app("messages", {"thread": "unknown"})
+	await wait(1.2)
+	await tap_text("불은 켜 둘게요.")
+	await send_it()
+	await until("the lid", func() -> bool: return run.scene_step >= 5, 60)
+	phone.director.room_light(false)
+	await until("she shouts", func() -> bool: return run.thread_by_id("unknown")["messages"].back()["text"] == "켜. 지금.", 30)
+	await wait(8.0)
+	await snap("dark_at_three")
+	check("he does not leave a dark room", run.scene_step == 7 and not phone.ending.visible)
+	phone.director.room_light(true)
+	await live_through("")
+	check("the other replies come back", run.thread_by_id("yunjae")["replies"].any(func(reply: Dictionary) -> bool: return reply["label"] == "서윤 씨는 어디 있어요?"))
+	finished = true
+
+
+## Stays with an ending while it happens on the phone, answering when someone waits. Shots are named after it.
+func live_through(name: String, who := "", reload := "") -> void:
+	var step := -1
+	var left := 170.0
+	while not phone.ending.visible and left > 0.0:
+		await wait(0.2)
+		left -= 0.2
+		var run := phone.run
+		if run.scene != "" and run.scene_step != step:
+			step = run.scene_step
+			if name != "" and shots != "":
+				await wait(1.1)
+				left -= 1.1
+				await snap("%s_%02d" % [name, step])
+		if not run.scene_waits():
+			continue
+		var tid: String = run.name_asked
+		if tid == "":
+			for thread in run.threads:
+				if thread["replies"].any(func(reply: Dictionary) -> bool: return reply.has("goes_on")):
+					tid = thread["id"]
+		if not phone.is_reading(tid):
+			phone.open_app("messages", {"thread": tid})
+			await wait(0.9)
+		if run.name_asked != "":
+			var field: LineEdit = phone.cards["messages"].find_children("*", "LineEdit", true, false)[0]
+			field.text = who
+			await wait(0.3)
+			if name != "":
+				await snap(name + "_name")
+			await tap_text("보내기" if who != "" else "나중에 말할게요")
+			await wait(0.4)
+			check("the name is asked once", run.name_asked == "")
+			if reload != "":
+				await reopen(reload)
+				reload = ""
+		else:
+			var said: String = run.thread_by_id(tid)["replies"][0]["label"]
+			await tap_text(said)
+			await wait(0.2)
+			await send_it()
+			await wait(0.4)
+	check("the ending came to its card", phone.ending.visible)
+
+
 func answer(text: String, ending: String, extra := 5.0) -> void:
 	await wait(0.9)
 	await tap_text(text)
 	await send_it()
-	await until(ending + " card", func() -> bool: return phone.ending.visible)
+	await live_through("")
 	check(ending + " recorded", EndingRecord.seen().has(ending))
 	await wait(extra + 1.0)
 
@@ -2491,7 +2606,7 @@ func pressure() -> void:
 	await wait(1.0)
 	await until("call rings", func() -> bool: return phone.phone_call.visible)
 	await tap_text("거절")
-	await until("follow-up", func() -> bool: return phone.run.thread_by_id("yunjae")["preview"].begins_with("왜 안 받아"))
+	await until("follow-up", func() -> bool: return phone.run.thread_by_id("yunjae")["preview"]== CaseFile.current.followup["declined"])
 	await until("he calls again", func() -> bool: return phone.phone_call.visible, 90)
 	await snap("second_call")
 	await tap_text("거절")

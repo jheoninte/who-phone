@@ -44,3 +44,9 @@ func present(title: String, body: String, buttons: Array) -> void:
 	var show := create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	show.tween_property(self, "modulate:a", 1.0, 0.18)
 	show.tween_property(card, "scale", Vector2.ONE, 0.28)
+
+
+## Where the last button is, for a finger that is not the player's.
+func last_button() -> float:
+	var card: Control = get_child(1)
+	return card.position.y + card.size.y - 23.0

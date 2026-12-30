@@ -94,6 +94,13 @@ func name_plate(plate: Dictionary, next_text: String, done: Callable) -> void:
 		Input.vibrate_handheld(40)
 		finish.call()
 	field.text_submitted.connect(carve)
+	## Someone who has already told 서윤 their name finds it on the plate.
+	if os.run.told_name and EndingRecord.plate_name() != "":
+		finish.call()
+		Ui.text_button(buttons, "이름 고치기", Rect2(64, 402, Ui.W - 128, 40), Color(1, 1, 1, 0.7), func() -> void:
+			os.run.told_name = false
+			name_plate(plate, next_text, done), 16)
+		return
 	Ui.fill_button(buttons, "새기기", Rect2(64, 460, Ui.W - 128, 46), Ui.BLUE, carve)
 	Ui.text_button(buttons, "이름 없이 두기", Rect2(64, 516, Ui.W - 128, 40), Color(1, 1, 1, 0.7), func() -> void:
 		EndingRecord.keep_plate("")

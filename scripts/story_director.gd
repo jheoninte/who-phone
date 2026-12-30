@@ -36,6 +36,10 @@ func resume() -> void:
 	for entry in waiting:
 		later(entry["seconds"], Callable(self, entry["beat"]).bindv(entry["args"]))
 	_call_armed = is_coming(_try_call)
+	os.hands.set_to(run.hands)
+	var goes_on := is_coming(_beat) or is_coming(_answer) or is_coming(_show_card)
+	if run.scene != "" and run.card == "" and not goes_on:
+		later(1.0, _beat.bind(run.scene_step))
 	if run.card != "":
 		_show_card(run.card)
 
@@ -214,6 +218,9 @@ func evidence_sent(tid: String, item_id: String) -> void:
 	run.send_evidence(tid, item, StoryClock.clock_text())
 	os.sound.play("sent", -9.0)
 	os.refresh_app("messages")
+	## Nobody has time for a record while the ending is happening.
+	if run.scene != "":
+		return
 	var judged := run.awaits_record(tid)
 	var reply := run.judge(item_id) if judged else CaseFile.current.reaction(tid, item_id, run, again)
 	if judged:
@@ -274,14 +281,137 @@ func _after_answer(reply: Dictionary) -> void:
 		_judge_record(reply["proved"])
 	elif reply.has("morning"):
 		run.choose_morning(reply["morning"])
-		later(3.0, _show_card.bind("morning"))
+		_live_through(reply["morning"], "morning")
 	elif reply.has("ending"):
 		run.choose_ending(reply["ending"])
-		if reply.has("last_word"):
-			later(2.4, message.bind(CaseFile.current.moments["night"]["thread"], reply["last_word"]))
-		later(5.4 if reply.has("last_word") else 3.0, _show_card.bind("branch"))
+		_live_through(reply["ending"], "branch")
+	elif reply.has("goes_on"):
+		_next_beat()
 	else:
 		progressed()
+
+
+# --- The ending, on the phone -------------------------------------------------
+
+## A case may let its ending happen on the phone first. The card then only says what the phone could not show.
+func _live_through(ending_id: String, kind: String) -> void:
+	var beats := CaseFile.current.scene(ending_id)
+	if beats.is_empty():
+		later(3.0, _show_card.bind(kind))
+		return
+	run.scene = ending_id
+	for thread in run.threads:
+		run.scene_left[thread["id"]] = thread["replies"]
+		thread["replies"] = []
+	os.refresh_app("messages")
+	later(beats[0][0], _beat.bind(0))
+
+
+## say, take_back: [thread, text]. typing: [thread, on]. hear: [sound, caption, gain, vibration]. voice: [words].
+## clock: [day, hour, minute]. ask: [thread, reply], waits for the player. name: [thread], waits for a name.
+## dial: [who, lines]. ring: [who]. missed: []. hands: [whose]. wipe: [app, title, text]. off: [].
+## Anything else goes to the case's own _own_beat().
+func _beat(step: int) -> void:
+	run.scene_step = step
+	var beat: Array = CaseFile.current.scene(run.scene)[step]
+	var busy: bool = os.phone_call.visible and beat[1] != "missed" or os.alert.visible and beat[1] in ["dial", "ring", "hands", "clock", "wipe"]
+	if busy or os.hint_ad.visible or os.ending.visible:
+		later(1.0, _beat.bind(step))
+		return
+	match beat[1]:
+		"say":
+			message(beat[2], beat[3])
+		"take_back":
+			take_back(beat[2])
+		"typing":
+			os.show_typing(beat[2], beat[3])
+		"hear":
+			os.sound.play(beat[2], beat[4])
+			os.hear(beat[3])
+			if beat[2] == "knock":
+				for i in 3:
+					after(i * 0.52, func() -> void: Input.vibrate_handheld(70))
+			elif beat[5] > 0:
+				Input.vibrate_handheld(beat[5])
+		"voice":
+			os.hear(beat[2], 1.6 + beat[2].length() * 0.09)
+		"clock":
+			os.hands.pass_time(StoryClock.skip_to(beat[2]))
+		"ask":
+			run.suggest(beat[2], [beat[3].merged({"goes_on": true, "answer": ""})])
+			os.refresh_app("messages")
+			return
+		"name":
+			run.name_asked = beat[2]
+			os.refresh_app("messages")
+			return
+		"dial":
+			run.log_call(beat[2], "발신")
+			os.phone_call.closed.connect(_next_beat, CONNECT_ONE_SHOT)
+			os.phone_call.speak_to(beat[2], beat[3])
+			return
+		"ring":
+			os.ring(beat[2], func(_accepted: bool) -> void: pass)
+		"missed":
+			os.phone_call.give_up()
+			run.log_call(beat[2], "부재중")
+			os.home.refresh()
+		"hands":
+			run.hands = beat[2]
+			os.taken()
+			os.hands.set_to(run.hands)
+		"wipe":
+			_wipe(beat)
+		"off":
+			run.hands = "off"
+			os.hands.set_to("off")
+		_:
+			if not _own_beat(beat):
+				later(3.0, _beat.bind(step))
+				return
+	_next_beat()
+
+
+## The beat after the one that has just happened, or the card.
+func _next_beat() -> void:
+	var beats := CaseFile.current.scene(run.scene)
+	var step := run.scene_step + 1
+	if step < beats.size():
+		later(beats[step][0], _beat.bind(step))
+	else:
+		later(3.4, _show_card.bind("morning" if run.scene == run.morning_ending else "branch"))
+
+
+## False keeps the scene waiting at this beat.
+func _own_beat(_beat_now: Array) -> bool:
+	return true
+
+
+## Someone else's finger opens an app, and answers its question about deleting everything.
+func _wipe(beat: Array) -> void:
+	os.open_app(beat[2])
+	after(1.1, func() -> void: os.alert.present(beat[3], beat[4], [["취소", Callable()], ["삭제", Callable()]]))
+	after(2.0, func() -> void:
+		os.hands.press(Vector2(Ui.W * 0.5 + 72, os.alert.last_button())))
+	after(2.35, func() -> void:
+		os.alert.visible = false
+		os.sound.play("key", -8.0)
+		os.go_home())
+
+
+## The player's own name, or nothing. It is kept on this device only.
+func name_given(name: String) -> void:
+	var tid: String = run.name_asked
+	if tid == "":
+		return
+	run.name_asked = ""
+	run.told_name = name != ""
+	EndingRecord.keep_plate(name)
+	var asked: Array = CaseFile.current.scene(run.scene)[run.scene_step]
+	run.send_reply(tid, name if name != "" else asked[3], StoryClock.clock_text())
+	os.sound.play("sent", -9.0)
+	os.refresh_app("messages")
+	_write_back(tid, {"answer": asked[4] % name if name != "" else asked[5], "goes_on": true})
 
 
 # --- The inquiry ------------------------------------------------------------
@@ -412,6 +542,13 @@ const LETTER_COMES := "편지 한 통이 도착했습니다"
 ## The card is remembered until it is dismissed, so it is still there after a reload.
 func _show_card(kind: String) -> void:
 	run.card = kind
+	run.scene = ""
+	for tid in run.scene_left:
+		run.thread_by_id(tid)["replies"] = run.scene_left[tid]
+	run.scene_left = {}
+	run.name_asked = ""
+	run.hands = ""
+	after(1.3, func() -> void: os.hands.set_to(run.hands))
 	match kind:
 		"night":
 			os.ending.present(CaseFile.current.ending(""), "계속 보기", _after_night_card)

@@ -185,6 +185,12 @@ func home_scene() -> String:
 	return "window" if id == "addressee" else wallpaper
 
 
+## What happens on the phone between an answer and its card, as [[seconds before it, what, ...], …].
+## StoryDirector._beat() lists what a beat can be. Empty goes straight to the card.
+func scene(_ending_id: String) -> Array:
+	return []
+
+
 func new_run() -> CaseRuntime:
 	return CaseRuntime.new()
 

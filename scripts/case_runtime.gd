@@ -32,6 +32,16 @@ var morning_ending := ""
 var shown := {}
 ## Story events still on their way, as {beat, args, seconds}. StoryDirector.later() fills this.
 var beats: Array = []
+## The ending being lived through on the phone, how far it has gone, and whose hands the phone is in:
+## the player's when empty, or "held", "bag", "evidence", "off". See PhoneHands.
+var scene := ""
+var scene_step := 0
+var hands := ""
+## The replies every conversation had before the ending began. They come back with its card.
+var scene_left := {}
+## The conversation where someone is waiting for the player's own name.
+var name_asked := ""
+var told_name := false
 ## The story card on screen: "night", "branch", "morning" or none.
 var card := ""
 ## The saved case at each question, "night" and "morning", for going back to answer differently.
@@ -535,6 +545,11 @@ func progress_mark() -> String:
 
 
 ## Nothing is left to find on this path. Only the ending record can go further.
+## An ending has begun and is waiting for the player to answer someone.
+func scene_waits() -> bool:
+	return scene != "" and (name_asked != "" or threads.any(func(thread: Dictionary) -> bool: return thread["replies"].any(func(reply: Dictionary) -> bool: return reply.has("goes_on"))))
+
+
 func is_over() -> bool:
 	return morning_ending != "" or (ending_id != "" and not morning)
 

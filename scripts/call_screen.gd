@@ -78,6 +78,24 @@ func dial(target: String, label: String, result: String) -> void:
 	_script.tween_callback(hang_up)
 
 
+## Calls someone who picks up after two rings.
+func speak_to(target: String, lines: Array) -> void:
+	_open(target, "연결 중…")
+	_end_button()
+	_talk_grid()
+	os.sound.start_loop("ringback")
+	_script = create_tween()
+	_script.tween_interval(3.4)
+	_script.tween_callback(func() -> void:
+		os.sound.stop_loop()
+		talk(lines))
+
+
+## The other side stops ringing.
+func give_up() -> void:
+	_reply(false)
+
+
 func hang_up() -> void:
 	if not visible or _incoming:
 		return

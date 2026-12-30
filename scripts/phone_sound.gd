@@ -231,6 +231,38 @@ func _build(sound: String) -> AudioStreamWAV:
 			return _render(1.5, func(t: float) -> float:
 				var into := fmod(t, 0.5)
 				return sin(TAU * 2350.0 * t) * 0.4 * minf(into * 300.0, 1.0) if into < 0.11 else 0.0)
+		"steps_run":
+			return _steps(9, 0.23, 1.0, 0.25)
+		"steps_rush":
+			return _steps(9, 0.23, 0.25, 1.0)
+		## Three knocks, evenly, by someone who said there would be three.
+		"knock":
+			return _render(1.7, func(t: float) -> float:
+				var into := fmod(t, 0.52)
+				return (sin(TAU * 176.0 * into) * 0.7 + sin(TAU * 311.0 * into) * 0.3 + (randf() - 0.5) * 0.35) * exp(-into * 34.0) if t < 1.56 else 0.0)
+		## The lock turns, then the heavy door comes away from its frame.
+		"door":
+			return _render(1.5, func(t: float) -> float:
+				var bolt := maxf(t - 0.34, 0.0)
+				var swing := maxf(t - 0.62, 0.0)
+				var sum := sin(TAU * 1976.0 * t) * 0.22 * (1.0 if t < 0.1 else 0.0) + sin(TAU * 2637.0 * t) * 0.22 * (1.0 if t > 0.12 and t < 0.24 else 0.0)
+				if t > 0.34:
+					sum += ((randf() - 0.5) * 0.9 + sin(TAU * 420.0 * bolt) * 0.4) * exp(-bolt * 46.0)
+				if t > 0.62:
+					sum += (sin(TAU * (210.0 + 60.0 * swing) * swing) * 0.1 + (randf() - 0.5) * 0.14) * sin(PI * minf(swing / 0.88, 1.0))
+				return sum)
+		## A patrol car a few streets away, coming closer.
+		"siren":
+			var turn := [0.0]
+			return _render(4.2, func(t: float) -> float:
+				turn[0] += (760.0 + 210.0 * sin(TAU * t / 1.4)) / 11025.0
+				return (sin(TAU * turn[0]) + sin(TAU * turn[0] * 2.0) * 0.3) * 0.3 * lerpf(0.12, 0.8, t / 4.2) * minf((4.2 - t) * 3.0, 1.0), 11025)
+		## Picked up, put away: a hand over the microphone.
+		"cloth":
+			var rub := [0.0]
+			return _render(0.7, func(t: float) -> float:
+				rub[0] += ((randf() - 0.5) - rub[0]) * 0.3
+				return rub[0] * 1.6 * sin(PI * t / 0.7) * (0.6 + 0.4 * absf(sin(t * 31.0))))
 		## Recordings kept in the voice memo app. A lower rate suits a phone microphone and builds faster.
 		"memo_breath":
 			var hush := [0.0, 0.0]

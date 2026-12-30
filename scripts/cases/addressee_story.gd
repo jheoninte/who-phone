@@ -4,8 +4,13 @@ extends StoryDirector
 ## The front gate is far away and the door is right here, so each sound is louder than the last.
 const DARK_GAIN := {"gate": -16.0, "steps_up": -10.0, "lid": -5.0, "keypad": -3.0}
 
+## The warning about the dark has been given at this door.
+var _guarded := false
+
 
 func story_waiting() -> bool:
+	if run.scene_waits():
+		return false
 	if super():
 		return true
 	if run.mom_at > 0:
@@ -43,7 +48,7 @@ func minute_passed() -> void:
 		return
 	var thread: Dictionary = run.thread_by_id("yunjae")
 	var last := "" if thread["messages"].is_empty() else str(thread["messages"].back()["text"])
-	var follow_up: bool = run.watched or run.plugged_told or last.begins_with("왜 안 받아") or last.begins_with("그 폰은 탁자 위에")
+	var follow_up: bool = run.watched or run.plugged_told or last in [CaseFile.current.followup["accepted"], CaseFile.current.followup["declined"]]
 	if run.pressure == 0 and run.pressure_at == 0 and not follow_up:
 		return
 	if run.pressure_at == 0:
@@ -85,7 +90,8 @@ func _wait_in_the_morning(now: int) -> void:
 
 
 func progressed() -> void:
-	if run.peeked and not run.watched and run.call_handled and not run.mail_opened and not is_coming(_follow_up):
+	var spoke: bool = run.replied.has("yunjae") or run.replied.has("unknown") or run.pressure > 0
+	if run.peeked and spoke and not run.watched and run.call_handled and not run.mail_opened and not is_coming(_follow_up):
 		run.watched = true
 		later(3.0, _watch.bind(0))
 	if run.can_send_final() and not is_coming(_send_final):
@@ -184,6 +190,20 @@ func room_light(on: bool) -> void:
 			later(2.4, message.bind("yunjae", AddresseeCase.LIT_AGAIN))
 	elif not is_coming(_dark_beat):
 		later(4.0, _dark_beat.bind(0))
+
+
+## The light has to be on for him to leave. Put out now, it brings him to the last digit.
+func _own_beat(beat: Array) -> bool:
+	if beat[1] != "guard" or not run.room_dark:
+		_guarded = false
+		return true
+	if not _guarded:
+		_guarded = true
+		os.sound.play("keypad", DARK_GAIN["keypad"])
+		os.hear(AddresseeCase.HEARD["keypad"])
+		Input.vibrate_handheld(300)
+		message("unknown", "켜. 지금.")
+	return false
 
 
 ## Each line comes only while the light is still off. He stops at the door: someone may be awake.
