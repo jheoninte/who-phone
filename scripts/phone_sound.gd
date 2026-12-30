@@ -1,6 +1,6 @@
 class_name PhoneSound
 extends Node
-## Every phone sound is synthesised here, so the project ships no sampled audio.
+## Every phone sound is synthesised here. The only recorded audio is the owner's music in assets/music.
 
 const RATE := 22050
 
@@ -14,6 +14,14 @@ var _memo: AudioStreamPlayer
 ## Room sound under everything else. It gives way to calls and recordings.
 var _air: AudioStreamPlayer
 var _next := 0
+## The song being played or paused in the music app.
+var song := ""
+## True while something needs the speaker to itself, such as a call. Set by the phone.
+var busy := Callable()
+var _song: AudioStreamPlayer
+var _song_paused := false
+## Seconds the song stays low so that a message or a noise outside the door is heard over it.
+var _duck := 0.0
 
 
 func _ready() -> void:
@@ -27,6 +35,9 @@ func _ready() -> void:
 	add_child(_memo)
 	_air = AudioStreamPlayer.new()
 	add_child(_air)
+	_song = AudioStreamPlayer.new()
+	add_child(_song)
+	_song.finished.connect(stop_song)
 
 
 ## Alert sounds respect the silent switch and buzz instead, like the real thing.
@@ -49,6 +60,8 @@ func play(sound: String, gain := -5.0) -> void:
 	voice.stream = _stream(sound)
 	voice.volume_db = gain + linear_to_db(volume)
 	voice.play()
+	if gain >= -12.0:
+		_duck = maxf(_duck, voice.stream.get_length() + 0.5)
 
 
 func start_loop(sound: String, gain := -6.0) -> void:
@@ -80,9 +93,45 @@ func set_air(sound: String) -> void:
 		_air.play()
 
 
-func _process(_delta: float) -> void:
+## Like the real thing, music ignores the silent switch and follows the volume buttons.
+func play_song(title: String, stream: AudioStream) -> void:
+	song = title
+	_song_paused = false
+	_song.stream = stream
+	_song.volume_db = linear_to_db(maxf(volume, 0.001))
+	_song.stream_paused = false
+	_song.play()
+
+
+func toggle_song() -> void:
+	_song_paused = not _song_paused
+
+
+func stop_song() -> void:
+	song = ""
+	_song.stop()
+
+
+func song_on() -> bool:
+	return song != "" and not _song_paused
+
+
+func song_at() -> float:
+	return _song.get_playback_position()
+
+
+func song_length() -> float:
+	return _song.stream.get_length() if _song.stream else 0.0
+
+
+func _process(delta: float) -> void:
+	if song != "":
+		_song.stream_paused = _song_paused or _looper.playing or _memo.playing or (busy.is_valid() and busy.call())
+		_duck = maxf(_duck - delta, 0.0)
+		var goal := linear_to_db(maxf(volume, 0.001)) - (16.0 if _duck > 0.0 else 0.0)
+		_song.volume_db = move_toward(_song.volume_db, goal, delta * (120.0 if _duck > 0.0 else 24.0))
 	if _air.playing:
-		_air.volume_db = -80.0 if _looper.playing or _memo.playing else linear_to_db(maxf(volume, 0.001))
+		_air.volume_db = -80.0 if _looper.playing or _memo.playing or (song != "" and not _song.stream_paused) else linear_to_db(maxf(volume, 0.001))
 
 
 ## Loudness of a recording in equal slices, for drawing its waveform.

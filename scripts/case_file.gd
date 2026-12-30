@@ -23,6 +23,10 @@ var prologue: Array = []
 var clock: Array = [1, 0, 0, 50]
 var morning_clock: Array = [2, 7, 0, 20]
 var wallpaper := ""
+## The home screen's own picture. Empty means the same one as the lock screen.
+var home_wallpaper := ""
+## [title, when it was set] for the lock screen and the home screen, shown in the settings.
+var wall_notes: Array = []
 ## Darkens the wallpaper behind the home screen so icon names stay readable on a bright photo.
 var home_dim := 0.0
 
@@ -143,6 +147,9 @@ func pocket_entry(entry_id: String) -> Dictionary:
 	for memo in pockets.get("voice", {}).get("memos", []):
 		if memo["id"] == entry_id:
 			return memo.merged({"app": "음성 메모", "record": "%s\n%s" % [memo["when"], "\n".join(memo["lines"].map(func(line: Array) -> String: return str(line[1])))]})
+	for kept: Dictionary in pockets.values():
+		if kept.get("records", {}).has(entry_id):
+			return kept["records"][entry_id].merged({"app": kept["title"]})
 	return {}
 
 
@@ -152,6 +159,8 @@ func pocket_entry_ids() -> Array:
 		ids.append_array(day["entries"].map(func(entry: Dictionary) -> String: return entry["id"]))
 	for kept: Array in [["feed", "posts"], ["voice", "memos"]]:
 		ids.append_array(pockets.get(kept[0], {}).get(kept[1], []).map(func(entry: Dictionary) -> String: return entry["id"]))
+	for kept: Dictionary in pockets.values():
+		ids.append_array(kept.get("records", {}).keys())
 	return ids
 
 

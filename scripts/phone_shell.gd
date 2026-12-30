@@ -11,10 +11,10 @@ const APPS := {
 	"map": preload("res://scripts/apps/map_app.gd"), "mail": preload("res://scripts/apps/mail_app.gd"),
 	"cloud": preload("res://scripts/apps/cloud_app.gd"), "weather": preload("res://scripts/apps/weather_app.gd"),
 	"calculator": preload("res://scripts/apps/calculator_app.gd"),
-	"music": preload("res://scripts/apps/extra_app.gd"), "calendar": preload("res://scripts/apps/extra_app.gd"),
-	"health": preload("res://scripts/apps/extra_app.gd"), "bank": preload("res://scripts/apps/extra_app.gd"),
-	"transit": preload("res://scripts/apps/extra_app.gd"), "delivery": preload("res://scripts/apps/extra_app.gd"),
-	"news": preload("res://scripts/apps/extra_app.gd"), "market": preload("res://scripts/apps/extra_app.gd"),
+	"music": preload("res://scripts/apps/music_app.gd"), "calendar": preload("res://scripts/apps/extra_app.gd"),
+	"health": preload("res://scripts/apps/extra_app.gd"), "bank": preload("res://scripts/apps/life_app.gd"),
+	"transit": preload("res://scripts/apps/life_app.gd"), "delivery": preload("res://scripts/apps/life_app.gd"),
+	"news": preload("res://scripts/apps/extra_app.gd"), "market": preload("res://scripts/apps/life_app.gd"),
 	"browser": preload("res://scripts/apps/kept_app.gd"), "clock": preload("res://scripts/apps/kept_app.gd"),
 	"contacts": preload("res://scripts/apps/phone_app.gd"), "feed": preload("res://scripts/apps/kept_app.gd"), "voice": preload("res://scripts/apps/kept_app.gd"),
 }
@@ -125,6 +125,7 @@ func _ready() -> void:
 		StoryClock.restore(saved["clock"])
 	sound = PhoneSound.new()
 	add_child(sound)
+	sound.busy = func() -> bool: return phone_call.visible or ending.visible or hint_ad.visible
 	director = CaseFile.current.new_story()
 	director.os = self
 	director.run = run
@@ -132,6 +133,8 @@ func _ready() -> void:
 	notices = CaseFile.current.notices()
 	status = StatusBar.new()
 	_wall = Ui.wallpaper(self)
+	if CaseFile.current.home_wallpaper != "":
+		_wall.texture = load("res://assets/photos/%s.jpg" % CaseFile.current.home_wallpaper)
 	_wall.pivot_offset = size * 0.5
 	_wall.modulate = Color.WHITE.darkened(CaseFile.current.home_dim)
 	home = HomeScreen.new()
@@ -322,6 +325,7 @@ func side_button() -> void:
 
 
 func start_morning() -> void:
+	sound.stop_song()
 	_play_air()
 	_leave_switcher_now()
 	for id in cards.keys():
@@ -606,11 +610,6 @@ func open_app(app_id: String, what := {}) -> void:
 		return
 	if shades.any_open():
 		shades.close()
-	## An app that only answers with one line never opens a window.
-	var shut: Array = CaseFile.current.pockets.get(app_id, {}).get("shut", [])
-	if not shut.is_empty():
-		alert.present(shut[0], shut[1], [["확인", Callable()]])
-		return
 	clear_notices(app_id, what.get("thread", ""))
 	if front == app_id and not switching:
 		cards[app_id].view.opened(what)
@@ -643,12 +642,12 @@ func open_app(app_id: String, what := {}) -> void:
 	card.frame = start
 	card.radius = 14.0
 	card.icon_mix = 1.0 if start.size.x < 100.0 else 0.0
-	home.set_icon_visible(app_id, false)
+	home.hide_icon(app_id)
 	card.fly(AppCard.FULL, 54.0, 0.0, 0.46, func() -> void:
 		card.radius = 0.0
 		for id in cards:
 			cards[id].visible = id == front
-		home.set_icon_visible(app_id, true)
+		home.hide_icon()
 		home.visible = front == "")
 	_move_home(0.88, 0.5, 0.46)
 	card.view.opened(what)
@@ -678,15 +677,16 @@ func go_home() -> void:
 	if goal.size.x < 1.0:
 		goal = Rect2(Ui.W * 0.5 - 20, Ui.H * 0.5, 40, 86)
 		mix = 0.0
-		card.create_tween().tween_property(card, "modulate:a", 0.0, 0.25)
 	else:
-		home.set_icon_visible(app_id, false)
+		home.hide_icon(app_id)
 	card.fly(goal, radius, mix, 0.44, func() -> void:
 		card.visible = false
 		card.modulate.a = 1.0
-		home.set_icon_visible(app_id, true)
+		home.hide_icon()
 		if front == "" and not switching:
 			_windows.visible = false)
+	if mix < 0.5:
+		card.fade_out()
 	director.stepped_away()
 
 
@@ -706,6 +706,7 @@ func _move_home(zoom: float, bright: float, seconds: float) -> void:
 
 func _enter_switcher() -> void:
 	switching = true
+	home.hide_icon()
 	_switch_at = 0.0
 	home.visible = true
 	_windows.visible = true
@@ -1022,7 +1023,7 @@ func _home_mode() -> Mode:
 		return Mode.UNLOCK if lock.stage == LockScreen.Stage.COVER else Mode.HOME
 	if front != "" and not switching:
 		home.visible = true
-		home.set_icon_visible(front, false)
+		home.hide_icon(front)
 		cards[front].hold()
 		cards[front].sealed = true
 	return Mode.HOME
@@ -1087,7 +1088,7 @@ func _home_release(total: Vector2) -> void:
 		card.sealed = false
 		card.fly(AppCard.FULL, 54.0, 0.0, 0.3, func() -> void:
 			card.radius = 0.0
-			home.set_icon_visible(card.app_id, true)
+			home.hide_icon()
 			home.visible = front == "")
 
 

@@ -78,9 +78,11 @@ func icon_frame(app_id: String) -> Rect2:
 	return Rect2(icon.position - Vector2(pan.offset, 0), icon.size)
 
 
-func set_icon_visible(app_id: String, on: bool) -> void:
-	if _icons.has(app_id):
-		_icons[app_id].modulate.a = 1.0 if on else 0.0
+## Only the app in flight hides its icon. Every other icon comes back at once, so a flight that was
+## interrupted before it landed can never leave a gap on the home screen.
+func hide_icon(app_id := "") -> void:
+	for id: String in _icons:
+		_icons[id].modulate.a = 0.0 if id == app_id else 1.0
 
 
 func _icon(parent: Control, app_id: String, pos: Vector2, named: bool) -> void:

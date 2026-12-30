@@ -1,6 +1,6 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=apps|people|edges|tour|switcher|endings|album|sender|saves|rewind|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|guide|pressure|addressee_records|room|dorm|taxi]
+## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=apps|music|people|edges|tour|switcher|endings|album|sender|saves|rewind|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|guide|pressure|addressee_records|room|dorm|taxi]
 
 var phone: PhoneShell
 var shots := ""
@@ -2407,6 +2407,32 @@ func details() -> void:
 	finished = true
 
 
+## Every order was paid for once, with the same shop, day and minute, and the refunded ticket came back whole.
+func ledger_agrees() -> bool:
+	var pockets: Dictionary = CaseFile.current.pockets
+	var paid := {}
+	for day in pockets["bank"]["days"]:
+		for entry in day["entries"]:
+			paid["%s %s %s" % [day["day"], entry["time"], entry["title"]]] = entry["amount"]
+	for day in pockets["delivery"]["days"]:
+		for order in day["entries"]:
+			var cost: int = order["items"].reduce(func(sum: int, item: Array) -> int: return sum + int(item[1]), 0)
+			if cost != order["total"] or paid.get("%s %s %s" % [day["day"], order["time"], order["title"]], 0) != -cost:
+				return false
+	return paid["12월 20일 일요일 21:10 고속버스 예매"] == -paid["12월 27일 일요일 18:21 고속버스 예매"]
+
+
+## Scrolls the front page of an app until the row can be tapped.
+func reveal(id: String, row: String) -> void:
+	var pan: Pan = phone.cards[id].view.pages[0].find_children("*", "", true, false).filter(func(node: Node) -> bool: return node is Pan)[0]
+	for i in 12:
+		var label := find_label(phone.cards[id], row)
+		if label != null and label.get_global_rect().get_center().y / phone.get_global_transform().get_scale().y < 720.0:
+			return
+		await swipe(Vector2(195, 600), Vector2(195, 330), 0.2)
+		await wait(0.5)
+
+
 ## The owner's everyday apps: home pages, searches, alarms, posts and recordings, and the answers they earn.
 func apps() -> void:
 	phone.director._call_armed = true
@@ -2424,13 +2450,40 @@ func apps() -> void:
 	await wait(0.7)
 	check("third home page", phone.home.pan.page() == 2)
 	await snap("apps_home_3")
-	for id: String in ["bank", "delivery", "transit", "market"]:
+	check("the ledger agrees with the orders and the bus ticket", ledger_agrees())
+	for visit: Array in [
+		["bank", ["강윤재"]], ["delivery", ["전주 하얀제과", "새벽죽집"]],
+		["transit", ["서울 → 전주"]], ["market", ["이름 문패 주문 문의", "쓰던 폰 모델 12", "잘못 새긴 문패 나눔"]],
+	]:
+		var id: String = visit[0]
 		await tap(phone.home.icon_frame(id).get_center())
-		await wait(0.4)
-		await snap("apps_shut_" + id)
-		check(id + " answers with one line and opens no window", phone.front == "" and phone.alert.visible)
-		await tap_text("확인")
-		await wait(0.4)
+		await wait(0.9)
+		await snap("apps_" + id)
+		check(id + " opens its own window", phone.front == id and not phone.alert.visible)
+		for row: String in visit[1]:
+			await reveal(id, row)
+			await tap_text(row)
+			await wait(0.8)
+			check(row + " opens", phone.cards[id].view.pages.size() == 2)
+			await snap("apps_%s_%d" % [id, visit[1].find(row)])
+			await edge_back()
+			await wait(0.5)
+		await go_home()
+		await wait(0.6)
+	## A slow pull into the switcher, stopped while an app is still landing, used to leave a gap where its icon was.
+	await tap(phone.home.icon_frame("camera").get_center())
+	await wait(0.7)
+	phone._home_mode()
+	phone._enter_switcher()
+	await wait(0.6)
+	phone.open_app("bank")
+	await wait(0.7)
+	await go_home()
+	await wait(0.7)
+	check("every icon is back on the home screen", phone.home._icons.values().all(func(icon: Control) -> bool: return icon.modulate.a > 0.99))
+	check("the café is not there at night", find_label(phone.cards["bank"], "카페 스물넷") == null and phone.run.evidence_item("bank:cafe").is_empty())
+	for id: String in ["bank:share", "delivery:cake", "market:names"]:
+		check(id + " can be sent once opened", not phone.run.evidence_item(id).is_empty())
 	phone.open_app("browser")
 	await wait(0.8)
 	await snap("apps_browser")
@@ -2482,13 +2535,14 @@ func apps() -> void:
 	var run := phone.run
 	run.cloud_opened = true
 	run.cloud_read["vault"] = true
-	run.pocket_read.merge({"web:infrared": true, "web:tradein": true, "clock": true})
+	run.pocket_read.merge({"web:infrared": true, "web:tradein": true, "clock": true, "bank:cafe": true})
 	for item: Array in [
 		["night", 0, "voice:room", false, "그 숨소리"], ["night", 1, "web:infrared", false, "그 방법 그대로"],
 		["night", 2, "post:plate302", false, "문패를 달러"], ["night", 2, "voice:plate", false, "내일 성미산로"],
 		["night", 3, "web:trespass", false, "들어간 사람이"], ["night", 3, "voice:room", true, "…그것까지"],
 		["night", 3, "app:health", true, "맞아. 서윤이는"],
 		["morning", 0, "app:clock", true, "…여섯 시 반"], ["morning", 0, "cloud:vault", true, "…잠긴 백업까지"], ["morning", 0, "web:tradein", true, "팔려던 폰을"],
+		["morning", 0, "bank:cafe", true, "…카드 쓴 것까지"], ["morning", 1, "bank:share", false, "남는 자재"],
 	]:
 		run.inquiry_moment = item[0]
 		run.inquiry_step = item[1]
@@ -2502,6 +2556,63 @@ func apps() -> void:
 		var praise := str(run.judge("cam:room_dark")["answer"])
 		check("she answers the light as it is now", praise.ends_with("불, 다시 켜." if dark else "잘했어. 이제 불 끄지 마."))
 	run.room_dark = false
+	finished = true
+
+
+## The owner's songs: one plays on after the app is left, bows to a message, and waits for a call and a recording.
+func music() -> void:
+	phone.director._call_armed = true
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0308")
+	await wait(1.0)
+	## Stands in for a finished song, so this path does not depend on which files are there.
+	var wav := phone.sound._looped(phone.sound._render(4.0, func(t: float) -> float: return sin(TAU * 220.0 * t) * 0.2, 11025))
+	phone.open_app("music")
+	await wait(0.8)
+	await snap("music")
+	await tap_text("작업실")
+	await wait(0.7)
+	await snap("music_list")
+	await tap_text("황동")
+	await wait(0.4)
+	check("a song that is not on the phone says so", phone.alert.visible and phone.sound.song == "")
+	await tap_text("확인")
+	await wait(0.4)
+	var view: MusicApp = phone.cards["music"].view
+	if MusicApp.path_of(view._pocket, "사포질 소리") != "":
+		await tap_text("사포질 소리")
+		await wait(0.8)
+		await snap("music_player")
+		check("the song page opens and plays", phone.sound.song == "사포질 소리" and phone.sound._song.playing)
+	phone.sound.play_song("사포질 소리", wav)
+	await wait(0.4)
+	await go_home()
+	await wait(0.6)
+	check("the song goes on after the app is left", phone.sound.song_on() and not phone.sound._song.stream_paused)
+	var loud := phone.sound._song.volume_db
+	phone.sound.alert("receive")
+	await wait(0.4)
+	check("a message is heard over the song", phone.sound._song.volume_db < loud - 10.0)
+	await wait(2.6)
+	check("and the song comes back up", phone.sound._song.volume_db > loud - 1.0)
+	phone.sound.play_memo("memo_rain")
+	await wait(0.2)
+	check("a recording pauses the song", phone.sound._song.stream_paused)
+	phone.sound.stop_memo()
+	phone.phone_call.dial("엄마", "휴대전화", "응답 없음")
+	await wait(0.4)
+	check("a call pauses the song", phone.sound._song.stream_paused)
+	phone.phone_call.hang_up()
+	await wait(1.6)
+	check("the song waits for the call to end", phone.sound.song_on() and not phone.sound._song.stream_paused)
+	phone.open_app("music")
+	await wait(0.7)
+	phone.sound.toggle_song()
+	await wait(0.2)
+	await snap("music_paused")
+	check("pause holds the song", phone.sound._song.stream_paused and find_label(phone, "일시 정지") != null)
+	phone.sound.stop_song()
 	finished = true
 
 

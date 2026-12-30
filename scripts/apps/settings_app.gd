@@ -47,6 +47,7 @@ func refresh() -> void:
 	])
 	y = group(content, y, [
 		{"icon": "sun", "tint": Ui.BLUE, "title": "디스플레이 및 밝기", "action": _display},
+	] + ([] if CaseFile.current.wall_notes.is_empty() else [{"icon": "sun", "tint": Color("30b0c7"), "title": "배경화면", "action": _walls}]) + [
 		{"icon": "speaker", "tint": Color("ff2d55"), "title": "무음 모드", "toggle": os.sound.silent, "change": func(_on: bool) -> bool:
 			os.toggle_silent()
 			return true},
@@ -62,6 +63,18 @@ func refresh() -> void:
 		{"icon": "info", "tint": Ui.BLUE, "title": "조작 방법", "action": _guide},
 	])
 	_pan.set_extent(maxf(y + 50.0, Ui.H + 1.0))
+
+
+func _walls() -> void:
+	var made := list_page("배경화면", "설정", Ui.PAPER)
+	var names := [CaseFile.current.wallpaper, CaseFile.current.home_wallpaper]
+	for i in 2:
+		var x := 28.0 + i * 174.0
+		PhotoScene.make(made["pan"].content, names[i], Rect2(x, 166, 160, 346)).radius = 20.0
+		for line: Array in [["잠금 화면" if i == 0 else "홈 화면", 524, 13, Ui.GRAY], [CaseFile.current.wall_notes[i][0], 546, 16, Ui.INK], [CaseFile.current.wall_notes[i][1], 570, 13, Ui.GRAY]]:
+			Ui.label(made["pan"].content, line[0], Rect2(x, line[1], 160, 22), line[2], line[3], 600 if line[2] == 16 else 400, HORIZONTAL_ALIGNMENT_CENTER)
+	made["pan"].set_extent(Ui.H + 1.0)
+	push(made["page"])
 
 
 func _wifi() -> void:
