@@ -446,6 +446,29 @@ func deduction_note() -> String:
 	return "추리 기록 · 물음 %d개, 헛짚은 답 %d번" % [asked, missed_answers]
 
 
+func total_misses() -> int:
+	var sum := 0
+	for moment in inquiry_misses:
+		sum += int(inquiry_misses[moment])
+	return sum
+
+
+## Mail, places, cloud files, searches, posts and memos: how many were opened, and how many there are.
+func records_found() -> Array:
+	var case := CaseFile.current
+	var ids: Array = []
+	ids.append_array(case.mails().map(func(mail: Dictionary) -> bool: return read_mail.has(mail["id"])))
+	ids.append_array(case.cloud_files().map(func(file: Dictionary) -> bool: return cloud_read.has(file["id"])))
+	ids.append_array(case.places().map(func(place: Dictionary) -> bool: return place_read.has(place["id"])))
+	ids.append_array(case.pocket_entry_ids().map(func(id: String) -> bool: return pocket_read.has(id)))
+	return [ids.count(true), ids.size()]
+
+
+## What the player has learned so far, as [who, line]. Only things already read or heard on this phone.
+func facts() -> Array:
+	return []
+
+
 ## A first push in the right direction, shown before the full hint. Empty when there is only one hint.
 func nudge() -> String:
 	return str(current_step().get("nudge", "")) if inquiry_open else ""

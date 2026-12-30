@@ -88,8 +88,24 @@ func _init() -> void:
 	strangers = ["알 수 없음", emergency_name]
 	contacts = [
 		{"name": "엄마", "thread": "mom"},
-		{"name": "윤재", "thread": "yunjae"},
-		{"name": emergency_name, "rows": [{"title": "집", "sub": emergency_detail}, {"title": "추가한 날", "value": "12월 26일"}], "footer": "의료 정보의 긴급 연락처로 지정됨. 저장된 전화번호가 없습니다."},
+		{"name": "윤재", "thread": "yunjae", "org": "망원 작업실", "memo": "도배·전기 담당. 현장 마감 같이 진행."},
+		{"name": "을지로 황동", "closed": true, "org": "거래처", "memo": "황동판·사포 주문. 목요일 오후 마감."},
+		{"name": "작업실 실장님", "closed": true, "org": "망원 작업실", "memo": "공용 메일·PC 관리. 자재 정산 공유."},
+	]
+	contacts_footer = "연락처 4개 · 차단된 번호 없음"
+	my_card = {
+		"rows": [{"title": "소속", "value": "망원 문패 작업실"}, {"title": "생일", "value": "3월 8일"}, {"title": "휴대전화", "value": "이 휴대폰"}],
+		"footer": "긴급 연락처입니다. 저장된 이름과 전화번호가 없습니다. 12월 26일에 바꿨습니다.",
+	}
+	portraits = {"서윤": "portrait_brass", "엄마": "portrait_geranium"}
+	people = [
+		{"name": "한서윤", "role": "만 25세 · 문패 작업자", "needs": "any", "scene": "life_sy_desk", "text": "\"이름을 몰라서 주소만 적었습니다.\"", "later": [
+			{"needs": "morning", "scene": "portrait_bus", "role": "만 25세 · 문패 작업자 · 알 수 없는 번호", "text": "쓰던 폰을 다시 켜고, 길 건너에서 밤새 302호의 불을 지켜봤습니다."},
+			{"needs": "truth", "text": "들어간 것까지 다 말했습니다. 302호 문패 아래에 이름 하나를 더 새겼습니다."},
+		]},
+		{"name": "강윤재", "role": "망원 작업실 · 도배와 전기", "needs": "any", "text": "\"제가 손댄 집은 새 사람이 들어오고 나서도 잘 쓰는지 한동안 봐야 마음이 놓여서요.\""},
+		{"name": "302호 거주자", "role": "수신인", "needs": "truth", "scene": "nameplate_302", "text": "이 폰을 받은 사람, 당신.", "tally": true},
+		{"name": "문가영", "role": "다섯 번째 주소 · 12월 4일", "needs": "morning", "text": "중화동으로 간 어댑터 하나.", "next": "lost"},
 	]
 
 	first_thread = "unknown"
@@ -281,7 +297,7 @@ func _init() -> void:
 
 	account = "seoyun.han@메일 · 클라우드"
 	storage = "128GB 중 101GB 사용"
-	extras = ["browser", "clock", "voice", "feed", "health"]
+	extras = ["browser", "clock", "voice", "feed", "health", "contacts"]
 	everyday = ["music", "calendar", "news", "bank", "delivery", "transit", "market"]
 	auto_lock = "안 함"
 	other_devices = "확인하려면 암호가 필요합니다."

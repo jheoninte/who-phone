@@ -16,7 +16,7 @@ const APPS := {
 	"transit": preload("res://scripts/apps/extra_app.gd"), "delivery": preload("res://scripts/apps/extra_app.gd"),
 	"news": preload("res://scripts/apps/extra_app.gd"), "market": preload("res://scripts/apps/extra_app.gd"),
 	"browser": preload("res://scripts/apps/kept_app.gd"), "clock": preload("res://scripts/apps/kept_app.gd"),
-	"feed": preload("res://scripts/apps/kept_app.gd"), "voice": preload("res://scripts/apps/kept_app.gd"),
+	"contacts": preload("res://scripts/apps/phone_app.gd"), "feed": preload("res://scripts/apps/kept_app.gd"), "voice": preload("res://scripts/apps/kept_app.gd"),
 }
 const SLOP := 9.0
 const HOME_EDGE := 88.0
@@ -425,6 +425,9 @@ func open_menu() -> void:
 		["처음부터", ask_restart],
 		["닫기", Callable()],
 	]
+	if not run.facts().is_empty():
+		body = ""
+		choices.insert(1, ["확인한 사실", ending.open_facts])
 	if EndingRecord.can_rewind():
 		choices.insert(1, ["결말 기록", ending.open_record])
 	alert.present("수사 메뉴", body, choices)

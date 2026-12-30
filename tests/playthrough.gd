@@ -1,6 +1,6 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=apps|edges|tour|switcher|endings|album|sender|saves|rewind|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|pressure|addressee_records|room|dorm|taxi]
+## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=apps|people|edges|tour|switcher|endings|album|sender|saves|rewind|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|pressure|addressee_records|room|dorm|taxi]
 
 var phone: PhoneShell
 var shots := ""
@@ -1685,6 +1685,10 @@ func paywall() -> void:
 	await wait(0.4)
 	check("the free case can be opened", find_open_buttons()[0].text == "폰 열기")
 	check("a paid case asks to be unlocked", find_open_buttons()[1].text == "해금")
+	game._shelf._open_by_id("lost")
+	check("a card to a paid case shows the price first", game._shelf._sheet_case != null and game._prologue == null)
+	game._shelf._close_sheet()
+	await wait(0.2)
 	await open_from_list(0)
 	check("the free case still opens", get_tree().current_scene._prologue != null)
 	await load_game(tap_scene.bind("사건 목록"))
@@ -2289,6 +2293,100 @@ func apps() -> void:
 		check("%s can be sent" % item[2], item[2] == "app:health" or not run.evidence_item(item[2]).is_empty())
 		var said := run.judge(item[2])
 		check("%s at %s %d" % [item[2], item[0], item[1]], said["proved"] == item[3] and str(said["answer"]).begins_with(item[4]))
+	finished = true
+
+
+## The address book, the list of confirmed facts, and the cards that open only after an ending.
+func people() -> void:
+	phone.director._call_armed = true
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0308")
+	await wait(1.0)
+	await until("banner leaves", func() -> bool: return not banner_up())
+	await wait(1.0)
+	await tap(phone.home.icon_frame("contacts").get_center())
+	await wait(0.8)
+	await snap("contacts")
+	check("four contacts and no unknown number", find_label(phone, "연락처 4개 · 차단된 번호 없음") != null and find_label(phone.cards["contacts"], "알 수 없음") == null)
+	await tap_text("내 카드")
+	await wait(0.7)
+	await snap("contacts_mine")
+	await edge_back()
+	await wait(0.5)
+	await tap_text("작업실 실장님")
+	await wait(0.7)
+	await tap_text("전화")
+	await wait(0.4)
+	await snap("contacts_closed")
+	check("a late call is refused without ringing", find_label(phone, "늦은 밤이라 연결하지 않았습니다.") != null and not phone.phone_call.visible)
+	await tap_text("확인")
+	await edge_back()
+	await wait(0.5)
+	phone.open_menu()
+	await wait(0.4)
+	check("no cards before an ending", find_label(phone, "결말 기록") == null and not PeopleCards.ready(CaseFile.current))
+	await tap_text("확인한 사실")
+	await wait(0.5)
+	await snap("facts_early")
+	check("facts start small", phone.run.facts().size() == 2 and find_label(phone, "이 폰의 주인.") != null)
+	await tap_text("닫기")
+	await wait(0.8)
+	check("back on the phone", not phone.ending.visible)
+	await tap_text("윤재")
+	await wait(0.7)
+	await snap("contacts_yunjae")
+	await tap_text("메시지")
+	await wait(0.8)
+	check("a contact opens the same thread", phone.is_reading("yunjae"))
+	check("reading the contact adds a fact", phone.run.facts().any(func(fact: Array) -> bool: return fact[1].begins_with("같은 작업실")))
+	check("the unknown number is not named", not str(phone.run.facts()).contains("쓰던 폰을"))
+	phone.run.inquiry_solved = {"night": true, "morning": true}
+	phone.run.read_mail["parcel"] = true
+	phone.run.read_mail["refund"] = true
+	phone.run.mail_opened = true
+	phone.run.saw_entrance = true
+	phone.run.call_accepted = true
+	phone.run.mom_told = true
+	phone.run.place_read["night"] = true
+	phone.director.note_seen("folder")
+	phone.open_menu()
+	await wait(0.4)
+	await tap_text("확인한 사실")
+	await wait(0.5)
+	await snap("facts_all")
+	await tap_text("닫기")
+	await wait(0.8)
+	EndingRecord.add("police")
+	phone.ending.open_record()
+	await wait(0.6)
+	await tap_text("인물 정리")
+	await wait(0.6)
+	await snap("people_first")
+	check("one night ending does not name the unknown number", find_label(phone, "만 25세 · 문패 작업자") != null and find_label(phone, "문가영") == null)
+	await tap_text("닫기")
+	await wait(0.5)
+	check("closing the cards returns to the endings", find_label(phone, "결말 기록") != null)
+	await tap_text("닫기")
+	await wait(0.8)
+	check("closing the endings returns to the phone", not phone.ending.visible)
+	phone.run.inquiry_misses = {"night": 2, "morning": 1}
+	phone.director._show_ending("truth")
+	phone.ending.open_record()
+	await wait(1.5)
+	await tap_text("인물 정리")
+	await wait(0.6)
+	await snap("people_truth")
+	check("the true ending adds the player's numbers", EndingRecord.tally(CaseFile.current).begins_with("헛짚은 답 3번 · 결말 2/6"))
+	await load_game(phone.put_down)
+	await wait(0.6)
+	await snap("list_people")
+	await tap_scene("인물")
+	await wait(0.4)
+	await snap("shelf_people")
+	await tap_scene("다음 폰 보기")
+	await wait(0.8)
+	check("an open case starts from the card", get_tree().current_scene._prologue != null and find_label(get_tree().current_scene, "막차가 떠난 뒤") != null)
 	finished = true
 
 

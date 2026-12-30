@@ -135,6 +135,7 @@ func photo_seen(pid: String) -> void:
 
 
 func note_seen(note_id: String) -> void:
+	run.pocket_read["note:" + note_id] = true
 	if note_id == "folder":
 		run.peeked = true
 		progressed()

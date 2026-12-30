@@ -80,6 +80,38 @@ func can_offer_choice() -> bool:
 	return ended and mail_opened and solved("night") and not room_dark and not choice_offered and ending_id == ""
 
 
+## True once this step of the night or morning inquiry has been answered with its record.
+func _proved(moment: String, step: int) -> bool:
+	return solved(moment) or (inquiry_moment == moment and inquiry_step > step)
+
+
+## Each line appears only after the player has read, heard or proved it.
+func facts() -> Array:
+	var known := []
+	var add := func(when: bool, who: String, line: String) -> void:
+		if when:
+			known.append([who, line])
+	var opened := pocket_read
+	add.call(true, "한서윤", "이 폰의 주인.")
+	add.call(place_read.has("night"), "한서윤", "12월 25일 01:09부터 46분 동안 이 주소 3층에 폰이 있었다.")
+	add.call(opened.has("note:folder"), "한서윤", "공용 컴퓨터에서 이 집 영상이 든 주소 폴더를 봤다고 적었다.")
+	add.call(mail_opened, "한서윤", "편지에는 창만 봤고, 들어가지 않았다고 썼다.")
+	add.call(_proved("night", 3), "한서윤", "편지의 그 줄은 거짓말이다. 302호에 들어갔다.")
+	add.call(opened.has("contact:윤재"), "윤재", "같은 작업실에서 도배와 전기를 맡는다.")
+	add.call(call_accepted, "윤재", "전화로, 내가 폰을 탁자에 올려놓은 것을 말했다.")
+	add.call(read_mail.has("parcel"), "윤재", "작업실로 온 어댑터 다섯 개를 받은 사람이다.")
+	add.call(read_mail.has("refund"), "윤재", "현장 네 곳의 침대 옆 콘센트를 바꾸고 돈을 받지 않았다.")
+	add.call(_proved("night", 2), "윤재", "302호 벽에 어댑터를 꽂았다.")
+	add.call(mom_told and mom_at == 0, "엄마", "윤재에게 폰을 맡긴다는 말을 들은 적이 없다.")
+	add.call(opened.has("contacts"), "알 수 없음", "이 폰의 연락처에 없는 번호다.")
+	add.call(saw_entrance, "알 수 없음", "이 폰이 문 앞에 놓인 순간을 찍어 보냈다. 찍은 폰은 모델 12다.")
+	add.call(_proved("morning", 0), "알 수 없음", "쓰던 폰을 다시 켠 한서윤이었다.")
+	add.call(_proved("night", 0), "302호", "빈 방 사진은 내 방에서 찍혔다.")
+	add.call(_proved("night", 1), "302호", "불을 끄고 찍으니 침대 옆 어댑터에서 보랏빛 점이 나왔다.")
+	add.call(_proved("morning", 1), "문가영", "다섯 번째 어댑터를 받은 사람. 중화동에 산다.")
+	return known
+
+
 func clue_lines() -> PackedStringArray:
 	var lines: PackedStringArray = []
 	if sender_asked:

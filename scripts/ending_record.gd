@@ -3,6 +3,7 @@ extends RefCounted
 ## Endings the player has reached. Kept apart from the cases, so starting over does not erase it.
 
 const FILE := "endings.save"
+const TALLY := "tally.save"
 
 
 static func seen() -> PackedStringArray:
@@ -19,6 +20,30 @@ static func add(ending_id: String) -> void:
 	if not ids.has(ending_id):
 		ids.append(ending_id)
 		AutoSave.store(AutoSave.folder + FILE, var_to_bytes(ids))
+
+
+## How the player read the phone in the run that reached the case's true ending.
+static func keep_tally(case_id: String, misses: int, found: int, total: int) -> void:
+	var all := _tallies()
+	all[case_id] = [misses, found, total]
+	AutoSave.store(AutoSave.folder + TALLY, var_to_bytes(all))
+
+
+static func tally(case: CaseFile) -> String:
+	var endings := "결말 %d/%d" % [seen_in(case).size(), case.ending_ids().size()]
+	var kept: Array = _tallies().get(case.id, [])
+	if kept.size() < 3:
+		return endings
+	return "헛짚은 답 %d번 · %s\n찾아 읽은 기록 %d/%d" % [kept[0], endings, kept[1], kept[2]]
+
+
+static func _tallies() -> Dictionary:
+	if FileAccess.file_exists(AutoSave.folder + TALLY):
+		var bytes := FileAccess.get_file_as_bytes(AutoSave.folder + TALLY)
+		var saved: Variant = bytes_to_var(bytes) if bytes.size() >= 8 else null
+		if saved is Dictionary:
+			return saved
+	return {}
 
 
 static func seen_in(case: CaseFile) -> PackedStringArray:

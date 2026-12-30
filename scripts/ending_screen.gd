@@ -56,15 +56,56 @@ func open_record() -> void:
 	_branch(162, "그날 밤의 물음", "night", ids)
 	_branch(420, "아침의 물음", "morning", ids)
 	Ui.fill_button(_record, "닫기", Rect2(28, 692, Ui.W - 56, 48), Color(1, 1, 1, 0.16), _close_record)
-	var half := (Ui.W - 56) * 0.5
-	Ui.text_button(_record, "처음부터 다시", Rect2(28, 750, half, 44), Color(1, 1, 1, 0.6), os.ask_restart, 15)
-	Ui.text_button(_record, "사건 목록", Rect2(28 + half, 750, half, 44), Color(1, 1, 1, 0.6), os.put_down, 15)
+	var links := [["처음부터 다시", os.ask_restart], ["사건 목록", os.put_down]]
+	if PeopleCards.ready(CaseFile.current):
+		links.append(["인물 정리", _open_people])
+	var part := (Ui.W - 56) / links.size()
+	for i in links.size():
+		Ui.text_button(_record, links[i][0], Rect2(28 + i * part, 750, part, 44), Color(1, 1, 1, 0.6), links[i][1], 15)
+	_show_record()
+
+
+func _show_record() -> void:
 	_record.modulate.a = 0.0
 	create_tween().tween_property(_record, "modulate:a", 1.0, 0.25)
-	if not _over_card:
+	if not visible:
 		visible = true
 		modulate.a = 0.0
 		create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
+
+
+func _open_people() -> void:
+	Ui.clear(_record)
+	Ui.label(_record, "인물 정리", Rect2(24, 64, Ui.W - 48, 46), 30, Color.WHITE, 600)
+	PeopleCards.build(_record, CaseFile.current, Vector2(24, 120), Ui.W - 48, 1, 140.0, func(card: Control, text: String, spot: Rect2, _id: String) -> void:
+		Ui.fill_button(card, text, spot, Color(1, 1, 1, 0.12), os.put_down))
+	Ui.fill_button(_record, "닫기", Rect2(28, 742, Ui.W - 56, 48), Color(1, 1, 1, 0.16), func() -> void:
+		var over := _over_card
+		open_record()
+		_over_card = over)
+	_show_record()
+
+
+## Lines the player has already read, for someone coming back after a few days. No faces, nothing new.
+func open_facts() -> void:
+	_over_card = visible
+	_stack.visible = false
+	Ui.clear(_record)
+	Ui.label(_record, "확인한 사실", Rect2(28, 72, Ui.W - 56, 46), 32, Color.WHITE, 600)
+	Ui.label(_record, "이 폰에서 직접 보고 들은 것만 적힙니다.", Rect2(28, 118, Ui.W - 56, 24), 15, Color(1, 1, 1, 0.6))
+	var pan := Pan.make(_record, Rect2(0, 156, Ui.W, 560))
+	var y := 0.0
+	var who := ""
+	for fact: Array in os.run.facts():
+		if fact[0] != who:
+			who = fact[0]
+			y += 14.0 if y > 0.0 else 0.0
+			Ui.label(pan.content, who, Rect2(28, y, Ui.W - 56, 26), 17, Color.WHITE, 700)
+			y += 30.0
+		y += Ui.para(pan.content, fact[1], Vector2(28, y), Ui.W - 56, 16, Color(0.86, 0.88, 0.93), 400, HORIZONTAL_ALIGNMENT_LEFT, 3).size.y + 8.0
+	pan.set_extent(y + 20.0)
+	Ui.fill_button(_record, "닫기", Rect2(28, 742, Ui.W - 56, 48), Color(1, 1, 1, 0.16), _close_record)
+	_show_record()
 
 
 ## Unseen endings give nothing away.

@@ -101,6 +101,14 @@ var everyday: Array = []
 var auto_lock := "30초"
 ## The alert when the player asks which other devices use this account. Empty leaves the row out.
 var other_devices := ""
+## The owner's own card on top of the contacts: rows and an optional note. Empty leaves it out.
+var my_card := {}
+var contacts_footer := ""
+## Photos the owner gave to people, as name -> scene. Everyone else gets an initial.
+var portraits := {}
+## Shown after an ending: name, role, text, scene, needs ("any", "morning" or an ending id), and
+## later (changes for later endings), tally (adds the player's numbers) and next (a case id).
+var people: Array = []
 ## Short line under the owner's name in Settings.
 var account := "계정, 클라우드"
 ## Shown in Settings, under 이 휴대폰에 관하여.
@@ -124,6 +132,15 @@ func pocket_entry(entry_id: String) -> Dictionary:
 		if memo["id"] == entry_id:
 			return memo.merged({"app": "음성 메모", "record": "%s\n%s" % [memo["when"], "\n".join(memo["lines"].map(func(line: Array) -> String: return str(line[1])))]})
 	return {}
+
+
+func pocket_entry_ids() -> Array:
+	var ids: Array = []
+	for day in pockets.get("browser", {}).get("days", []):
+		ids.append_array(day["entries"].map(func(entry: Dictionary) -> String: return entry["id"]))
+	for kept: Array in [["feed", "posts"], ["voice", "memos"]]:
+		ids.append_array(pockets.get(kept[0], {}).get(kept[1], []).map(func(entry: Dictionary) -> String: return entry["id"]))
+	return ids
 
 
 func new_run() -> CaseRuntime:

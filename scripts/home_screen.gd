@@ -5,7 +5,7 @@ const NAMES := {
 	"messages": "메시지", "phone": "전화", "photos": "사진", "camera": "카메라", "notes": "메모", "settings": "설정",
 	"map": "지도", "mail": "메일", "cloud": "클라우드", "weather": "날씨", "calculator": "계산기",
 	"music": "음악", "calendar": "캘린더", "health": "건강", "bank": "은행", "transit": "교통", "delivery": "배달", "news": "뉴스",
-	"browser": "브라우저", "clock": "시계", "feed": "피드", "voice": "음성 메모", "market": "중고마켓",
+	"browser": "브라우저", "clock": "시계", "feed": "피드", "voice": "음성 메모", "market": "중고마켓", "contacts": "연락처",
 }
 const GRID := ["photos", "map", "notes", "cloud", "settings", "weather", "calculator"]
 const DOCK := ["phone", "messages", "mail", "camera"]

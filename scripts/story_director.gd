@@ -386,6 +386,9 @@ func _show_ending(ending_id: String) -> void:
 	var card := CaseFile.current.ending(ending_id)
 	card["body"] += run.closing_note(ending_id)
 	card["note"] = run.deduction_note()
+	if CaseFile.current.people.any(func(person: Dictionary) -> bool: return person.get("tally", false) and person["needs"] == ending_id):
+		var found := run.records_found()
+		EndingRecord.keep_tally(CaseFile.current.id, run.total_misses(), found[0], found[1])
 	if ending_id == CaseFile.current.continues:
 		os.ending.present(card, CaseFile.current.continue_label, _begin_morning)
 	else:

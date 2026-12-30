@@ -213,7 +213,11 @@ func _card(host: Control, case: CaseFile, spot: Rect2) -> void:
 	var action := "해금"
 	if CaseShelf.can_open(case):
 		action = "이어하기" if not saved.is_empty() else "폰 열기"
-	_open_button(paper, action, Rect2(x, low - (36.0 if compact else 46.0), width, 36 if compact else 46), case)
+	var button_h := 36.0 if compact else 46.0
+	var people_w := 74.0 if PeopleCards.ready(case) else 0.0
+	_open_button(paper, action, Rect2(x, low - button_h, width - people_w - (8.0 if people_w > 0.0 else 0.0), button_h), case)
+	if people_w > 0.0:
+		_text_button(paper, "인물", Rect2(x + width - people_w, low - button_h, people_w, button_h), _open_people.bind(case))
 
 
 ## The lock screen as it was left, so a started case shows its own time.
@@ -268,19 +272,53 @@ func _text_button(parent: Control, text: String, spot: Rect2, action: Callable) 
 	return button
 
 
+## Who everyone was, for a case that already has an ending.
+func _open_people(case: CaseFile) -> void:
+	_close_sheet()
+	_make_veil(0.97)
+	var space := WIDE if _wide else TALL
+	var zoom := minf(minf(size.x / space.x, size.y / space.y), 1.5)
+	var sheet := Ui.blank(_veil, Rect2((size - space * zoom) * 0.5, space))
+	sheet.scale = Vector2.ONE * zoom
+	var left := 40.0 if _wide else 24.0
+	Ui.label(sheet, "인물 정리", Rect2(left, 40, 400, 44), 28, Color.WHITE, 700)
+	Ui.label(sheet, case.title, Rect2(left, 82, 400, 22), 14, Color(1, 1, 1, 0.6))
+	PeopleCards.build(sheet, case, Vector2(left, 120), space.x - left * 2.0, 2 if _wide else 1, 190.0 if _wide else 140.0, func(card: Control, text: String, spot: Rect2, id: String) -> void:
+		_text_button(card, text, spot, _open_by_id.bind(id)))
+	_sheet_button(sheet, "닫기", Rect2(left, space.y - 86.0, space.x - left * 2.0, 46), false, _close_sheet)
+
+
+func _open_by_id(id: String) -> void:
+	_close_sheet()
+	for case in CaseShelf.cases():
+		if case.id == id:
+			if CaseShelf.can_open(case):
+				chosen.emit(case)
+			else:
+				_open_sheet(case)
+
+
 func _open_sheet(case: CaseFile) -> void:
 	_close_sheet()
 	_sheet_case = case
+	_make_veil(0.64)
+	var room := size if size.x > 1.0 else get_viewport_rect().size
+	_sheet(case, room)
+
+
+func _make_veil(shade: float) -> void:
 	_veil = Control.new()
 	_veil.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_veil)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.64)
+	dim.color = Color(0, 0, 0, shade)
 	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_veil.add_child(dim)
-	var room := size if size.x > 1.0 else get_viewport_rect().size
+
+
+func _sheet(case: CaseFile, room: Vector2) -> void:
 	var card_w := minf(342.0, room.x - 28.0)
 	var card_h := 548.0 if OS.is_debug_build() and not CaseStore.store_ready() else 510.0
 	var card := Ui.panel(_veil, Rect2((room - Vector2(card_w, card_h)) * 0.5, Vector2(card_w, card_h)), Color("171a21"), 22)
