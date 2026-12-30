@@ -36,6 +36,7 @@ var phone_call: CallScreen
 var _leave: Control
 var ending: EndingScreen
 var hands: PhoneHands
+var paper: StationPaper
 var alert: AlertBox
 var status: StatusBar
 var hint_ad: HintAd
@@ -178,6 +179,9 @@ func _ready() -> void:
 	hands = PhoneHands.new()
 	add_child(hands)
 	hands.setup()
+	paper = StationPaper.new()
+	add_child(paper)
+	paper.setup()
 	_heard = Ui.layer(self)
 	_leave = Ui.layer(self)
 	Ui.panel(_leave, Rect2(0, 0, 108, 30), Color(0, 0, 0, 0.42), 15)
@@ -216,7 +220,7 @@ func _ready() -> void:
 
 ## Story time waits during a call, a story card, an ad, and while the locked letter is on screen.
 func _time_stands_still() -> bool:
-	if phone_call.visible or ending.visible or hint_ad.visible:
+	if phone_call.visible or ending.visible or hint_ad.visible or hands.covers() or paper.showing:
 		return true
 	return front == "mail" and not locked and not cards["mail"].view.pages.is_empty() and cards["mail"].view.pages.back().get_meta("letter", false)
 
@@ -250,6 +254,12 @@ func taken() -> void:
 	if locked:
 		after_unlock = {}
 		unlock()
+
+
+## Notices pass in front of whatever the hands are doing, or go back behind it.
+func banners_in_front(front_most: bool) -> void:
+	if front_most != (_banner_layer.get_index() > hands.get_index()):
+		move_child(_banner_layer, hands.get_index())
 
 
 func _play_air() -> void:
@@ -619,7 +629,7 @@ func _on_minute(_hour: int, _minute: int) -> void:
 		return
 	## While an ending is happening nobody else writes. Only a name still owed is worth a reminder.
 	if run.scene != "":
-		if run.hands == "":
+		if run.hands == "" and run.scene_waits():
 			_watch_stall()
 		return
 	director.minute_passed()

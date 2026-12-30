@@ -61,7 +61,7 @@
   4. 편지의 거짓말은 무엇인가. 윤재가 서윤의 침입을 일러 준 뒤에 묻습니다. 지도, 사진, 건강 기록이 편지와 부딪힙니다.
 - **아침의 추리.** 알 수 없는 번호가 누구인지, 어댑터는 다섯 개인데 주소 폴더는 왜 네 개인지 묻습니다. 다섯 번째는 유실물의 폰 주인에게 갔습니다. 중고마켓에서 산 사람은 유실물의 서재현이고, "살께요", "되요"라는 말투로만 드러납니다.
 - **결말.** 밤 셋, 아침 셋입니다. 처음 끝난 결말과 "수신인" 결말 뒤에는 다섯 번째 주소 카드가 나와 다음 사건으로 이어집니다.
-- **겪는 결말.** 결말을 고르면 카드 전에 그 일이 폰에서 벌어집니다. `CaseFile.scene(결말 id)`에 `[기다릴 초, 무엇, …]`을 차례로 적으면 `StoryDirector._beat()`이 하나씩 보여 줍니다. 문자, 문밖 소리와 자막, 걸고 받는 전화, 플레이어의 대답, 이름 묻기, 시간이 흐르는 화면, 남의 손에 넘어간 폰(`phone_hands.gd`)이 있습니다. 비워 두면 바로 카드가 나옵니다. 카드에는 폰으로 볼 수 없던 일만 적습니다. 켜 둔 불의 장면에서 불을 끄면 다시 켤 때까지 윤재가 떠나지 않습니다. 장면 도중에 앱을 닫아도 이어집니다.
+- **겪는 결말.** 결말을 고르면 카드 전에 그 일이 폰에서 벌어집니다. `CaseFile.scene(결말 id)`에 `[기다릴 초, 무엇, …]`을 차례로 적으면 `StoryDirector._beat()`이 하나씩 보여 줍니다. 문자, 문밖 소리와 자막, 걸고 받는 전화, 플레이어의 대답, 이름 묻기, 시간이 흐르는 화면, 남의 손에 넘어간 폰(`phone_hands.gd`)이 있습니다. 폰 위에 놓이는 종이(`station_paper.gd`), 줄줄이 취소되는 문자, 검은 화면에 비치는 사람과 흐르는 시각, 전원을 끄는 도중에 온 문자도 쓸 수 있고, 두 번째 사건의 결말에 쓸 예정입니다 (`lost_devices` 경로). 비워 두면 바로 카드가 나옵니다. 카드에는 폰으로 볼 수 없던 일만 적습니다. 켜 둔 불의 장면에서 불을 끄면 다시 켤 때까지 윤재가 떠나지 않습니다. 장면 도중에 앱을 닫아도 이어집니다.
 - **일상 앱.** 단서가 될 수 있는 브라우저, 시계, 음성 메모, 피드, 건강은 홈 첫 화면에, 세계관만 채우는 음악, 캘린더, 뉴스, 은행, 배달, 교통, 중고마켓은 셋째 화면에 있습니다. 배달, 교통, 중고마켓은 `life_app.gd`가 그리고, 내용은 서로 맞물립니다. 배달 주문은 은행 알림 문자의 같은 시각에 같은 금액으로 남고, 취소한 버스표는 환불로 돌아옵니다 (`apps` 경로가 확인합니다). 음성 메모의 말소리는 웅얼거림으로만 들리고, 내용은 받아쓰기로 나옵니다.
 - **생활 앱의 단서.** 필수 단서는 없습니다. 12월 4일 윤재가 보낸 떡볶이값은 다섯 번째 어댑터를 판 돈이고, 아침 2단계에서 가까운 답까지만 받습니다. 은행의 알림 문자에는 아침에만 길 건너 카페의 결제 두 건이 새로 오고 (밤 11시부터 아침 7시까지의 결제는 7시에 모아 보냅니다), 아침 1단계의 근거로 인정됩니다. `morning`이 붙은 항목은 밤에 보이지 않습니다.
 - **은행.** 지어낸 은행 "온담은행"입니다 (`bank_app.gd`). 인트로 뒤 로그인에서 막힙니다. 얼굴 인식은 실패하고, 번호를 다섯 번 틀리면 잠깁니다. 입출금은 은행 문자로 읽습니다. 객실 614와 야간 택시는 은행 내역이 단서라서 목록이 그대로 열립니다.
@@ -269,7 +269,7 @@ godot --path . --fixed-fps 60 --resolution 480x960 res://tests/playthrough.tscn 
 godot --path . --resolution 480x960 res://tests/playthrough.tscn -- --fast=1.6 --only=switcher
 ```
 
-`--only=map`, `trust`, `letter`, `unlocking`, `pinch`, `promo`, `apps`, `living`, `people`, `details`, `edges`, `endings`, `switcher`, `tour`, `album`, `sender`, `saves`, `rewind`, `shelf`, `paywall`, `store`, `ads`, `list_ads`, `faces`, `lost`, `lost_endings`, `lost_records`, `lost_silence`, `lost_replies`, `records`, `pressure`, `addressee_records`, `room`, `dorm`, `taxi`로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다. `paywall`과 `store`를 빼면 테스트는 유료 사건을 연 상태로 시작합니다.
+`--only=map`, `trust`, `letter`, `unlocking`, `pinch`, `promo`, `apps`, `living`, `people`, `details`, `edges`, `endings`, `switcher`, `tour`, `album`, `sender`, `saves`, `rewind`, `shelf`, `paywall`, `store`, `ads`, `list_ads`, `faces`, `lost`, `lost_endings`, `lost_devices`, `lost_records`, `lost_silence`, `lost_replies`, `records`, `pressure`, `addressee_records`, `room`, `dorm`, `taxi`로 다른 경로를, `--shots=/폴더`로 화면 저장을 고릅니다. `paywall`과 `store`를 빼면 테스트는 유료 사건을 연 상태로 시작합니다.
 
 ## 아직 아닌 것
 

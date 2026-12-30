@@ -37,6 +37,7 @@ func resume() -> void:
 		later(entry["seconds"], Callable(self, entry["beat"]).bindv(entry["args"]))
 	_call_armed = is_coming(_try_call)
 	os.hands.set_to(run.hands)
+	_paper_again()
 	var goes_on := is_coming(_beat) or is_coming(_answer) or is_coming(_show_card)
 	if run.scene != "" and run.card == "" and not goes_on:
 		later(1.0, _beat.bind(run.scene_step))
@@ -309,12 +310,15 @@ func _live_through(ending_id: String, kind: String) -> void:
 
 ## say, take_back: [thread, text]. typing: [thread, on]. hear: [sound, caption, gain, vibration]. voice: [words].
 ## clock: [day, hour, minute]. ask: [thread, reply], waits for the player. name: [thread], waits for a name.
-## dial: [who, lines]. ring: [who]. missed: []. hands: [whose]. wipe: [app, title, text]. off: [].
+## dial: [who, lines]. ring: [who]. missed: []. hands: [whose]. wipe: [app, title, text]. off: [], or [thread, text, seconds] for
+## words that arrive while the finger is on the slider. unsend: [thread], everything of today, one by one.
+## dark: [picture, [[day, hour, minute], …], dawn], hours in front of the glass.
+## paper: [sheet], stays until paper_off and waits for the player if it has a button.
 ## Anything else goes to the case's own _own_beat().
 func _beat(step: int) -> void:
 	run.scene_step = step
 	var beat: Array = CaseFile.current.scene(run.scene)[step]
-	var busy: bool = os.phone_call.visible and beat[1] != "missed" or os.alert.visible and beat[1] in ["dial", "ring", "hands", "clock", "wipe"]
+	var busy: bool = os.phone_call.visible and beat[1] != "missed" or os.alert.visible and beat[1] in ["dial", "ring", "hands", "clock", "wipe", "dark", "paper", "off"]
 	if busy or os.hint_ad.visible or os.ending.visible:
 		later(1.0, _beat.bind(step))
 		return
@@ -364,7 +368,26 @@ func _beat(step: int) -> void:
 			_wipe(beat)
 		"off":
 			run.hands = "off"
-			os.hands.set_to("off")
+			if beat.size() > 2:
+				_off_with(beat)
+			else:
+				os.hands.set_to("off")
+		"unsend":
+			_unsend(beat[2])
+			return
+		"dark":
+			os.sound.play("key", -14.0)
+			var hours: Array = beat[3].map(StoryClock.skip_to)
+			os.hands.lie_dark(beat[2], hours, beat[4])
+			after(PhoneHands.dark_time(hours), _next_beat)
+			return
+		"paper":
+			os.paper.lay(beat[2])
+			if beat[2].has("button"):
+				os.paper.pressed_button.connect(_next_beat, CONNECT_ONE_SHOT)
+				return
+		"paper_off":
+			os.paper.take_away()
 		_:
 			if not _own_beat(beat):
 				later(3.0, _beat.bind(step))
@@ -380,6 +403,40 @@ func _next_beat() -> void:
 		later(beats[step][0], _beat.bind(step))
 	else:
 		later(3.4, _show_card.bind("morning" if run.scene == run.morning_ending else "branch"))
+
+
+## What someone sent today disappears line by line while the player looks at it.
+func _unsend(tid: String) -> void:
+	if run.scene == "":
+		return
+	var left: Array = run.thread_by_id(tid)["messages"].filter(func(entry: Dictionary) -> bool: return entry["from"] == "them" and not entry.has("unsent") and entry.get("day", StoryClock.day) == StoryClock.day)
+	if left.is_empty():
+		_next_beat()
+		return
+	take_back(tid)
+	after(0.34, _unsend.bind(tid))
+
+
+func _off_with(beat: Array) -> void:
+	os.banners_in_front(true)
+	os.hands.set_to("off", beat[4])
+	after(1.7, message.bind(beat[2], beat[3]))
+	after(1.7 + beat[4], func() -> void: os._hide_banner())
+	after(3.4 + beat[4], func() -> void: os.banners_in_front(false))
+
+
+## The sheet that was lying there when the game was closed.
+func _paper_again() -> void:
+	if run.scene == "":
+		return
+	var sheet := {}
+	for beat: Array in CaseFile.current.scene(run.scene).slice(0, run.scene_step + 1):
+		if beat[1] == "paper":
+			sheet = beat[2]
+		elif beat[1] == "paper_off":
+			sheet = {}
+	if not sheet.is_empty() and not sheet.has("button"):
+		os.paper.lay(sheet)
 
 
 ## False keeps the scene waiting at this beat.
@@ -548,6 +605,7 @@ func _show_card(kind: String) -> void:
 	run.scene_left = {}
 	run.name_asked = ""
 	run.hands = ""
+	os.paper.take_away()
 	after(1.3, func() -> void: os.hands.set_to(run.hands))
 	match kind:
 		"night":

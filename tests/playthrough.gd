@@ -1,6 +1,6 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=apps|music|news|people|edges|tour|switcher|endings|album|sender|saves|rewind|living|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|guide|pressure|trust|addressee_records|room|dorm|taxi]
+## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=apps|music|news|people|edges|tour|switcher|endings|album|sender|saves|rewind|living|shelf|paywall|store|lost|lost_endings|lost_devices|lost_records|lost_silence|lost_replies|records|guide|pressure|trust|addressee_records|room|dorm|taxi]
 
 var phone: PhoneShell
 var shots := ""
@@ -3414,6 +3414,89 @@ func list_ads() -> void:
 	check("a paid case has none", not AdSlot.wanted(phone, mail) and Ads.list_ready("mail"))
 	CaseFile.current = free
 	check("the first case may have one", AdSlot.wanted(phone, mail))
+	finished = true
+
+
+## Everything a second case's ending can do to the phone, one after another.
+class Devices:
+	extends LostCase
+
+	const RECEIPT := {
+		"title": "습득물 접수 확인", "office": "봉화산역 역무실",
+		"rows": [["품목", "휴대전화 1대"], ["구분", "단순 습득물"], ["현장 확인", "대상자 미발견"]],
+		"foot": "누락된 내용: 문 안쪽 식탁의 표를 어떻게 보았는지는 적히지 않았다.", "stamp": "접수 완료",
+	}
+	const LIST := {
+		"title": "인계 증거 목록", "office": "봉화산역 역무실 · 보관 31번",
+		"rows": [["접근금지 결정 뒤 세 번호로 보낸 문자", "확보", "stamp"], ["콩이 나이를 세 살이라고 답한 대화", "확보", "stamp"], ["유리창 밖에서 문자를 치는 남자", "미확인", "blank"]],
+		"button": "증거 묶음 인계하기",
+	}
+	const REGISTER := {
+		"title": "유실물 보관 대장", "office": "31번 · 휴대전화",
+		"rows": [["신분증", "문나영", "check"], ["목걸이", "09.26", "check"]], "sign": "수령 서명", "stamp": "수령 완료",
+	}
+
+	func scene(_ending_id: String) -> Array:
+		return [
+			[0.5, "say", "new", "역 앞이에요. 문만 열어 주세요."],
+			[0.5, "say", "new", "저 언니예요. 저한테 먼저 주세요."],
+			[1.0, "unsend", "new"],
+			[1.0, "paper", RECEIPT],
+			[3.5, "paper_off"],
+			[0.6, "dark", "lost_outside_look", [[12, 1, 55], [12, 4, 20], [12, 5, 30], [12, 7, 48]], true],
+			[0.6, "paper", LIST],
+			[0.8, "paper", REGISTER],
+			[4.0, "paper_off"],
+			[0.6, "off", "sister", "저 방금 개찰구 앞이에요. 그 사람한테 주신 건 아니죠?", 2.6],
+		]
+
+
+func lost_devices() -> void:
+	CaseFile.current = Devices.new()
+	phone.director._call_armed = true
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits(CaseFile.current.passcode)
+	await wait(1.0)
+	phone.open_app("messages", {"thread": "new"})
+	await wait(1.0)
+	var run := phone.run
+	var written: int = run.thread_by_id("new")["messages"].size()
+	run.choose_ending("lost_police")
+	phone.director._live_through("lost_police", "branch")
+	await until("everything he sent is taken back", func() -> bool: return run.scene_step == 3)
+	var gone: Array = run.thread_by_id("new")["messages"].filter(func(entry: Dictionary) -> bool: return entry.has("unsent"))
+	check("all of tonight's words are gone", gone.size() == written + 2)
+	await snap("devices_unsent")
+	await wait(1.9)
+	check("the receipt lies on the phone", phone.paper.showing and find_label(phone.paper, "습득물 접수 확인") != null)
+	await snap("devices_receipt")
+	phone.paper.take_away()
+	phone.director._paper_again()
+	check("it is still there after a restart", phone.paper.showing)
+	await until("the screen goes dark", func() -> bool: return run.scene_step == 5)
+	check("the paper is gone by then", not phone.paper.showing)
+	await wait(3.6)
+	await snap("devices_dark")
+	await wait(5.6)
+	await snap("devices_dawn")
+	await until("the list", func() -> bool: return run.scene_step == 6)
+	check("the morning has come", StoryClock.hour == 7 and StoryClock.minute == 48)
+	await wait(3.0)
+	await snap("devices_list")
+	check("the list waits for the player", run.scene_step == 6)
+	await tap_text("증거 묶음 인계하기")
+	await until("the register", func() -> bool: return run.scene_step == 7)
+	await wait(3.4)
+	await snap("devices_register")
+	await until("the slider", func() -> bool: return run.scene_step == 9)
+	await wait(2.6)
+	await snap("devices_slider")
+	check("the words arrive while it is being switched off", banner_up() and phone._banner_layer.get_index() > phone.hands.get_index())
+	await wait(3.6)
+	await snap("devices_off")
+	check("the notices are back in their place", phone._banner_layer.get_index() < phone.hands.get_index())
+	await until("card", func() -> bool: return phone.ending.visible)
 	finished = true
 
 

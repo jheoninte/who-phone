@@ -25,7 +25,8 @@ func covers() -> bool:
 	return mode in ["bag", "off"] or _night.get_child_count() > 0
 
 
-func set_to(whose: String) -> void:
+## pause: how long the finger stops halfway along the power slider.
+func set_to(whose: String, pause := 0.0) -> void:
 	if whose == mode:
 		return
 	var before := mode
@@ -52,7 +53,7 @@ func set_to(whose: String) -> void:
 			_seal()
 			_drop_in()
 		"off":
-			_switch_off()
+			_switch_off(pause)
 
 
 ## A touch by someone who is not the player.
@@ -83,6 +84,38 @@ func pass_time(clock: String) -> void:
 	show.tween_interval(1.5)
 	show.tween_property(black, "modulate:a", 0.0, 0.8)
 	show.tween_callback(black.queue_free)
+
+
+## The screen goes dark and the glass shows what is in front of it, while the hours go by.
+## dawn: the last of them already has the morning's light on it.
+func lie_dark(picture: String, hours: Array, dawn := false) -> void:
+	Ui.clear(_night)
+	var black := Ui.panel(_night, Rect2(0, 0, Ui.W, Ui.H), Color.BLACK)
+	var glass := Ui.picture(black, load("res://assets/photos/%s.jpg" % picture), Rect2(0, 0, Ui.W, Ui.H), Color(0.7, 0.8, 1.0, 0.0))
+	glass.flip_h = true
+	var light := Ui.gradient(black, Rect2(0, 0, Ui.W, Ui.H), Color(0.96, 0.84, 0.68, 0.5), Color(0.75, 0.78, 0.86, 0.16))
+	light.modulate.a = 0.0
+	var words := Ui.label(black, "", Rect2(0, 150, Ui.W, 84), 64, Color(1, 1, 1, 0.82), 300, HORIZONTAL_ALIGNMENT_CENTER)
+	words.modulate.a = 0.0
+	black.modulate.a = 0.0
+	var show := black.create_tween()
+	show.tween_property(black, "modulate:a", 1.0, 0.25)
+	show.tween_interval(0.7)
+	show.tween_property(glass, "modulate:a", 0.3, 1.2)
+	for i in hours.size():
+		show.tween_callback(words.set_text.bind(hours[i]))
+		show.tween_property(words, "modulate:a", 1.0, 0.4)
+		if dawn and i == hours.size() - 1:
+			show.parallel().tween_property(light, "modulate:a", 1.0, 1.0)
+			show.parallel().tween_property(glass, "modulate:a", 0.0, 1.0)
+		show.tween_interval(1.1)
+		show.tween_property(words, "modulate:a", 0.0, 0.3)
+	show.tween_property(black, "modulate:a", 0.0, 0.7)
+	show.tween_callback(black.queue_free)
+
+
+static func dark_time(hours: Array) -> float:
+	return 2.15 + hours.size() * 1.8 + 1.2 + 0.7
 
 
 ## A shadow passes over the screen as another hand closes around it.
@@ -119,7 +152,7 @@ func _seal() -> void:
 
 
 ## Slide to power off, dragged by whoever holds it.
-func _switch_off() -> void:
+func _switch_off(pause := 0.0) -> void:
 	var black := Ui.panel(_cover, Rect2(0, 0, Ui.W, Ui.H), Color.BLACK)
 	black.modulate.a = 0.0
 	var veil := Ui.panel(_cover, Rect2(0, 0, Ui.W, Ui.H), Color(0, 0, 0, 0.72))
@@ -131,6 +164,9 @@ func _switch_off() -> void:
 	var slide := create_tween()
 	slide.tween_property(veil, "modulate:a", 1.0, 0.3)
 	slide.tween_interval(0.5)
+	if pause > 0.0:
+		slide.tween_property(knob, "position:x", track.size.x * 0.46, 0.7).set_trans(Tween.TRANS_SINE)
+		slide.tween_interval(pause)
 	slide.tween_property(knob, "position:x", track.size.x - 63.0, 0.55).set_trans(Tween.TRANS_SINE)
 	slide.parallel().tween_property(words, "modulate:a", 0.0, 0.3)
 	slide.tween_property(black, "modulate:a", 1.0, 0.7)
