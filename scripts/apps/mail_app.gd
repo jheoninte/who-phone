@@ -1,6 +1,9 @@
 class_name MailApp
 extends AppView
 
+## The ad comes after this many mails, only in the free case and only once one is loaded.
+const AD_AFTER := 3
+
 var _list: Pan
 
 
@@ -29,6 +32,7 @@ func refresh() -> void:
 	for child in content.get_children().slice(1):
 		child.queue_free()
 	var y := 150.0
+	var above := 0
 	for mail in os.run.inbox():
 		var row := Ui.touch(content, Rect2(0, y, Ui.W, 90), _show.bind(mail), TouchArea.Feedback.SHADE)
 		if not os.run.read_mail.has(mail["id"]):
@@ -45,6 +49,11 @@ func refresh() -> void:
 		Ui.label(row, CaseFile.current.mail_sealed if sealed_mail else str(mail["body"]).replace("\n", " "), Rect2(48 if sealed_mail else 28, 56, Ui.W - 70, 22), 15, Ui.GRAY)
 		Ui.panel(row, Rect2(28, 89.3, Ui.W - 28, 0.7), Ui.LINE)
 		y += 90.0
+		above += 1
+		if above == AD_AFTER and AdSlot.wanted(os, self):
+			AdSlot.make(content, os, self, Rect2(0, y, Ui.W, AdSlot.TALL - 0.7), BAR, 28.0, 0.0, Ui.BLUE)
+			Ui.panel(content, Rect2(28, y + AdSlot.TALL - 0.7, Ui.W - 28, 0.7), Ui.LINE)
+			y += AdSlot.TALL
 	_list.set_extent(maxf(y + 60.0, Ui.H + 1.0))
 
 

@@ -326,6 +326,7 @@ func unlock() -> void:
 		_wall.scale = Vector2.ONE * 1.18
 		create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).tween_property(_wall, "scale", Vector2.ONE, 0.85).set_delay(LockScreen.SWING)
 	home.refresh()
+	_warm_lists()
 	director.unlocked()
 	var what := after_unlock
 	after_unlock = {}
@@ -471,6 +472,21 @@ func can_guide() -> bool:
 		_hide_banner()
 		return true
 	return false
+
+
+## The part of the screen where only the app's own first page is drawn, for the ad in a list. Empty while the app
+## moves or anything of the phone lies over it.
+func list_window(app_id: String) -> Rect2:
+	if locked or lock.visible or switching or front != app_id or shades.on_screen() or guide.showing() or hands.holding() or hands.covers():
+		return Rect2()
+	if phone_call.visible or ending.visible or alert.visible or hint_ad.visible or _heard.get_child_count() > 0 or _night.color.a > 0.0:
+		return Rect2()
+	if not cards[app_id].frame.is_equal_approx(AppCard.FULL) or cards[app_id].radius > 0.0:
+		return Rect2()
+	var top := 54.0
+	for banner: Control in _banner_layer.get_children():
+		top = maxf(top, banner.position.y + banner.size.y)
+	return Rect2(0, top, Ui.W, Ui.H - 24.0 - top)
 
 
 func ring(who: String, on_answer: Callable) -> void:
@@ -677,6 +693,7 @@ func open_app(app_id: String, what := {}) -> void:
 	if shades.any_open():
 		shades.close()
 	clear_notices(app_id, what.get("thread", ""))
+	_warm_lists()
 	if front == app_id and not switching:
 		cards[app_id].view.opened(what)
 		return
@@ -718,6 +735,11 @@ func open_app(app_id: String, what := {}) -> void:
 	_move_home(0.88, 0.5, 0.46)
 	card.view.opened(what)
 	home.refresh()
+
+
+func _warm_lists() -> void:
+	if CaseFile.current.id == CaseShelf.FREE_ID:
+		Ads.warm_lists()
 
 
 func go_home() -> void:

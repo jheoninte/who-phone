@@ -71,6 +71,11 @@ func any_open() -> bool:
 	return notice_open or control_open
 
 
+## Also true while one is being pulled or put away.
+func on_screen() -> bool:
+	return _notice.visible or _control.visible
+
+
 func pull(control: bool, distance: float) -> void:
 	if not _visible_sheet(control):
 		if control:

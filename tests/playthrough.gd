@@ -3242,6 +3242,176 @@ func apps() -> void:
 	finished = true
 
 
+## Stands in for the system view: a made-up ad, laid out by the same numbers as NativeCell.mm, above the game.
+class FakeCells extends Node:
+	signal on_native_cell_loaded(slot: String)
+	signal on_native_cell_failed_to_load(slot: String, code: int)
+	var asked := PackedStringArray()
+	var row := Rect2()
+	var window := Rect2()
+	var on := ""
+	var _layer := CanvasLayer.new()
+	var _clip := Control.new()
+
+	func _ready() -> void:
+		_layer.layer = 100
+		add_child(_layer)
+		_clip.clip_contents = true
+		_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_layer.add_child(_clip)
+
+	func load_ad(slot: String, unit: String) -> void: asked.append("load %s %s" % [slot, unit])
+
+	func hide(slot: String) -> void:
+		if slot == on:
+			on = ""
+		_clip.visible = false
+
+	func place(slot: String, at: Rect2, cut: Rect2, style: Dictionary) -> void:
+		on = slot
+		row = at
+		window = cut
+		_clip.visible = true
+		for child in _clip.get_children():
+			child.free()
+		var full := get_viewport().get_visible_rect().size
+		_clip.position = cut.position * full
+		_clip.size = cut.size * full
+		var wide: float = style["wide"]
+		var inset: float = style["inset"]
+		var card := Ui.panel(_clip, Rect2(at.position * full - _clip.position, Vector2(wide, 149)), Color.WHITE, style["radius"])
+		card.scale = Vector2.ONE * at.size.x * full.x / wide
+		var tint := Color.hex((int(style["tint"]) << 8) | 0xff)
+		var words := wide - 24.0 - 130.0 - 12.0 - inset
+		Ui.panel(card, Rect2(inset, 13, 24, 24), Color("2f7d5b"), 6)
+		Ui.label(card, "예시 광고주", Rect2(inset + 31, 13, 90, 24), 13, Color("3c3c43"), 500)
+		var badge := Ui.panel(card, Rect2(inset + 37 + Ui.measure("예시 광고주", 13, 500).x, 16, 32, 18), Color("e4e4e9"), 4)
+		Ui.label(badge, "광고", Rect2(0, 0, 32, 18), 11, Color("55555b"), 600, HORIZONTAL_ALIGNMENT_CENTER)
+		Ui.para(card, "광고 제목이 들어가는 자리입니다", Vector2(inset, 44), words, 16, Color.BLACK, 600)
+		Ui.label(card, "설치  ›", Rect2(inset, 112, 90, 26), 15, tint, 600)
+		var media := Ui.panel(card, Rect2(wide - 154, 10, 130, 130), Color("cfe3d8"), 10)
+		Ui.label(media, "광고 그림", Rect2(0, 0, 130, 130), 14, Color("2f7d5b"), 600, HORIZONTAL_ALIGNMENT_CENTER)
+		Ui.label(card, "ⓘ", Rect2(wide - 20, 2, 18, 18), 12, Color("8a8a90"))
+
+
+## The ad between the mails and between the news, without the ad network.
+func list_ads() -> void:
+	var consent := FakeAdPart.new()
+	var mobile := FakeAdPart.new()
+	var cells := FakeCells.new()
+	add_child(cells)
+	consent.allowed = true
+	Ads.attach(mobile, FakeAdPart.new(), consent, FakeAdPart.new(), cells)
+	phone.director._call_armed = true
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	check("no list ad is asked for before consent is known", cells.asked.is_empty())
+	consent.say("on_consent_info_updated_success")
+	await wait(0.2)
+	await digits("0308")
+	await until("banner leaves", func() -> bool: return not banner_up())
+	check("each list asks for one ad", cells.asked == PackedStringArray(["load mail " + Ads.LIST_TEST_UNIT, "load news " + Ads.LIST_TEST_UNIT]))
+	check("the list ad opens no tracking question", not mobile.asked.has("tracking") and mobile.asked.has("initialize"))
+	phone.open_app("mail")
+	await wait(0.9)
+	var mail: MailApp = phone.cards["mail"].view
+	var slots := func(view: AppView) -> Array: return view.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node is AdSlot and not node.is_queued_for_deletion())
+	var plain := mail._list.extent
+	check("without an ad there is no gap", slots.call(mail).is_empty() and cells.on == "")
+	await snap("mail_no_ad")
+	cells.on_native_cell_loaded.emit("mail")
+	await wait(0.3)
+	check("an ad that arrives late does not move the rows", slots.call(mail).is_empty() and mail._list.extent == plain)
+	await go_home()
+	phone.open_app("mail")
+	await wait(0.1)
+	check("the ad waits while the app opens", cells.on == "")
+	await wait(1.0)
+	await until("no banner", func() -> bool: return not banner_up())
+	await wait(0.6)
+	check("one ad sits after the third mail", slots.call(mail).size() == 1 and slots.call(mail)[0].position.y == 150.0 + 90.0 * MailApp.AD_AFTER and cells.on == "mail")
+	check("it keeps the 120 points a video needs", 130.0 * 375.0 / Ui.W >= 120.0)
+	check("the list grows by the ad alone", mail._list.extent >= plain and mail.pages.size() == 1)
+	await snap("mail_ad")
+	var unit := phone.get_global_transform_with_canvas().get_scale().y / get_viewport().get_visible_rect().size.y
+	var before := cells.row.position.y
+	var room := mail._list.limit()
+	mail._list.jump_to(minf(60.0, room))
+	await wait(0.2)
+	check("the ad moves with the list", room > 0.0 and absf((before - cells.row.position.y) / unit - minf(60.0, room)) < 1.0)
+	check("and is cut at the bar", cells.window.position.y / unit >= AppView.BAR - 0.5)
+	mail._list.jump_to(0.0)
+	await wait(0.2)
+	mail._show(phone.run.inbox()[1])
+	await wait(0.12)
+	check("a mail that slides in covers the ad", cells.on == "" or cells.window.size.x < 1.0)
+	await snap("mail_ad_covered")
+	await wait(0.8)
+	check("the ad is gone behind an open mail", cells.on == "")
+	mail.pop()
+	await wait(0.8)
+	check("and back with the list", cells.on == "mail" and slots.call(mail).size() == 1)
+	for cover: Array in [
+		["an alert", func() -> void: phone.alert.visible = true, func() -> void: phone.alert.visible = false],
+		["a call", func() -> void: phone.phone_call.visible = true, func() -> void: phone.phone_call.visible = false],
+		["the notifications", func() -> void: phone.shades._notice.visible = true, func() -> void: phone.shades._notice.visible = false],
+		["a dimmed screen", func() -> void: phone.set_brightness(0.5), func() -> void: phone.set_brightness(1.0)],
+		["another pair of hands", func() -> void: phone.hands.mode = "held", func() -> void: phone.hands.mode = ""]]:
+		cover[1].call()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		check(cover[0] + " hides the ad", cells.on == "")
+		cover[2].call()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		check("and it returns after " + cover[0], cells.on == "mail")
+	await go_home()
+	check("the ad stays in its app", cells.on == "")
+	cells.on_native_cell_failed_to_load.emit("news", 3)
+	await wait(0.2)
+	phone.open_app("news")
+	await wait(0.9)
+	var news: NewsApp = phone.cards["news"].view
+	check("news without an ad has no gap", slots.call(news).is_empty())
+	check("a refused list is not asked for again at once", Array(cells.asked).count("load news " + Ads.LIST_TEST_UNIT) == 1)
+	Ads._list_refused["news"] = -Ads.RETRY_MSEC
+	await go_home()
+	phone.open_app("news")
+	await wait(0.4)
+	check("but it is later", Array(cells.asked).count("load news " + Ads.LIST_TEST_UNIT) == 2)
+	cells.on_native_cell_loaded.emit("news")
+	await go_home()
+	phone.open_app("news")
+	await wait(0.9)
+	await until("no banner", func() -> bool: return not banner_up())
+	var slot: AdSlot = slots.call(news)[0]
+	news._pan.jump_to(slot.position.y - 330.0)
+	await wait(0.6)
+	check("one ad in the news", slots.call(news).size() == 1 and cells.on == "news")
+	await snap("news_ad")
+	news._pan.jump_to(slot.position.y - 10.0)
+	await wait(0.3)
+	await snap("news_ad_cut")
+	news._turn(1)
+	await wait(0.3)
+	check("only in the main tab", slots.call(news).is_empty() and cells.on == "")
+	news._turn(0)
+	await wait(0.3)
+	Ads._list_ready["mail"] = Time.get_ticks_msec() - Ads.FRESH_MSEC - 1
+	await go_home()
+	phone.open_app("mail")
+	await wait(0.6)
+	check("an ad older than an hour is replaced", Array(cells.asked).count("load mail " + Ads.LIST_TEST_UNIT) == 2 and slots.call(mail).is_empty())
+	cells.on_native_cell_loaded.emit("mail")
+	await wait(0.2)
+	var free := CaseFile.current
+	CaseFile.current = CaseShelf.cases()[1]
+	check("a paid case has none", not AdSlot.wanted(phone, mail) and Ads.list_ready("mail"))
+	CaseFile.current = free
+	check("the first case may have one", AdSlot.wanted(phone, mail))
+	finished = true
+
+
 ## The news: what is out at night, what comes in while the player is on the phone, and what waits for the morning.
 func news() -> void:
 	phone.director._call_armed = true

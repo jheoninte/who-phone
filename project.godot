@@ -19,6 +19,7 @@ config/features=PackedStringArray("4.8", "GL Compatibility")
 
 ios/app_id="ca-app-pub-6762072012517736~6874276247"
 ios/rewarded_unit="ca-app-pub-6762072012517736/5071762494"
+ios/native_unit=""
 
 [autoload]
 

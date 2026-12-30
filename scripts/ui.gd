@@ -130,6 +130,8 @@ static func gradient(parent: Node, rect: Rect2, top: Color, bottom: Color, radiu
 		shape.set_shader_parameter("radius", radius)
 		shape.set_shader_parameter("extent", rect.size)
 		node.material = shape
+		## Cards that grow to fit their text would otherwise keep the first size's corners and lose the rest.
+		node.resized.connect(func() -> void: shape.set_shader_parameter("extent", node.size))
 	parent.add_child(node)
 	node.position = rect.position
 	node.size = rect.size

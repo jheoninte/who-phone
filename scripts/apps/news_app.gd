@@ -99,6 +99,10 @@ func _main_tab(items: Array, y: float) -> float:
 	y = _hero(plain[0], y)
 	y = _rows_of(plain.slice(1, 5), y)
 	y = _luck(y)
+	## Between the fortune and the ranking, away from the breaking news and from the stories that lead to other cases.
+	if AdSlot.wanted(os, self):
+		AdSlot.make(_content, os, self, Rect2(16, y, Ui.W - 32, AdSlot.TALL), 54.0, 16.0, 16.0, TINT)
+		y += AdSlot.TALL + 12.0
 	y = _ranking(items, y)
 	y = _rows_of(plain.slice(5), y)
 	return y
