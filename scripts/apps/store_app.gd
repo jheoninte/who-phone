@@ -88,27 +88,29 @@ func _product() -> void:
 			Ui.panel(content, Rect2(20 + i * wide, 262, 1, 48), Ui.LINE)
 	var y := 332.0
 	var shots: Array = [1, 2, 3].map(func(i: int) -> Texture2D: return art("cctv_shot_%d" % i)).filter(func(shot: Texture2D) -> bool: return shot != null)
-	if not shots.is_empty():
-		var tall := 250.0
-		var x := 20.0
-		for shot: Texture2D in shots:
-			var across := tall * shot.get_width() / shot.get_height()
-			if x + across > Ui.W - 12:
-				break
-			var picture := TextureRect.new()
-			picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			picture.texture = shot
-			picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			content.add_child(picture)
-			picture.position = Vector2(x, y)
-			picture.size = Vector2(across, tall)
-			x += across + 8.0
-		y += tall + 18.0
-	y += Ui.para(content, str(game["about"]), Vector2(20, y), Ui.W - 40, 16, Ui.INK, 400, HORIZONTAL_ALIGNMENT_LEFT, 5).size.y + 26.0
-	var go := Ui.fill_button(content, "App Store에서 보기", Rect2(20, y, Ui.W - 40, 52), Ui.BLUE, func() -> void:
+	var go := Ui.fill_button(content, "App Store에서 보기", Rect2(20, y, Ui.W - 40, 48), Ui.BLUE, func() -> void:
 		Analytics.track("promo_store", CaseFile.current.id)
 		OS.shell_open(str(game["link"])))
 	go.name = "Leave"
-	y += 64.0
+	y += 68.0
+	if not shots.is_empty():
+		y += _strip(content, y, shots) + 22.0
+	y += Ui.para(content, str(game["about"]), Vector2(20, y), Ui.W - 40, 16, Ui.INK, 400, HORIZONTAL_ALIGNMENT_LEFT, 5).size.y + 26.0
 	y += Ui.para(content, "광고 · 이 게임을 만든 INTEREST의 다른 게임입니다.\n버튼을 누르면 실제 App Store가 열립니다.\n지금 풀고 있는 사건과는 관계가 없습니다.", Vector2(24, y), Ui.W - 48, 13, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER, 3).size.y
 	_finish(made, y)
+
+
+## The game's own screens, swiped sideways like any store page.
+func _strip(content: Control, y: float, shots: Array) -> float:
+	var tall := 400.0
+	var strip := Pan.make(content, Rect2(0, y, Ui.W, tall), true)
+	strip.name = "Shots"
+	var x := 20.0
+	for shot: Texture2D in shots:
+		var across := roundf(tall * shot.get_width() / shot.get_height())
+		var face := Ui.panel(strip.content, Rect2(x, 0, across, tall), Color.BLACK, 18)
+		face.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		Ui.picture(face, shot, Rect2(0, 0, across, tall))
+		x += across + 10.0
+	strip.set_extent(x + 10.0)
+	return tall

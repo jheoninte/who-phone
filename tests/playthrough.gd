@@ -2854,6 +2854,11 @@ func promo() -> void:
 	await tap(Vector2(195, 90))
 	await wait(1.0)
 	await snap("promo_store")
+	var strip: Pan = phone.cards["store"].view.find_children("Shots", "", true, false)[0]
+	await swipe(Vector2(330, 600), Vector2(60, 600), 0.25)
+	await wait(1.0)
+	await snap("promo_shots")
+	check("its screens can be swiped", strip.offset > 100.0)
 	check("it opens the store page", phone.front == "store" and phone.cards["store"].view.pages.size() == 2)
 	check("the page says it is an advert", find_label(phone, "App Store에서 보기") != null and phone.cards["store"].view.find_children("*", "Label", true, false).any(func(label: Node) -> bool: return "사건과는 관계가 없습니다" in (label as Label).text))
 	check("the link has no country in it", CaseFile.current.pockets["store"]["game"]["link"] == "https://apps.apple.com/app/id6845007772")

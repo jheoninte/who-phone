@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c73ii0806f60v"
-path="res://.godot/imported/cctv_icon.svg-741fb3cec9935ba226a9c46a9b14de2a.ctex"
+uid="uid://4fgjetfks35j"
+path="res://.godot/imported/cctv_icon.png-8ee46dd4f9eb4310244ba3bf76f2de69.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/store/cctv_icon.svg"
-dest_files=["res://.godot/imported/cctv_icon.svg-741fb3cec9935ba226a9c46a9b14de2a.ctex"]
+source_file="res://assets/store/cctv_icon.png"
+dest_files=["res://.godot/imported/cctv_icon.png-8ee46dd4f9eb4310244ba3bf76f2de69.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false
