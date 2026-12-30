@@ -275,7 +275,7 @@ func _text_button(parent: Control, text: String, spot: Rect2, action: Callable) 
 ## Who everyone was, for a case that already has an ending.
 func _open_people(case: CaseFile) -> void:
 	_close_sheet()
-	_make_veil(0.97)
+	_make_veil(1.0)
 	var space := WIDE if _wide else TALL
 	var zoom := minf(minf(size.x / space.x, size.y / space.y), 1.5)
 	var sheet := Ui.blank(_veil, Rect2((size - space * zoom) * 0.5, space))
