@@ -5,6 +5,8 @@ const FINDER := Rect2(0, 100, 390, 520)
 
 var _scene: PhotoScene
 var _roll: TouchArea
+## The light of the room the finder stands in. Only for cases whose camera has a dark view.
+var _room: TouchArea
 var _blink: Panel
 var _torch: Panel
 var _time := 0.0
@@ -14,7 +16,7 @@ func build() -> void:
 	var node := page(Color.BLACK, true)
 	var finder := Ui.blank(node, FINDER)
 	finder.clip_contents = true
-	_scene = PhotoScene.make(finder, CaseFile.current.camera["scene"], Rect2(-24, -32, 438, 584))
+	_scene = PhotoScene.make(finder, os.run.camera_view()["scene"], Rect2(-40, -32, 438, 584))
 	(_scene.material as ShaderMaterial).set_shader_parameter("grain", 0.08)
 	for i in 2:
 		Ui.panel(finder, Rect2(130 * (i + 1), 0, 0.7, 520), Color(1, 1, 1, 0.22))
@@ -29,6 +31,7 @@ func build() -> void:
 	shutter.draw.connect(func() -> void: shutter.draw_arc(Vector2(38, 38), 35, 0, TAU, 64, Color.WHITE, 4, true))
 	Ui.panel(shutter, Rect2(8, 8, 60, 60), Color.WHITE, 30)
 	_roll = Ui.touch(node, Rect2(26, 694, 52, 52), func() -> void: os.open_app("photos"))
+	_room = Ui.touch(node, Rect2(Ui.W - 118, 700, 98, 40), func() -> void: os.director.room_light(os.run.room_dark))
 	push(node)
 	refresh()
 
@@ -38,7 +41,13 @@ func opened(_what: Dictionary) -> void:
 
 
 func refresh() -> void:
-	_scene.gain = 1.14 if os.torch_on else 0.55
+	_scene.kind = os.run.camera_view()["scene"]
+	_scene.gain = 1.14 if os.torch_on else (1.35 if os.run.room_dark else 0.72)
+	Ui.clear(_room)
+	_room.visible = os.run.has_room_light()
+	if _room.visible:
+		Ui.panel(_room, Rect2(0, 0, 98, 40), Color(1, 1, 1, 0.14) if os.run.room_dark else Color("ffd60a"), 20)
+		Ui.label(_room, "방 불 켜기" if os.run.room_dark else "방 불 끄기", Rect2(0, 0, 98, 40), 14, Color.WHITE if os.run.room_dark else Color.BLACK, 600, HORIZONTAL_ALIGNMENT_CENTER)
 	_torch.add_theme_stylebox_override("panel", Ui.box(Color("ffd60a") if os.torch_on else Color(1, 1, 1, 0.14), 18))
 	Ui.clear(_roll)
 	PhotoScene.make(_roll, os.run.library().back()["scene"], Rect2(0, 0, 52, 52)).radius = 9.0
@@ -48,7 +57,7 @@ func _process(delta: float) -> void:
 	if os.front != "camera" or os.locked:
 		return
 	_time += delta
-	_scene.position = Vector2(-24 + sin(_time * 0.9) * 5.0 + sin(_time * 2.3) * 1.6, -32 + cos(_time * 0.7) * 6.0)
+	_scene.position = Vector2(-40 + sin(_time * 0.9) * 5.0 + sin(_time * 2.3) * 1.6, -32 + cos(_time * 0.7) * 6.0)
 
 
 func _shoot() -> void:

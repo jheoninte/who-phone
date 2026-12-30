@@ -3,7 +3,7 @@ extends Node
 ## Keeps the running case on disk, so closing the page or the app never loses progress.
 
 ## Raise this when saved cases stop matching the story data. Older files then start over.
-const VERSION := 7
+const VERSION := 8
 
 ## Tests point this elsewhere so they never touch a real game.
 static var folder := "user://"

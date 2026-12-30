@@ -96,6 +96,7 @@ func story_waiting() -> bool:
 
 ## Called after anything that may have completed the picture. Cases decide what comes next.
 func progressed() -> void:
+	check_inquiry()
 	check_choice()
 	check_morning()
 
@@ -135,7 +136,21 @@ func photo_seen(pid: String) -> void:
 
 
 func place_seen(place_id: String) -> void:
+	run.place_read[place_id] = true
 	run.mark_place(place_id)
+
+
+## An installed app, or the call list, that can be sent as a record from now on.
+func pocket_seen(kind: String) -> void:
+	run.pocket_read[kind] = true
+
+
+## The player switched the light of their own room from the camera.
+func room_light(on: bool) -> void:
+	run.room_dark = not on
+	os.sound.play("lock", -4.0)
+	os.refresh_app("camera")
+	progressed()
 
 
 func note_opened() -> void:
@@ -171,12 +186,16 @@ func evidence_sent(tid: String, item_id: String) -> void:
 	run.send_evidence(tid, item, StoryClock.clock_text())
 	os.sound.play("sent", -9.0)
 	os.refresh_app("messages")
-	var reply := CaseFile.current.reaction(tid, item_id, run, again)
+	var judged := run.awaits_record(tid)
+	var reply := run.judge(item_id) if judged else CaseFile.current.reaction(tid, item_id, run, again)
+	if judged:
+		os.refresh_app("messages")
 	var answer := str(reply.get("answer", ""))
 	if answer == "":
 		_after_answer(reply)
 		return
-	run.mark_shown(tid, item_id)
+	if not judged:
+		run.mark_shown(tid, item_id)
 	after(1.1, func() -> void: os.show_typing(tid, true))
 	later(2.4 + minf(answer.length() * 0.05, 1.8), _answer.bind(tid, reply))
 
@@ -184,6 +203,8 @@ func evidence_sent(tid: String, item_id: String) -> void:
 func reply_sent(tid: String, reply: Dictionary) -> void:
 	run.track_once("reply_sent", tid)
 	run.send_reply(tid, reply["label"], StoryClock.clock_text())
+	if reply.has("deduce"):
+		run.hold_choices(tid)
 	os.sound.play("sent", -9.0)
 	os.refresh_app("messages")
 	var answer := str(reply["answer"])
@@ -203,7 +224,11 @@ func _answer(tid: String, reply: Dictionary) -> void:
 
 
 func _after_answer(reply: Dictionary) -> void:
-	if reply.has("morning"):
+	if reply.has("deduce"):
+		_judge_answer(reply)
+	elif reply.has("proved"):
+		_judge_record(reply["proved"])
+	elif reply.has("morning"):
 		run.choose_morning(reply["morning"])
 		later(3.0, _show_card.bind("morning"))
 	elif reply.has("ending"):
@@ -213,6 +238,67 @@ func _after_answer(reply: Dictionary) -> void:
 		later(5.4 if reply.has("last_word") else 3.0, _show_card.bind("branch"))
 	else:
 		progressed()
+
+
+# --- The inquiry ------------------------------------------------------------
+
+func check_inquiry() -> void:
+	if run.can_start_inquiry() and not is_coming(_start_inquiry):
+		later(7.0, _start_inquiry)
+
+
+func _start_inquiry() -> void:
+	if os.ending.visible or os.phone_call.visible or is_coming(_answer):
+		later(2.0, _start_inquiry)
+		return
+	run.start_inquiry()
+	_lead_in()
+
+
+func _lead_in() -> void:
+	var wait := 0.2
+	for line in run.current_step().get("lead", []):
+		later(wait, message.bind(run.inquiry_thread(), line))
+		wait += 2.4
+	later(wait, _ask_step)
+
+
+func _ask_step() -> void:
+	run.open_step()
+	message(run.inquiry_thread(), run.current_step()["ask"])
+
+
+func _judge_answer(reply: Dictionary) -> void:
+	var tid := run.inquiry_thread()
+	if not reply["deduce"]:
+		run.miss()
+		run.thread_by_id(tid)["replies"] = run.inquiry_left
+		os.refresh_app("messages")
+	elif run.current_step().get("proof", []).is_empty():
+		_judge_record(true)
+	else:
+		run.inquiry_proving = true
+		os.refresh_app("messages")
+
+
+func _judge_record(proved: bool) -> void:
+	if not proved:
+		run.miss()
+		run.inquiry_proving = true
+		os.refresh_app("messages")
+		return
+	Analytics.track("deduction", CaseFile.current.id, "%s_%d" % [run.inquiry_moment, run.inquiry_step + 1])
+	if not run.close_step():
+		later(2.6, _lead_in)
+		return
+	os.refresh_app("messages")
+	inquiry_closed(run.inquiry_moment)
+	progressed()
+
+
+## Everything has been answered. Cases use it for what that changes.
+func inquiry_closed(_moment: String) -> void:
+	pass
 
 
 # --- The two questions ------------------------------------------------------
@@ -286,17 +372,38 @@ func _show_card(kind: String) -> void:
 			_show_ending(run.ending_id)
 		"morning":
 			_show_ending(run.morning_ending)
+		"epilogue":
+			var last: Dictionary = CaseFile.current.epilogue
+			os.ending.present(last, last["next"], _on_to_the_next, true, "기록 다시 보기", _after_last_card)
 
 
 func _show_ending(ending_id: String) -> void:
 	EndingRecord.add(ending_id)
 	var card := CaseFile.current.ending(ending_id)
 	card["body"] += run.closing_note(ending_id)
+	card["note"] = run.deduction_note()
 	if ending_id == CaseFile.current.continues:
 		os.ending.present(card, CaseFile.current.continue_label, _begin_morning)
 	else:
 		run.track_once("case_complete", ending_id)
-		os.ending.present(card, "기록 다시 보기", _after_last_card, true)
+		if _epilogue_after(ending_id):
+			os.ending.present(card, "기록 하나가 더 있습니다", _show_card.bind("epilogue"), true)
+		else:
+			os.ending.present(card, "기록 다시 보기", _after_last_card, true)
+
+
+## After the ending it belongs to, and after whichever last ending the player reaches first.
+func _epilogue_after(ending_id: String) -> bool:
+	var case := CaseFile.current
+	if case.epilogue.is_empty():
+		return false
+	var others := Array(EndingRecord.seen_in(case)).filter(func(id: String) -> bool: return id != ending_id and id != case.continues)
+	return others.is_empty() or ending_id == case.epilogue["ending"]
+
+
+func _on_to_the_next() -> void:
+	run.card = ""
+	os.put_down()
 
 
 func _after_last_card() -> void:

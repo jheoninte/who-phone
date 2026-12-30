@@ -1,12 +1,13 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . res://tests/playthrough.tscn -- [--shots=/dir] [--fast=6] [--only=edges|tour|switcher|endings|album|sender|saves|rewind|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|pressure|addressee_records|room|dorm|taxi]
+## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=edges|tour|switcher|endings|album|sender|saves|rewind|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|pressure|addressee_records|room|dorm|taxi]
 
 var phone: PhoneShell
 var shots := ""
 var shot_count := 0
 var fast := 1.0
 var only := ""
+var quick := false
 var failed := false
 var finished := false
 ## Every analytics event so far, as "name:case:detail".
@@ -21,6 +22,11 @@ func _ready() -> void:
 			fast = float(arg.trim_prefix("--fast="))
 		if arg.begins_with("--only="):
 			only = arg.trim_prefix("--only=")
+	## With --fixed-fps 60, frames nobody looks at are not drawn, so a run takes seconds instead of minutes.
+	quick = "--quick" in OS.get_cmdline_user_args()
+	RenderingServer.render_loop_enabled = not quick
+	if quick:
+		OS.low_processor_usage_mode = false
 	IntroScreen.skip = true
 	Analytics.tracked.connect(func(event_name: String, case_id: String, detail: String) -> void:
 		events.append("%s:%s:%s" % [event_name, case_id, detail]))
@@ -180,14 +186,28 @@ func story() -> void:
 	await snap("map")
 	await check_drawn("map", Rect2(20, 120, 350, 300))
 	await swipe(Vector2(250, 300), Vector2(120, 200), 0.2)
-	await tap_text("성미산로 맞은편")
+	await tap_text("성미산로 12, 3층")
 	await wait(0.8)
 	await snap("map_place")
 	await tap_text("×")
 	await go_home()
+	await tap_text("메모")
+	await wait(0.8)
+	await tap_text("주소 폴더")
+	await wait(0.6)
+	await snap("folder_note")
+	await go_home()
 	await tap(Vector2(27 + 184 + 30, 773))
 	await wait(0.8)
 	await snap("mail")
+	await tap_text("배송 완료")
+	await wait(0.6)
+	await tap_text("편지함")
+	await wait(0.6)
+	await tap_text("보상 판매 취소 안내")
+	await wait(0.6)
+	await tap_text("편지함")
+	await wait(0.6)
 	await tap_text("이 주소의 거주자에게")
 	await wait(0.7)
 	await snap("mail_locked")
@@ -196,7 +216,29 @@ func story() -> void:
 	check("letter open", phone.run.mail_opened)
 	await snap("mail_open")
 	await go_home()
-	await until("choice", banner_up)
+	await guess_wrong("맞은편 건물이요.")
+	check("no question before the inquiry is over", not phone.run.can_offer_choice())
+	await go_home()
+	await shoot_room(false)
+	await deduce("제 방이요. 302호.", "지금 이 방", "deduce_1")
+	await until("the second question", func() -> bool: return phone.run.inquiry_step == 1 and phone.run.inquiry_open)
+	await go_home()
+	await shoot_room(true)
+	await until("he notices the dark", func() -> bool: return phone.run.dark_seen)
+	await wait(0.6)
+	await snap("he_notices")
+	await deduce("벽의 검은 어댑터요.", "불 끈 방", "deduce_2")
+	check("the room is still dark", phone.run.room_dark)
+	await go_home()
+	phone.open_app("camera")
+	await wait(0.8)
+	await tap_text("방 불 켜기")
+	await until("he sees the light come back", func() -> bool: return phone.run.thread_by_id("yunjae")["messages"].any(func(entry: Dictionary) -> bool: return entry["text"] == AddresseeCase.LIT_AGAIN))
+	await deduce("윤재 씨요.", "배송 완료", "deduce_3")
+	await until("he tells on her", func() -> bool: return phone.run.accused)
+	await deduce("안 들어갔다는 줄이요.", "성미산로 12, 3층", "deduce_4")
+	await go_home()
+	await until("choice", func() -> bool: return phone.run.choice_offered and banner_up())
 	await reply_unknown("불은 켜 둘게요.", "choice")
 	await until("light ending", func() -> bool: return phone.ending.visible, 40)
 	await wait(6.0)
@@ -230,14 +272,39 @@ func story() -> void:
 	await wait(1.0)
 	await snap("cloud_open")
 	check("vault open", phone.run.cloud_opened)
-	await until("morning question", banner_up)
-	await reply_unknown("들어갔다는 기록을 봤어요.", "morning_choice")
+	await go_home()
+	phone.open_app("mail")
+	await wait(0.8)
+	await tap_text("편지함")
+	await wait(0.6)
+	await tap_text("접수 확인")
+	await wait(0.6)
+	await snap("fifth")
+	await go_home()
+	await deduce("한서윤 씨죠.", "보상 판매 취소 안내", "deduce_morning")
+	await deduce("다른 집으로 보냈어요.", "접수 확인", "deduce_fifth")
+	await go_home()
+	await until("morning question", func() -> bool: return phone.run.morning_asked and banner_up())
+	await reply_unknown("같이 경찰서로 가요.", "morning_choice")
 	await until("next day card", func() -> bool: return phone.ending.visible, 40)
 	await wait(5.0)
 	await snap("next_day")
+	await tap_text("기록 하나가 더 있습니다")
+	await wait(6.5)
+	await snap("epilogue")
+	check("the fifth address leads to the next case", find_label(phone.ending, "다음 사건 보기") != null)
+	await load_game(tap_text.bind("다음 사건 보기"))
+	check("and opens the case list", phone == null)
 	check_events("analytics follows the whole night once", [
 		"prologue_skip:addressee:1", "unlock_fail:addressee:1", "unlock_ok:addressee:", "call_done:addressee:accepted",
-		"reply_sent:addressee:yunjae", "night_question:addressee:", "ending_chosen:addressee:light", "morning_start:addressee:",
+		"reply_sent:addressee:yunjae",
+		"evidence_sent:addressee:cam:room", "deduction:addressee:night_1",
+		"evidence_sent:addressee:cam:room_dark", "deduction:addressee:night_2",
+		"evidence_sent:addressee:mail:parcel", "deduction:addressee:night_3",
+		"evidence_sent:addressee:place:night", "deduction:addressee:night_4",
+		"night_question:addressee:", "ending_chosen:addressee:light", "morning_start:addressee:",
+		"evidence_sent:addressee:mail:trade", "deduction:addressee:morning_1",
+		"evidence_sent:addressee:mail:quick", "deduction:addressee:morning_2",
 		"case_complete:addressee:truth",
 	])
 	finished = true
@@ -247,7 +314,7 @@ func story() -> void:
 func edges() -> void:
 	await until("first contact arrives", func() -> bool: return not phone.lock.asleep)
 	await wait(0.6)
-	await tap_text("서윤아 전화 좀 받아. 집 앞이야?")
+	await tap_text("서윤아 전화 좀 받아. 지금 어디야?")
 	await wait(0.6)
 	await digits("0308")
 	await wait(1.0)
@@ -263,7 +330,7 @@ func edges() -> void:
 	await digits("0308")
 	await wait(1.0)
 	check("returns to the open app", phone.front == "messages")
-	await tap_text("문 앞의 폰은 제가 가지고 있습니다.")
+	await tap_text("누구세요?")
 	await wait(0.2)
 	await go_home()
 	check("unsent draft is not a reply", phone.run.replied.is_empty())
@@ -311,6 +378,7 @@ func edges() -> void:
 	await wait(0.6)
 	await tap_text("이 주소의 거주자에게")
 	await wait(0.5)
+	skip_inquiry()
 	await digits("0109")
 	await until("choice", banner_up)
 	await reply_unknown("경찰에 알릴게요.", "police")
@@ -392,6 +460,62 @@ func reply_unknown(text: String, name: String, tid := "unknown") -> void:
 	await tap_node(phone.cards["messages"].view._send)
 
 
+## Answers one question of the inquiry on screen: picks the choice, then sends the record that proves it.
+func deduce(choice: String, record: String, shot := "") -> void:
+	await until("a question can be answered", func() -> bool: return phone.run.inquiry_open and not phone.run.inquiry_proving)
+	var step: int = phone.run.inquiry_step
+	var tid: String = phone.run.inquiry_thread()
+	if not phone.is_reading(tid):
+		phone.open_app("messages", {"thread": tid})
+	await wait(1.4)
+	if shot != "":
+		await snap(shot)
+	await tap_text(choice)
+	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
+	await tap_node(phone.cards["messages"].view._send)
+	await until("they ask for the record", func() -> bool: return phone.run.inquiry_proving)
+	await wait(0.6)
+	if shot != "":
+		await snap(shot + "_proof")
+	await send_record(record)
+	await until("answered with " + record, func() -> bool: return phone.run.inquiry_step > step or phone.run.inquiry_proving == true and phone.run.beats.is_empty())
+	check("%s proves '%s'" % [record, choice], phone.run.inquiry_step == step + 1)
+
+
+## Photographs the player's own room, with the light on or off.
+func shoot_room(dark: bool) -> void:
+	phone.open_app("camera")
+	await wait(0.9)
+	if dark:
+		await tap_text("방 불 끄기")
+		await wait(0.4)
+	await snap("camera_dark" if dark else "camera_room")
+	var count: int = phone.run.captures.size()
+	await tap(Vector2(195, 720))
+	await wait(0.4)
+	check("the room is photographed", phone.run.captures.size() == count + 1 and phone.run.captures.back()["scene"] == ("room_dark" if dark else "room"))
+	await go_home()
+
+
+## A choice that is wrong keeps the question on screen.
+func guess_wrong(choice: String) -> void:
+	await until("a question is open", func() -> bool: return phone.run.inquiry_open)
+	var step: int = phone.run.inquiry_step
+	var misses: int = phone.run.inquiry_misses[phone.run.inquiry_moment]
+	phone.open_app("messages", {"thread": phone.run.inquiry_thread()})
+	await wait(1.2)
+	await tap_text(choice)
+	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
+	await tap_node(phone.cards["messages"].view._send)
+	await until("they correct the answer", func() -> bool: return phone.run.inquiry_misses[phone.run.inquiry_moment] == misses + 1)
+	check("the question stays", phone.run.inquiry_step == step and phone.run.thread_by_id(phone.run.inquiry_thread())["replies"].size() == 2)
+
+
+## For runs that start from a prepared case and only care about what follows.
+func skip_inquiry(moment := "night") -> void:
+	phone.run.inquiry_solved[moment] = true
+
+
 func phone_open_last_photo() -> void:
 	var library := phone.run.library()
 	await phone_open_photo_at(library.size() - 1)
@@ -446,11 +570,19 @@ func check(what: String, good: bool) -> void:
 		await snap("fail_" + what.replace(" ", "_"))
 
 
+## Waits for a real frame. A quick run draws a few first, so that nothing on it is stale.
+func drawn() -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in 3 if quick else 1:
+		await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = not quick
+
+
 ## A picture that failed to draw leaves one flat colour behind.
 func check_drawn(what: String, area: Rect2) -> void:
 	var scene := get_tree().current_scene
 	scene.queue_redraw()
-	await RenderingServer.frame_post_draw
+	await drawn()
 	var picture := get_viewport().get_texture().get_image()
 	var frame := area if phone == null else phone.get_global_transform() * area
 	var tones := {}
@@ -531,7 +663,7 @@ func snap(name: String) -> void:
 	if shots == "":
 		return
 	get_tree().current_scene.queue_redraw()
-	await RenderingServer.frame_post_draw
+	await drawn()
 	shot_count += 1
 	get_viewport().get_texture().get_image().save_png("%s/%02d_%s.png" % [shots, shot_count, name])
 
@@ -576,6 +708,7 @@ func endings() -> void:
 		await wait(1.0)
 		phone.run.ended = true
 		phone.run.mail_opened = true
+		skip_inquiry()
 		if want[2]:
 			phone.run.choose_ending("light")
 			phone.run.offer_morning()
@@ -721,7 +854,7 @@ func saves() -> void:
 	await wait(0.7)
 	await tap_text("잠긴 메모")
 	await wait(0.6)
-	check("note stays open", find_label(phone, "윤재에게는 말하지 말 것.\n302호의 불은 내가 켜 두고 나왔다.") != null)
+	check("note stays open", find_label(phone, "윤재에게는 말하지 말 것.\n302호의 불은 내가 켜 두고 나왔다.\n\n그 사람은 불이 켜진 집에는 들어가지 않는다.\n사람이 있다는 뜻이니까.") != null)
 	await until("final message arrives", func() -> bool: return phone.run.final_sent)
 	phone.side_button()
 	await reopen("while locked")
@@ -746,6 +879,25 @@ func saves() -> void:
 	await wait(0.5)
 	await digits("0109")
 	await wait(0.8)
+	await reopen("before the inquiry")
+	await until("the inquiry starts", func() -> bool: return phone.run.inquiry_open)
+	await reopen("with the inquiry unanswered")
+	phone.open_app("messages", {"thread": "unknown"})
+	await wait(1.0)
+	await tap_text("제 방이요. 302호.")
+	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
+	await tap_node(phone.cards["messages"].view._send)
+	await reopen("before they ask for the record")
+	await until("the record is still asked for", func() -> bool: return phone.run.inquiry_proving)
+	await reopen("with the record still owed")
+	phone.director.place_seen("night")
+	phone.open_app("messages", {"thread": "unknown"})
+	await wait(1.0)
+	await send_record("성미산로 12, 3층")
+	await reopen("before the record is judged")
+	await until("the next question comes", func() -> bool: return phone.run.inquiry_step == 1 and phone.run.inquiry_open)
+	skip_inquiry()
+	phone.director.check_choice()
 	await reopen("before the question")
 	await until("question", func() -> bool: return phone.run.choice_offered)
 	await reopen("with the question unanswered")
@@ -767,6 +919,7 @@ func saves() -> void:
 	await wait(0.6)
 	await digits("0308")
 	await wait(1.0)
+	skip_inquiry("morning")
 	phone.director.photo_seen("p7")
 	phone.director.cloud_opened()
 	phone.director.mail_seen(CaseFile.current.morning_mail())
@@ -774,14 +927,19 @@ func saves() -> void:
 	await until("morning question", func() -> bool: return phone.run.morning_asked)
 	phone.open_app("messages", {"thread": "unknown"})
 	await wait(0.8)
-	await tap_text("들어갔다는 기록을 봤어요.")
+	await tap_text("같이 경찰서로 가요.")
 	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
 	await tap_node(phone.cards["messages"].view._send)
 	await until("morning chosen", func() -> bool: return phone.run.morning_ending == "truth")
 	await reopen("before the last card")
 	await until("last card", func() -> bool: return phone.ending.visible)
 	await reopen("on the last card")
-	check("last card still there", phone.ending.visible and find_label(phone.ending, "다음 날") != null)
+	check("last card still there", phone.ending.visible and find_label(phone.ending, "수신인") != null)
+	await wait(6.0)
+	await tap_text("기록 하나가 더 있습니다")
+	await wait(0.4)
+	await reopen("on the epilogue")
+	check("the epilogue is still there", find_label(phone.ending, "다섯 번째 주소") != null)
 	await wait(6.0)
 	await tap_text("기록 다시 보기")
 	await wait(1.0)
@@ -834,6 +992,7 @@ func rewind() -> void:
 	phone.run.call_handled = true
 	phone.run.ended = true
 	phone.run.mail_opened = true
+	skip_inquiry()
 	phone.director.check_choice()
 	await until("night question", func() -> bool: return phone.run.checkpoints.has("night"))
 	phone.open_app("messages", {"thread": "unknown"})
@@ -853,6 +1012,7 @@ func rewind() -> void:
 	check("only the question is left to answer", phone.run.ending_id == "" and phone.run.card == "" and phone.run.beats.is_empty())
 	check("sound setting stays as it is now", is_equal_approx(phone.sound.volume, level))
 	await answer("경찰에 알릴게요.", "police")
+	check("the epilogue is not repeated for every ending", find_label(phone.ending, "기록 하나가 더 있습니다") == null)
 	await tap_text("기록 다시 보기")
 	await wait(1.0)
 	await reopen("with a question to go back to")
@@ -869,13 +1029,14 @@ func rewind() -> void:
 	await wait(0.6)
 	await digits("0308")
 	await wait(1.0)
+	skip_inquiry("morning")
 	phone.director.photo_seen("p7")
 	phone.director.cloud_opened()
 	phone.director.mail_seen(CaseFile.current.morning_mail())
 	await until("morning question", func() -> bool: return phone.run.checkpoints.has("morning"))
 	phone.open_app("messages", {"thread": "unknown"})
 	await answer("문을 열게요.", "open")
-	for next in [["불은 그대로 둘게요.", "stay"], ["들어갔다는 기록을 봤어요.", "truth"]]:
+	for next in [["불은 그대로 둘게요.", "stay"], ["같이 경찰서로 가요.", "truth"]]:
 		await tap_text("다른 결말 보기")
 		await wait(0.5)
 		await back_to("morning")
@@ -1353,8 +1514,8 @@ func shelf() -> void:
 	check("the list comes first", phone == null and game._shelf.visible)
 	await wait(0.4)
 	await snap("list")
-	check("the list names the free case genre", find_label(get_tree().current_scene, "대조 추리 · 입문 · 주소 · 낯선 연락") != null)
-	check("the list warns about the free case", find_label(get_tree().current_scene, "낯선 번호와 지켜보는 시선을 다룹니다.") != null)
+	check("the list names the free case genre", find_label(get_tree().current_scene, "모순 추리 · 입문 · 침입 · 정체") != null)
+	check("the list warns about the free case", find_label(get_tree().current_scene, "주거 침입과 몰래 설치된 카메라를 다룹니다.") != null)
 	await check_drawn("case list", Rect2(20, 140, 350, 300))
 	await scroll_list(1)
 	var last: Button = find_open_buttons().back()
@@ -1421,14 +1582,14 @@ func shelf() -> void:
 	check("a started case can be continued", find_open_buttons().map(func(button: Button) -> String: return button.text) == ["폰 열기", "이어하기", "폰 열기", "폰 열기", "폰 열기"])
 	await open_from_list(0)
 	check("a fresh case 1 starts with the prologue", get_tree().current_scene._prologue != null)
-	check("the first case prologue names the address", find_label(get_tree().current_scene, "이 주소로 온 폰") != null)
+	check("the first case prologue names the address", find_label(get_tree().current_scene, "불을 끄지 마세요") != null)
 	await snap("prologue_case1")
 	for page in 3:
 		await prologue_swipe(-1)
-	check("the fourth prologue page is reachable by swiping", find_label(get_tree().current_scene, "누구한테도 말하지 마") != null)
+	check("the fourth prologue page is reachable by swiping", find_label(get_tree().current_scene, "켜진 창은 하나") != null)
 	await snap("prologue_case1_4")
 	await prologue_swipe(-1)
-	check("the fifth prologue page is reachable by swiping", find_label(get_tree().current_scene, "전원을 끄지 말 것") != null)
+	check("the fifth prologue page is reachable by swiping", find_label(get_tree().current_scene, "밤 11시 17분") != null)
 	await snap("prologue_case1_5")
 	await load_game(tap_scene.bind("사건 목록"))
 	check("the prologue can put the case down", phone == null and get_tree().current_scene._shelf != null)
@@ -1438,7 +1599,7 @@ func shelf() -> void:
 		await tap_scene("계속")
 		await prologue_idle()
 		await snap("prologue_case1_%d" % (page + 2))
-	check("the last page is the note", find_label(get_tree().current_scene, "전원을 끄지 말 것") != null)
+	check("the last page puts the phone on the table", find_label(get_tree().current_scene, "밤 11시 17분") != null)
 	await tap_scene("폰 열기")
 	await until("first phone opens", func() -> bool: return get_tree().current_scene._phone != null)
 	phone = get_tree().current_scene._phone
@@ -1891,24 +2052,19 @@ func send_record(title: String) -> void:
 	while banner_up() and left > 0.0:
 		await wait(0.2)
 		left -= 0.2
-	var row := find_label(phone, title)
+	var row := find_label(phone.cards["messages"], title)
 	if row == null:
 		check("find '%s'" % title, false)
 		return
-	var spot: Vector2 = phone.get_global_transform().affine_inverse() * (row.get_global_transform() * (row.size * 0.5))
-	var guard := 8
-	while (spot.y < 130.0 or spot.y > 760.0) and guard > 0:
-		if spot.y > 760.0:
-			await swipe(Vector2(195, 640), Vector2(195, 360), 0.2)
-		else:
-			await swipe(Vector2(195, 280), Vector2(195, 460), 0.2)
-		await wait(0.35)
-		row = find_label(phone, title)
-		if row == null:
-			break
-		spot = phone.get_global_transform().affine_inverse() * (row.get_global_transform() * (row.size * 0.5))
-		guard -= 1
-	await tap_text(title)
+	## Swipes overshoot a long list, so the row is brought to the middle directly. The tap is real.
+	var list: Node = row
+	while not list is Pan:
+		list = list.get_parent()
+	var pan: Pan = list
+	var down: float = (pan.content.get_global_transform().affine_inverse() * (row.get_global_transform() * Vector2.ZERO)).y
+	pan.jump_to(clampf(down - pan.size.y * 0.5, 0.0, pan.limit()))
+	await wait(0.3)
+	await tap_node(row)
 	await wait(0.6)
 
 
@@ -1994,7 +2150,7 @@ func addressee_records() -> void:
 	phone.open_app("messages", {"thread": "yunjae"})
 	await wait(0.8)
 	await send_record("빈 방")
-	await until("he does not know the room", func() -> bool: return phone.run.thread_by_id("yunjae")["messages"].back()["text"].begins_with("그 방은"))
+	await until("he wants the room photo gone", func() -> bool: return phone.run.thread_by_id("yunjae")["messages"].back()["text"].begins_with("그건 어디서"))
 	await snap("room_to_yunjae")
 	await edge_back()
 	await wait(0.5)

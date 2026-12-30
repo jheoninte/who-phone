@@ -55,6 +55,13 @@ var read_mail: Array = []
 var moments := {}
 ## The night ending that goes on to the morning.
 var continues := ""
+## "night" and "morning": thread and steps. Someone asks what the records mean, and the player answers
+## with a reply and then with the record that proves it. The story question waits until every step is solved.
+## A step has ask, choices, proof (record ids that prove it), done, weak and hint, and may have:
+## lead (lines sent first), near (record id -> a closer reply than weak), and prompt (asks for the record).
+var inquiry := {}
+## Shown once after a last ending, to point at the next case: title, body, ending (always shown after it), next.
+var epilogue := {}
 var continue_label := "다음 날 아침"
 var morning_photo_id := ""
 var morning_messages: Array = []
@@ -80,6 +87,7 @@ var weather := {}
 var memory := {}
 var note_widget := {}
 var agenda := ""
+## scene, title and caption of what the camera sees. "dark" is the same room with its light off, "morning" the next day.
 var camera := {}
 var first_shot := 0
 var wifi := {}

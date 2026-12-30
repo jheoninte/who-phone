@@ -47,14 +47,16 @@ func _show(item: Dictionary) -> void:
 func _file_page(item: Dictionary) -> TouchArea:
 	var node := page(Color.WHITE)
 	back_button(node, "클라우드")
-	Ui.label(node, item["title"], Rect2(20, 108, Ui.W - 40, 40), 25, Ui.INK, 700)
-	var y := 158.0
+	var pan := Pan.make(node, Rect2(0, 98, Ui.W, Ui.H - 98))
+	Ui.label(pan.content, item["title"], Rect2(20, 10, Ui.W - 40, 40), 25, Ui.INK, 700)
+	var y := 60.0
 	if item["locked"]:
-		PhotoScene.make(node, item["photo"], Rect2(20, y, 120, 160)).radius = 10.0
-		Ui.label(node, item["photo_name"], Rect2(154, y + 4, 210, 24), 15, Ui.INK, 600)
-		Ui.para(node, item["photo_facts"], Vector2(154, y + 30), 210, 14, Ui.GRAY)
+		PhotoScene.make(pan.content, item["photo"], Rect2(20, y, 120, 160)).radius = 10.0
+		Ui.label(pan.content, item["photo_name"], Rect2(154, y + 4, 210, 24), 15, Ui.INK, 600)
+		Ui.para(pan.content, item["photo_facts"], Vector2(154, y + 30), 210, 14, Ui.GRAY)
 		y += 180.0
-	Ui.para(node, item["body"], Vector2(20, y), Ui.W - 40, 17, Ui.INK, 400, HORIZONTAL_ALIGNMENT_LEFT, 5)
+	var body := Ui.para(pan.content, item["body"], Vector2(20, y), Ui.W - 40, 17, Ui.INK, 400, HORIZONTAL_ALIGNMENT_LEFT, 5)
+	pan.set_extent(maxf(y + body.size.y + 60.0, pan.size.y + 1.0))
 	os.director.cloud_seen(str(item["id"]))
 	if item["locked"]:
 		os.director.cloud_opened()

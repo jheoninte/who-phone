@@ -5,6 +5,7 @@ extends AppView
 
 func build() -> void:
 	var pocket: Dictionary = CaseFile.current.pockets.get(kind, {"title": HomeScreen.NAMES.get(kind, kind), "rows": []})
+	os.director.pocket_seen(kind)
 	match kind:
 		"music":
 			_music(pocket)

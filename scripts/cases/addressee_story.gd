@@ -39,7 +39,7 @@ func minute_passed() -> void:
 		return
 	var thread: Dictionary = run.thread_by_id("yunjae")
 	var last := "" if thread["messages"].is_empty() else str(thread["messages"].back()["text"])
-	var follow_up := last.begins_with("왜 안 받아") or last.begins_with("문 앞에 폰이 없어")
+	var follow_up := last.begins_with("왜 안 받아") or last.begins_with("그 폰은 탁자 위에")
 	if run.pressure == 0 and run.pressure_at == 0 and not follow_up:
 		return
 	if run.pressure_at == 0:
@@ -119,3 +119,37 @@ func _after_answer(reply: Dictionary) -> void:
 		run.mom_told = true
 		run.mom_at = StoryClock.total() + 5
 	super(reply)
+
+
+# --- The dark room ----------------------------------------------------------
+
+func room_light(on: bool) -> void:
+	super(on)
+	if run.ending_id != "" or not run.call_handled or run.dark_over:
+		return
+	if on:
+		if run.dark_seen:
+			run.dark_over = true
+			later(2.4, message.bind("yunjae", AddresseeCase.LIT_AGAIN))
+	elif not is_coming(_dark_beat):
+		later(4.0, _dark_beat.bind(0))
+
+
+## Each line comes only while the light is still off. He stops at the door: someone may be awake.
+func _dark_beat(step: int) -> void:
+	if not run.room_dark or run.ending_id != "":
+		return
+	run.dark_seen = true
+	message(AddresseeCase.DARK_BEATS[step][0], AddresseeCase.DARK_BEATS[step][1])
+	if step + 1 < AddresseeCase.DARK_BEATS.size():
+		later(6.0, _dark_beat.bind(step + 1))
+
+
+## Before the last question of the night, 윤재 tells the one true thing that hurts 서윤.
+func _lead_in() -> void:
+	if run.inquiry_moment == "night" and run.inquiry_step == 3 and not run.accused:
+		run.accused = true
+		message("yunjae", AddresseeCase.ACCUSED)
+		later(5.0, _lead_in)
+		return
+	super()

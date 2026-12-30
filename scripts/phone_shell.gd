@@ -430,7 +430,7 @@ func open_menu() -> void:
 
 func _show_hint() -> void:
 	Analytics.track("hint_open", CaseFile.current.id)
-	alert.present("힌트", run.hint_text(not locked), [["확인", Callable()]])
+	alert.present("힌트", run.hint(not locked), [["확인", Callable()]])
 
 
 ## Corner mark on a four-digit pad. The code is shown only after the ad finishes.
@@ -449,7 +449,7 @@ func passcode_ad(parent: Control, dark: bool, top: float, code: String) -> void:
 func _watch_stall() -> void:
 	## A locked phone still needs the reminder. notify() wakes the lock screen and leaves the notice there.
 	var blocked := ending.visible or phone_call.visible or alert.visible or hint_ad.visible
-	var hint: Dictionary = run.stall_hint()
+	var hint: Dictionary = run.quiet_hint()
 	## An unread message used to hold the quiet timer at zero, so a phone left alone
 	## never raised the reminder. The reminder itself waits until the story has gone quiet.
 	if run.unread_count() > 0:

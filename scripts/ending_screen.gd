@@ -19,7 +19,7 @@ func setup(shell: PhoneShell) -> void:
 	_record = Ui.layer(self)
 
 
-func present(card: Dictionary, action_text: String, action: Callable, last := false) -> void:
+func present(card: Dictionary, action_text: String, action: Callable, last := false, second := "", second_action := Callable()) -> void:
 	Ui.clear(_stack)
 	Ui.clear(_record)
 	_stack.visible = true
@@ -27,20 +27,23 @@ func present(card: Dictionary, action_text: String, action: Callable, last := fa
 	modulate.a = 0.0
 	var show := create_tween()
 	show.tween_property(self, "modulate:a", 1.0, 1.1)
-	var y := 196.0
-	var title := Ui.label(_stack, card["title"], Rect2(32, y, Ui.W - 64, 46), 32, Color.WHITE, 600)
+	var title := Ui.label(_stack, card["title"], Rect2(32, 132, Ui.W - 64, 46), 32, Color.WHITE, 600)
 	_reveal(show, title)
-	y += 66.0
+	var pan := Pan.make(_stack, Rect2(0, 198, Ui.W, 438))
+	var y := 0.0
 	for part in str(card["body"]).split("\n\n"):
-		var text := Ui.para(_stack, part, Vector2(32, y), Ui.W - 64, 17, Color(0.86, 0.88, 0.93), 400, HORIZONTAL_ALIGNMENT_LEFT, 5)
+		var text := Ui.para(pan.content, part, Vector2(32, y), Ui.W - 64, 17, Color(0.86, 0.88, 0.93), 400, HORIZONTAL_ALIGNMENT_LEFT, 5)
 		_reveal(show, text)
 		y += text.size.y + 20.0
+	pan.set_extent(y + 12.0)
+	if str(card.get("note", "")) != "":
+		_reveal(show, Ui.label(_stack, card["note"], Rect2(32, 644, Ui.W - 64, 22), 13, Color(1, 1, 1, 0.5)))
 	var go := Ui.fill_button(_stack, action_text, Rect2(32, 676, Ui.W - 64, 52), Color(1, 1, 1, 0.16), func() -> void: _dismiss(action))
 	_reveal(show, go)
 	if last:
 		var half := (Ui.W - 64) * 0.5
 		_reveal(show, Ui.text_button(_stack, "다른 결말 보기", Rect2(32, 738, half, 44), Color(1, 1, 1, 0.7), open_record, 16))
-		_reveal(show, Ui.text_button(_stack, "사건 목록", Rect2(32 + half, 738, half, 44), Color(1, 1, 1, 0.7), os.put_down, 16))
+		_reveal(show, Ui.text_button(_stack, "사건 목록" if second == "" else second, Rect2(32 + half, 738, half, 44), Color(1, 1, 1, 0.7), os.put_down if second == "" else func() -> void: _dismiss(second_action), 16))
 
 
 func open_record() -> void:
@@ -98,9 +101,16 @@ func _reveal(show: Tween, node: Control) -> void:
 	show.tween_property(node, "modulate:a", 1.0, 0.7)
 
 
+func run_card() -> String:
+	return os.run.card
+
+
 func _dismiss(action: Callable) -> void:
+	var card := run_card()
 	if action.is_valid():
 		action.call()
+	if run_card() != "" and run_card() != card:
+		return
 	var fade := create_tween()
 	fade.tween_property(self, "modulate:a", 0.0, 0.5)
 	fade.tween_callback(func() -> void: visible = false)

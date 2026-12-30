@@ -58,6 +58,11 @@ func set_extent(value: float) -> void:
 		_set_offset(clampf(offset, 0.0, limit()))
 
 
+## Also true while it is still gliding there, so a second change does not leave the last line hidden.
+func at_end() -> bool:
+	return maxf(offset, _target) >= limit() - 4.0
+
+
 func jump_to(value: float) -> void:
 	velocity = 0.0
 	_target = -1.0

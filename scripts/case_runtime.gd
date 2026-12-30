@@ -38,6 +38,21 @@ var card := ""
 var checkpoints := {}
 ## Analytics events that count once per playthrough. Saved, so a reload does not count them again.
 var tracked := {}
+## Places and app pages the player has opened. Both can be sent as records.
+var place_read := {}
+var pocket_read := {}
+## The inquiry on screen: which moment, which step, and whether the answer still needs its record.
+var inquiry_moment := ""
+var inquiry_step := 0
+var inquiry_open := false
+var inquiry_proving := false
+## The other choices while an answer is on its way, and the replies the thread had before the inquiry.
+var inquiry_left: Array = []
+var inquiry_kept: Array = []
+var inquiry_solved := {}
+var inquiry_misses := {}
+## The light in the room where the phone is being read.
+var room_dark := false
 
 
 func _init() -> void:
@@ -130,8 +145,15 @@ func evidence() -> Array:
 		if str(photo["id"]).begins_with("shot") or str(photo["id"]).begins_with("life_"):
 			continue
 		items.append(_photo_item(photo, "사진"))
-	var known := CaseFile.current.received_photos()
 	var seen := {}
+	if CaseFile.current.camera.has("dark"):
+		for shot in captures:
+			if not seen.has(shot["scene"]):
+				seen[shot["scene"]] = true
+				var item := _photo_item(shot, "방금 찍은 사진")
+				item["id"] = "cam:" + str(shot["scene"])
+				items.append(item)
+	var known := CaseFile.current.received_photos()
 	for thread in threads:
 		for entry in thread["messages"]:
 			if entry.has("photo") and not seen.has(entry["photo"]):
@@ -159,7 +181,28 @@ func evidence() -> Array:
 		if file["locked"] and not cloud_opened:
 			continue
 		items.append({"id": "cloud:" + str(file["id"]), "kind": "클라우드", "title": file["title"], "body": file["body"], "scene": file.get("photo", "")})
+	for place in CaseFile.current.places():
+		if place_read.has(place["id"]):
+			items.append({"id": "place:" + str(place["id"]), "kind": "지도", "title": place["name"], "body": "%s\n%s" % [place["when"], place["detail"]]})
+	for kind in pocket_read:
+		if kind == "calls":
+			items.append({"id": "app:calls", "kind": "전화", "title": "최근 통화", "body": _call_lines()})
+		elif CaseFile.current.pockets.has(kind):
+			var pocket: Dictionary = CaseFile.current.pockets[kind]
+			items.append({"id": "app:" + str(kind), "kind": "앱 기록", "title": "%s 기록" % pocket["title"], "body": str(pocket.get("footer", ""))})
+	for thread in threads:
+		var heard: Array = thread["messages"].filter(func(entry: Dictionary) -> bool: return entry["from"] == "them" and str(entry["text"]) != "")
+		if heard.is_empty() or thread["unread"]:
+			continue
+		items.append({"id": "talk:" + str(thread["id"]), "kind": "대화", "title": "%s 대화" % thread["name"], "body": heard.back()["text"]})
 	return items
+
+
+func _call_lines() -> String:
+	var lines := PackedStringArray()
+	for entry in calls.slice(0, 4):
+		lines.append("%s %s %s" % [entry["time"], entry["name"], entry["kind"]])
+	return "\n".join(lines)
 
 
 func evidence_item(item_id: String) -> Dictionary:
@@ -231,13 +274,25 @@ func add_capture() -> Dictionary:
 	var reserved := str(CaseFile.current.morning_photo().get("file", "")).to_int()
 	if reserved > 0 and number >= reserved:
 		number += 1
-	var view: Dictionary = CaseFile.current.camera
+	var view := camera_view()
 	var photo := {
 		"id": "shot%d" % number, "title": view["title"], "scene": view["scene"], "taken": "%s %s" % [StoryClock.date_of(StoryClock.day), StoryClock.clock_text()],
 		"place": "위치 없음", "file": "IMG_%d.JPG" % number, "caption": view["caption"],
 	}
 	captures.append(photo)
 	return photo
+
+
+func has_room_light() -> bool:
+	return CaseFile.current.camera.has("dark") and not morning
+
+
+## What this phone's own camera sees right now.
+func camera_view() -> Dictionary:
+	var view: Dictionary = CaseFile.current.camera
+	if morning and view.has("morning"):
+		return view["morning"]
+	return view["dark"] if room_dark and view.has("dark") else view
 
 
 func library() -> Array:
@@ -284,6 +339,126 @@ func can_offer_choice() -> bool:
 	return false
 
 
+# --- The inquiry ------------------------------------------------------------
+
+## The night's records are in and everyone is in place. Each case decides.
+func ready_for_inquiry() -> bool:
+	return false
+
+
+func can_start_inquiry() -> bool:
+	var moment := "morning" if morning else "night"
+	if not CaseFile.current.inquiry.has(moment) or inquiry_solved.has(moment) or inquiry_moment == moment:
+		return false
+	return _morning_records() if morning else ready_for_inquiry()
+
+
+func solved(moment: String) -> bool:
+	return not CaseFile.current.inquiry.has(moment) or inquiry_solved.has(moment)
+
+
+func inquiry_thread() -> String:
+	return CaseFile.current.inquiry[inquiry_moment]["thread"] if inquiry_moment != "" else ""
+
+
+func inquiry_steps() -> Array:
+	return CaseFile.current.inquiry[inquiry_moment]["steps"] if inquiry_moment != "" else []
+
+
+## The step still waiting for an answer, or nothing.
+func current_step() -> Dictionary:
+	if inquiry_moment == "" or inquiry_solved.has(inquiry_moment):
+		return {}
+	return inquiry_steps()[inquiry_step]
+
+
+func awaits_record(tid: String) -> bool:
+	return inquiry_proving and inquiry_open and tid == inquiry_thread()
+
+
+func start_inquiry() -> void:
+	inquiry_moment = "morning" if morning else "night"
+	inquiry_step = 0
+	inquiry_proving = false
+	inquiry_kept = thread_by_id(inquiry_thread())["replies"].duplicate(true)
+	inquiry_misses[inquiry_moment] = 0
+
+
+## Choices stay until the right one is sent, so a wrong answer can be corrected.
+func open_step() -> void:
+	inquiry_open = true
+	inquiry_proving = false
+	var choices: Array = current_step()["choices"].duplicate(true)
+	for choice in choices:
+		choice["stays"] = true
+		choice["deduce"] = choice.get("right", false)
+	thread_by_id(inquiry_thread())["replies"] = choices
+
+
+## Nothing else can be answered while they are reading this one.
+func hold_choices(tid: String) -> void:
+	inquiry_left = thread_by_id(tid)["replies"]
+	thread_by_id(tid)["replies"] = []
+
+
+func judge(item_id: String) -> Dictionary:
+	var step := current_step()
+	inquiry_proving = false
+	if item_id in step["proof"]:
+		return {"answer": step["done"], "proved": true}
+	return {"answer": step.get("near", {}).get(item_id, step["weak"]), "proved": false}
+
+
+## True once the last step of this moment is solved.
+func close_step() -> bool:
+	inquiry_open = false
+	inquiry_proving = false
+	inquiry_step += 1
+	if inquiry_step < inquiry_steps().size():
+		return false
+	inquiry_solved[inquiry_moment] = true
+	thread_by_id(inquiry_thread())["replies"] = inquiry_kept
+	inquiry_kept = []
+	return true
+
+
+func miss() -> void:
+	inquiry_misses[inquiry_moment] = int(inquiry_misses.get(inquiry_moment, 0)) + 1
+
+
+## How well the player read the phone, for the ending card.
+func deduction_note() -> String:
+	var asked := 0
+	var missed_answers := 0
+	for moment in inquiry_solved:
+		asked += CaseFile.current.inquiry[moment]["steps"].size()
+		missed_answers += int(inquiry_misses.get(moment, 0))
+	if asked == 0:
+		return ""
+	if missed_answers == 0:
+		return "추리 기록 · 물음 %d개를 헛짚지 않고 풀었습니다." % asked
+	return "추리 기록 · 물음 %d개, 헛짚은 답 %d번" % [asked, missed_answers]
+
+
+## The hint for the question on screen comes before the case's own hint.
+func hint(unlocked: bool) -> String:
+	var step := current_step()
+	if not unlocked or step.is_empty() or not inquiry_open:
+		return hint_text(unlocked)
+	if inquiry_proving:
+		return str(step["hint"]) + "\n\n대화의 ＋ 를 눌러 그 기록을 보내면 됩니다. 앱에서 한 번 열어 본 기록만 보낼 수 있습니다."
+	return str(step["hint"])
+
+
+func quiet_hint() -> Dictionary:
+	if current_step().is_empty() or not inquiry_open:
+		return stall_hint()
+	var who := str(thread_by_id(inquiry_thread())["name"])
+	if inquiry_proving:
+		return stall_note("messages", "메시지", "%s 대화에서 근거가 되는 기록을 보내 보세요." % who)
+	return stall_note("messages", "메시지", "%s 대화에 답할 물음이 남아 있습니다." % who)
+
+
 func question(moment: String) -> String:
 	return CaseFile.current.moments[moment]["question"]
 
@@ -305,7 +480,11 @@ func begin_morning(clock: String) -> void:
 
 
 func can_offer_morning() -> bool:
-	return morning and cloud_opened and morning_photo_seen and morning_mail_read and not morning_asked and morning_ending == ""
+	return _morning_records() and solved("morning") and not morning_asked and morning_ending == ""
+
+
+func _morning_records() -> bool:
+	return morning and cloud_opened and morning_photo_seen and morning_mail_read
 
 
 func offer_morning() -> void:

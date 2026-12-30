@@ -44,6 +44,7 @@ func refresh() -> void:
 
 
 func _recents() -> void:
+	os.director.pocket_seen("calls")
 	var pan := _titled("최근 통화")
 	var y := 150.0
 	for entry in os.run.calls:

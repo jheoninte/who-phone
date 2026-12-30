@@ -3,6 +3,8 @@ extends AppView
 
 const THREAD_TOP := 106.0
 const BUBBLE_WIDTH := 252.0
+## Shown while someone waits for the record behind an answer.
+const RECORD_CHIP := "근거가 되는 기록 고르기"
 
 var open_thread := ""
 
@@ -183,6 +185,12 @@ func _fill_tray() -> void:
 		Ui.panel(chip, Rect2(0, 0, wide, 38), Color.WHITE, 19).add_theme_stylebox_override("panel", style)
 		Ui.label(chip, text, Rect2(0, 0, wide, 38), 16, Ui.BLUE, 400, HORIZONTAL_ALIGNMENT_CENTER)
 		y += 44.0
+	if os.run.awaits_record(open_thread):
+		var wide := Ui.measure(RECORD_CHIP, 16).x + 32.0
+		var chip := Ui.touch(_tray, Rect2(Ui.W - 14 - wide, y, wide, 38), _open_records)
+		Ui.panel(chip, Rect2(0, 0, wide, 38), Ui.BLUE, 19)
+		Ui.label(chip, RECORD_CHIP, Rect2(0, 0, wide, 38), 16, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)
+		y += 44.0
 	_tray.size.y = y
 	_layout(_raise)
 
@@ -268,7 +276,7 @@ func _layout(raise: float) -> void:
 	_keys.position.y = Ui.H - Keyboard.TALL * raise
 	_bar.position.y = _keys.position.y - lerpf(82.0, 54.0, raise)
 	_tray.position.y = _bar.position.y - _tray.size.y
-	var stuck := _thread_pan.offset >= _thread_pan.limit() - 4.0
+	var stuck := _thread_pan.at_end()
 	_thread_pan.size.y = _tray.position.y - THREAD_TOP
 	if stuck or raise > 0.0:
 		_thread_pan.jump_to(_thread_pan.limit())
@@ -277,7 +285,7 @@ func _layout(raise: float) -> void:
 func _fill_thread(animated: bool) -> void:
 	var content := _thread_pan.content
 	var before := content.get_meta("count", 0) as int
-	var at_end := _thread_pan.offset >= _thread_pan.limit() - 4.0
+	var at_end := _thread_pan.at_end()
 	Ui.clear(content)
 	var messages: Array = os.run.thread_by_id(open_thread)["messages"]
 	var y := 8.0
