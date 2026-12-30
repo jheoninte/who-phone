@@ -91,6 +91,23 @@ func _build(sound: String) -> AudioStreamWAV:
 			return _render(0.2, func(t: float) -> float:
 				var again := maxf(t - 0.085, 0.0)
 				return (randf() - 0.5) * (exp(-t * 130.0) + (exp(-again * 90.0) if t > 0.085 else 0.0)))
+		## What is heard from the hallway: the gate, feet on the stairs, the door lock.
+		"gate":
+			return _render(0.9, func(t: float) -> float:
+				var latch := maxf(t - 0.16, 0.0)
+				return (randf() - 0.5) * exp(-t * 60.0) * 0.5 + ((sin(TAU * 92.0 * latch) * 0.8 + sin(TAU * 233.0 * latch) * 0.25 + (randf() - 0.5) * 0.4) * exp(-latch * 9.0) if t > 0.16 else 0.0))
+		"steps_up":
+			return _steps(6, 0.46, 0.35, 1.0)
+		"steps_down":
+			return _steps(6, 0.4, 1.0, 0.2, 0.9)
+		"lid":
+			return _render(0.5, func(t: float) -> float:
+				var stop := maxf(t - 0.24, 0.0)
+				return (randf() - 0.5) * 0.16 * (1.0 if t < 0.24 else 0.0) + ((sin(TAU * 1250.0 * stop) * 0.5 + (randf() - 0.5)) * exp(-stop * 70.0) if t > 0.24 else 0.0))
+		"keypad":
+			return _render(1.5, func(t: float) -> float:
+				var into := fmod(t, 0.5)
+				return sin(TAU * 2350.0 * t) * 0.4 * minf(into * 300.0, 1.0) if into < 0.11 else 0.0)
 		"end":
 			return _notes(0.5, [[0.0, 480.0], [0.18, 380.0]], 12.0)
 		"low":
@@ -114,6 +131,17 @@ func _build(sound: String) -> AudioStreamWAV:
 		return _render(0.13, func(t: float) -> float:
 			return (sin(TAU * low * t) + sin(TAU * high * t)) * 0.35 * minf(t * 200.0, 1.0) * clampf((0.13 - t) * 90.0, 0.0, 1.0))
 	return _render(0.02, func(_t: float) -> float: return 0.0)
+
+
+## Shoes on concrete stairs, growing nearer or further away.
+func _steps(count: int, gap: float, from: float, to: float, wait := 0.0) -> AudioStreamWAV:
+	return _render(wait + count * gap, func(t: float) -> float:
+		if t < wait:
+			return 0.0
+		var at := int((t - wait) / gap)
+		var into := t - wait - at * gap
+		var near := lerpf(from, to, float(at) / (count - 1))
+		return (sin(TAU * (74.0 + (at % 2) * 9.0) * into) * 0.85 * exp(-into * 26.0) + (randf() - 0.5) * 0.45 * exp(-into * 48.0)) * near)
 
 
 func _notes(seconds: float, notes: Array, decay: float) -> AudioStreamWAV:

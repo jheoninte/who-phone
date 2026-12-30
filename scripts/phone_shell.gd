@@ -430,6 +430,14 @@ func open_menu() -> void:
 
 func _show_hint() -> void:
 	Analytics.track("hint_open", CaseFile.current.id)
+	var nudge: String = "" if locked else run.nudge()
+	if nudge == "":
+		_show_full_hint()
+	else:
+		alert.present("힌트", nudge, [["더 자세히 보기", _show_full_hint], ["확인", Callable()]])
+
+
+func _show_full_hint() -> void:
 	alert.present("힌트", run.hint(not locked), [["확인", Callable()]])
 
 

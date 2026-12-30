@@ -54,6 +54,7 @@ func _note_page(note: Dictionary) -> TouchArea:
 	var pan := Pan.make(node, Rect2(0, 172, Ui.W, Ui.H - 172))
 	var body := Ui.para(pan.content, note["body"], Vector2(20, 6), Ui.W - 40, 18, Ui.INK, 400, HORIZONTAL_ALIGNMENT_LEFT, 5)
 	pan.set_extent(maxf(body.size.y + 60.0, pan.size.y + 1.0))
+	os.director.note_seen(note["id"])
 	if note["locked"]:
 		os.director.note_opened()
 	return node

@@ -1,6 +1,9 @@
 class_name AddresseeStory
 extends StoryDirector
 
+## The front gate is far away and the door is right here, so each sound is louder than the last.
+const DARK_GAIN := {"gate": -16.0, "steps_up": -10.0, "lid": -5.0, "keypad": -3.0}
+
 
 func story_waiting() -> bool:
 	if super():
@@ -39,7 +42,7 @@ func minute_passed() -> void:
 		return
 	var thread: Dictionary = run.thread_by_id("yunjae")
 	var last := "" if thread["messages"].is_empty() else str(thread["messages"].back()["text"])
-	var follow_up := last.begins_with("왜 안 받아") or last.begins_with("그 폰은 탁자 위에")
+	var follow_up: bool = run.watched or last.begins_with("왜 안 받아") or last.begins_with("그 폰은 탁자 위에")
 	if run.pressure == 0 and run.pressure_at == 0 and not follow_up:
 		return
 	if run.pressure_at == 0:
@@ -81,9 +84,26 @@ func _wait_in_the_morning(now: int) -> void:
 
 
 func progressed() -> void:
+	if run.peeked and not run.watched and run.call_handled and not run.mail_opened and not is_coming(_follow_up):
+		run.watched = true
+		later(3.0, _watch.bind(0))
 	if run.can_send_final() and not is_coming(_send_final):
 		later(5.0, _send_final)
 	super()
+
+
+## While the finder is still looking around, 윤재 says what only someone inside the room could see.
+func _watch(step: int) -> void:
+	if run.mail_opened:
+		return
+	if os.phone_call.visible or os.ending.visible:
+		later(2.0, _watch.bind(step))
+		return
+	if step == 0:
+		run.suggest("yunjae", AddresseeCase.WATCHED_REPLIES)
+	message(AddresseeCase.WATCHED[step][0], AddresseeCase.WATCHED[step][1])
+	if step + 1 < AddresseeCase.WATCHED.size():
+		later(4.0 if step == 0 else 5.0, _watch.bind(step + 1))
 
 
 func _send_final() -> void:
@@ -109,7 +129,15 @@ func photo_seen(pid: String) -> void:
 			run.saw_entrance = true
 		"p3":
 			run.saw_cable = true
+		"p6":
+			run.peeked = true
 	super(pid)
+
+
+func note_seen(note_id: String) -> void:
+	if note_id == "folder":
+		run.peeked = true
+		progressed()
 
 
 func _after_answer(reply: Dictionary) -> void:
@@ -128,7 +156,9 @@ func room_light(on: bool) -> void:
 	if run.ending_id != "" or not run.call_handled or run.dark_over:
 		return
 	if on:
+		run.at_the_door = false
 		if run.dark_seen:
+			os.sound.play("steps_down", -7.0)
 			run.dark_over = true
 			later(2.4, message.bind("yunjae", AddresseeCase.LIT_AGAIN))
 	elif not is_coming(_dark_beat):
@@ -137,12 +167,32 @@ func room_light(on: bool) -> void:
 
 ## Each line comes only while the light is still off. He stops at the door: someone may be awake.
 func _dark_beat(step: int) -> void:
-	if not run.room_dark or run.ending_id != "":
+	if not run.room_dark or run.dark_over or run.ending_id != "":
 		return
 	run.dark_seen = true
-	message(AddresseeCase.DARK_BEATS[step][0], AddresseeCase.DARK_BEATS[step][1])
+	var beat: Array = AddresseeCase.DARK_BEATS[step]
+	if beat[2] != "":
+		os.sound.play(beat[2], DARK_GAIN[beat[2]])
+	if beat[2] == "keypad" and not run.at_the_door:
+		## Three of the four digits, then nothing. The message comes after the silence.
+		run.at_the_door = true
+		Input.vibrate_handheld(300)
+		later(0.7, _buzz)
+		later(2.4, _last_warning.bind(step))
+		return
+	message(beat[0], beat[1])
 	if step + 1 < AddresseeCase.DARK_BEATS.size():
 		later(6.0, _dark_beat.bind(step + 1))
+
+
+func _buzz() -> void:
+	if run.room_dark:
+		Input.vibrate_handheld(300)
+
+
+func _last_warning(step: int) -> void:
+	if run.room_dark and not run.dark_over and run.ending_id == "":
+		message(AddresseeCase.DARK_BEATS[step][0], AddresseeCase.DARK_BEATS[step][1])
 
 
 ## Before the last question of the night, 윤재 tells the one true thing that hurts 서윤.

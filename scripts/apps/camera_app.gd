@@ -57,6 +57,10 @@ func _process(delta: float) -> void:
 	if os.front != "camera" or os.locked:
 		return
 	_time += delta
+	if os.run.room_dark:
+		## The points of light waver once someone is at the door.
+		var waver := 1.0 if not os.run.get("at_the_door") else 0.72 + 0.28 * signf(sin(_time * 7.0) + sin(_time * 11.3))
+		_scene.gain = (1.14 if os.torch_on else 1.35) * waver
 	_scene.position = Vector2(-40 + sin(_time * 0.9) * 5.0 + sin(_time * 2.3) * 1.6, -32 + cos(_time * 0.7) * 6.0)
 
 

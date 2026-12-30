@@ -15,6 +15,11 @@ var pressure_at := 0
 var mom_told := false
 var mom_at := 0
 var morning_at := 0
+## The finder has opened the footage note or the empty room, and 윤재 has said he can see them reading.
+var peeked := false
+var watched := false
+## Three digits of the door code have been pressed while the room is dark.
+var at_the_door := false
 ## 윤재 has noticed the dark room, and then the light coming back.
 var dark_seen := false
 var dark_over := false

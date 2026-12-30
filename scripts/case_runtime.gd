@@ -440,6 +440,11 @@ func deduction_note() -> String:
 	return "추리 기록 · 물음 %d개, 헛짚은 답 %d번" % [asked, missed_answers]
 
 
+## A first push in the right direction, shown before the full hint. Empty when there is only one hint.
+func nudge() -> String:
+	return str(current_step().get("nudge", "")) if inquiry_open else ""
+
+
 ## The hint for the question on screen comes before the case's own hint.
 func hint(unlocked: bool) -> String:
 	var step := current_step()

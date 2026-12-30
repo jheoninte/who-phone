@@ -153,6 +153,10 @@ func room_light(on: bool) -> void:
 	progressed()
 
 
+func note_seen(_note_id: String) -> void:
+	pass
+
+
 func note_opened() -> void:
 	run.note_opened = true
 	progressed()
