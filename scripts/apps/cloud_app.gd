@@ -38,6 +38,9 @@ func refresh() -> void:
 
 func _show(item: Dictionary) -> void:
 	if item["locked"] and not os.run.cloud_opened:
+		if CaseFile.current.cloud_wait != "" and not os.run.morning:
+			os.alert.present("복원 대기 중", CaseFile.current.cloud_wait, [["확인", Callable()]])
+			return
 		push(lock_page(item["title"], "보안 질문\n" + CaseFile.current.cloud_question, CaseFile.current.cloud_passcode, "답이 틀렸습니다.\n" + CaseFile.current.cloud_question, "클라우드", Ui.BLUE, func() -> void:
 			replace_top(_file_page(item))))
 		return

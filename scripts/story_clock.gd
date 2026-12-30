@@ -11,6 +11,8 @@ var day: int
 var battery: int
 var running := false
 
+## Minutes that passed after the display stopped at the end of the night. The story still counts them.
+var _over := 0
 var _accum := 0.0
 
 
@@ -20,7 +22,7 @@ func reset() -> void:
 
 
 func state() -> Dictionary:
-	return {"day": day, "hour": hour, "minute": minute, "battery": battery}
+	return {"day": day, "hour": hour, "minute": minute, "battery": battery, "over": _over}
 
 
 func restore(saved: Dictionary) -> void:
@@ -28,6 +30,7 @@ func restore(saved: Dictionary) -> void:
 	hour = saved["hour"]
 	minute = saved["minute"]
 	battery = saved["battery"]
+	_over = saved.get("over", 0)
 	_accum = 0.0
 
 
@@ -41,6 +44,10 @@ func _process(delta: float) -> void:
 
 
 func advance() -> void:
+	if _night_over():
+		_over += 1
+		minute_changed.emit(hour, minute)
+		return
 	minute += 1
 	if minute >= 60:
 		minute = 0
@@ -55,7 +62,11 @@ func advance() -> void:
 
 ## Minutes since the calendar began, for measuring how long something has been waiting.
 func total() -> int:
-	return (day * 24 + hour) * 60 + minute
+	return (day * 24 + hour) * 60 + minute + _over
+
+
+func _night_over() -> bool:
+	return [day, hour, minute] == CaseFile.current.night_until
 
 
 func clock_text() -> String:
@@ -74,6 +85,7 @@ func _set_to(start: Array) -> void:
 	hour = start[1]
 	minute = start[2]
 	battery = start[3]
+	_over = 0
 	_accum = 0.0
 
 

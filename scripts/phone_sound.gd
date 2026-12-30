@@ -11,6 +11,8 @@ var _bank := {}
 var _voices: Array[AudioStreamPlayer] = []
 var _looper: AudioStreamPlayer
 var _memo: AudioStreamPlayer
+## Room sound under everything else. It gives way to calls and recordings.
+var _air: AudioStreamPlayer
 var _next := 0
 
 
@@ -23,6 +25,8 @@ func _ready() -> void:
 	add_child(_looper)
 	_memo = AudioStreamPlayer.new()
 	add_child(_memo)
+	_air = AudioStreamPlayer.new()
+	add_child(_air)
 
 
 ## Alert sounds respect the silent switch and buzz instead, like the real thing.
@@ -69,6 +73,18 @@ func stop_memo() -> void:
 	_memo.stop()
 
 
+func set_air(sound: String) -> void:
+	_air.stop()
+	if sound != "":
+		_air.stream = _stream(sound)
+		_air.play()
+
+
+func _process(_delta: float) -> void:
+	if _air.playing:
+		_air.volume_db = -80.0 if _looper.playing or _memo.playing else linear_to_db(maxf(volume, 0.001))
+
+
 ## Loudness of a recording in equal slices, for drawing its waveform.
 func peaks(sound: String, count: int, seconds: float) -> PackedFloat32Array:
 	var wav := _stream(sound)
@@ -102,6 +118,27 @@ func _build(sound: String) -> AudioStreamWAV:
 			return _render(0.12, func(t: float) -> float:
 				var late := maxf(t - 0.045, 0.0)
 				return (randf() - 0.5) * exp(-t * 240.0) + (sin(TAU * 900.0 * t) * exp(-late * 110.0) * 0.6 if t > 0.045 else 0.0))
+		"switch":
+			return _render(0.09, func(t: float) -> float:
+				var back := maxf(t - 0.028, 0.0)
+				return (randf() - 0.5) * exp(-t * 420.0) * 1.2 + ((randf() - 0.5) * 0.8 + sin(TAU * 1900.0 * t) * 0.3) * exp(-back * 260.0) * (1.0 if t > 0.028 else 0.0))
+		## A closed room at night, and the same room at dawn with the window letting in the street.
+		"air_night":
+			var still := [0.0]
+			return _looped(_render(4.0, func(t: float) -> float:
+				still[0] += ((randf() - 0.5) - still[0]) * 0.06
+				return still[0] * 0.045 + (sin(TAU * 60.0 * t) + sin(TAU * 120.0 * t) * 0.5) * 0.0035, 11025))
+		"air_morning":
+			var wind := [0.0]
+			return _looped(_render(9.0, func(t: float) -> float:
+				wind[0] += ((randf() - 0.5) - wind[0]) * 0.09
+				var car := pow(maxf(sin(PI * clampf((t - 3.0) / 4.5, 0.0, 1.0)), 0.0), 2.0)
+				var bird := 0.0
+				for call: Array in [[0.9, 3100.0], [1.15, 3400.0], [1.4, 3150.0], [6.3, 2700.0], [6.6, 2950.0]]:
+					var into: float = t - call[0]
+					if into > 0.0 and into < 0.14:
+						bird += sin(TAU * (call[1] + into * 2600.0) * into) * sin(PI * into / 0.14)
+				return wind[0] * (0.07 + car * 0.2) + bird * 0.016, 11025))
 		"unlock":
 			return _render(0.14, func(t: float) -> float:
 				return sin(TAU * (700.0 + t * 3800.0) * t) * exp(-t * 34.0) * 0.4)

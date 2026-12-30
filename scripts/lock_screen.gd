@@ -190,11 +190,12 @@ func _build_pass() -> void:
 	pad = LockPad.new()
 	_pass.add_child(pad)
 	pad.build("암호 입력", CaseFile.current.passcode, "암호가 틀렸습니다", true, os.sound)
+	pad.decoys = CaseFile.current.decoys.get("lock", {})
 	pad.position.y = 150
 	pad.accepted.connect(os.unlock)
 	pad.rejected.connect(func(count: int) -> void:
 		Analytics.track("unlock_fail", CaseFile.current.id, str(count))
-		if count >= 2:
+		if count >= 2 and not pad.decoys.has(pad.last_try):
 			pad._title.text = "긴급에서 의료 정보를 볼 수 있습니다")
 	Ui.text_button(_pass, "긴급", Rect2(34, 752, 90, 40), Color.WHITE, _open_emergency, 17)
 	Ui.text_button(_pass, "취소", Rect2(Ui.W - 124, 752, 90, 40), Color.WHITE, back, 17)

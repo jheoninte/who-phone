@@ -42,8 +42,11 @@ func ringing(caller: String) -> void:
 	os.sound.start_loop("buzzloop" if os.sound.silent else "ring")
 	_script = create_tween()
 	for i in 5:
-		_script.tween_callback(func() -> void: Input.vibrate_handheld(700))
-		_script.tween_interval(4.4)
+		## Two pulses and a rest, like a real incoming call.
+		for pulse in 2:
+			_script.tween_callback(func() -> void: Input.vibrate_handheld(600))
+			_script.tween_interval(1.0)
+		_script.tween_interval(2.4)
 	_script.tween_callback(func() -> void: _reply(false))
 
 

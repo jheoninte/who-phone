@@ -7,6 +7,8 @@ var _scene: PhotoScene
 var _roll: TouchArea
 ## The light of the room the finder stands in. Only for cases whose camera has a dark view.
 var _room: TouchArea
+## The points of light on the wall. Only they waver, not the whole picture.
+var _glow: Control
 var _blink: Panel
 var _torch: Panel
 var _time := 0.0
@@ -18,6 +20,12 @@ func build() -> void:
 	finder.clip_contents = true
 	_scene = PhotoScene.make(finder, os.run.camera_view()["scene"], Rect2(-40, -32, 438, 584))
 	(_scene.material as ShaderMaterial).set_shader_parameter("grain", 0.08)
+	_glow = Ui.blank(_scene, Rect2(0, 0, 1, 1))
+	_glow.draw.connect(func() -> void:
+		for i in 6:
+			_glow.draw_circle(Vector2.ZERO, 30.0 - i * 4.6, Color(0.62, 0.3, 1.0, 0.07))
+		for i in 4:
+			_glow.draw_circle(Vector2(-3.4 if i % 2 == 0 else 3.4, -3.4 if i < 2 else 3.4), 2.4, Color(0.96, 0.86, 1.0)))
 	for i in 2:
 		Ui.panel(finder, Rect2(130 * (i + 1), 0, 0.7, 520), Color(1, 1, 1, 0.22))
 		Ui.panel(finder, Rect2(0, 173.3 * (i + 1), 390, 0.7), Color(1, 1, 1, 0.22))
@@ -43,6 +51,9 @@ func opened(_what: Dictionary) -> void:
 func refresh() -> void:
 	_scene.kind = os.run.camera_view()["scene"]
 	_scene.gain = 1.14 if os.torch_on else (1.35 if os.run.room_dark else 0.72)
+	var glow: Vector2 = os.run.camera_view().get("glow", Vector2.ZERO)
+	_glow.visible = glow != Vector2.ZERO
+	_glow.position = glow * _scene.size
 	Ui.clear(_room)
 	_room.visible = os.run.has_room_light()
 	if _room.visible:
@@ -58,9 +69,8 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	if os.run.room_dark:
-		## The points of light waver once someone is at the door.
-		var waver := 1.0 if not os.run.get("at_the_door") else 0.72 + 0.28 * signf(sin(_time * 7.0) + sin(_time * 11.3))
-		_scene.gain = (1.14 if os.torch_on else 1.35) * waver
+		## The points breathe slowly, and flicker once someone is at the door.
+		_glow.modulate.a = 0.8 + 0.2 * sin(_time * 2.6) if not os.run.get("at_the_door") else 0.6 + 0.4 * signf(sin(_time * 7.0) + sin(_time * 11.3))
 	_scene.position = Vector2(-40 + sin(_time * 0.9) * 5.0 + sin(_time * 2.3) * 1.6, -32 + cos(_time * 0.7) * 6.0)
 
 

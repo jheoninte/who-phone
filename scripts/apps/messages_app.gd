@@ -165,7 +165,9 @@ func _open(tid: String) -> void:
 
 
 func _set_field(text: String) -> void:
-	_field.text = text if text != "" else "메시지"
+	## Until the first record is sent, the empty field explains the ＋ beside it.
+	var rest := "메시지" if os.run.has_sent_record() or os.run.evidence().is_empty() else "＋ 를 눌러 본 기록 보내기"
+	_field.text = text if text != "" else rest
 	_field.add_theme_color_override("font_color", Ui.INK if text != "" else Color("b9b9bf"))
 
 
@@ -250,6 +252,7 @@ func _open_records() -> void:
 func _send_record(item_id: String) -> void:
 	pop()
 	os.director.evidence_sent(open_thread, item_id)
+	_set_field("")
 
 
 func _send_draft() -> void:

@@ -4,6 +4,10 @@ extends RefCounted
 
 const FILE := "endings.save"
 const TALLY := "tally.save"
+const PLATE := "plate.save"
+
+static var _plate_from := ""
+static var _plate := ""
 
 
 static func seen() -> PackedStringArray:
@@ -35,6 +39,20 @@ static func tally(case: CaseFile) -> String:
 	if kept.size() < 3:
 		return endings
 	return "헛짚은 답 %d번 · %s\n찾아 읽은 기록 %d/%d" % [kept[0], endings, kept[1], kept[2]]
+
+
+## The name the player put on the last nameplate. It stays on this device and is never sent anywhere.
+static func plate_name() -> String:
+	if _plate_from != AutoSave.folder:
+		_plate_from = AutoSave.folder
+		_plate = FileAccess.get_file_as_string(AutoSave.folder + PLATE) if FileAccess.file_exists(AutoSave.folder + PLATE) else ""
+	return _plate
+
+
+static func keep_plate(name: String) -> void:
+	_plate_from = AutoSave.folder
+	_plate = name
+	AutoSave.store(AutoSave.folder + PLATE, name.to_utf8_buffer())
 
 
 static func _tallies() -> Dictionary:

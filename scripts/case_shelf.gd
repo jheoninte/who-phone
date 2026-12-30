@@ -16,6 +16,8 @@ const PRODUCTS := {
 	"taxi": "com.interest.whophone.taxi",
 }
 
+## The case the last epilogue pointed at. The list shows it first, once.
+static var next_up := ""
 static var _folder := ""
 static var _owned := PackedStringArray()
 

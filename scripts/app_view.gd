@@ -215,6 +215,7 @@ func lock_page(title: String, message: String, code: String, wrong: String, back
 	var pad := LockPad.new()
 	node.add_child(pad)
 	pad.build(message, code, wrong, false, os.sound)
+	pad.decoys = CaseFile.current.decoys.get(kind, {})
 	pad.position.y = 194
 	node.set_meta("pad", pad)
 	pad.accepted.connect(func() -> void:

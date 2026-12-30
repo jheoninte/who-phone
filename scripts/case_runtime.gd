@@ -218,6 +218,10 @@ func evidence_item(item_id: String) -> Dictionary:
 	return {}
 
 
+func has_sent_record() -> bool:
+	return threads.any(func(thread: Dictionary) -> bool: return thread["messages"].any(func(entry: Dictionary) -> bool: return entry.has("evidence")))
+
+
 func send_evidence(tid: String, item: Dictionary, clock: String) -> void:
 	var thread := thread_by_id(tid)
 	if thread.is_empty():
@@ -442,8 +446,8 @@ func deduction_note() -> String:
 	if asked == 0:
 		return ""
 	if missed_answers == 0:
-		return "추리 기록 · 물음 %d개를 헛짚지 않고 풀었습니다." % asked
-	return "추리 기록 · 물음 %d개, 헛짚은 답 %d번" % [asked, missed_answers]
+		return "헛짚지 않고 물음 %d개를 풀었습니다." % asked
+	return "물음 %d개, 헛짚은 답 %d번" % [asked, missed_answers]
 
 
 func total_misses() -> int:

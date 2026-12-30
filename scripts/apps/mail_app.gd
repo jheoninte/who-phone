@@ -75,4 +75,5 @@ func _mail_page(mail: Dictionary) -> TouchArea:
 	var body := Ui.para(pan.content, mail["body"], Vector2(18, 134), Ui.W - 36, 17, Ui.INK, 400, HORIZONTAL_ALIGNMENT_LEFT, 5)
 	pan.set_extent(maxf(134.0 + body.size.y + 70.0, pan.size.y + 1.0))
 	os.director.mail_seen(mail)
+	node.set_meta("letter", mail["locked"])
 	return node

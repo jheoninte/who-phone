@@ -36,7 +36,7 @@ func offer_sender_question() -> bool:
 func closing_note(card_id: String) -> String:
 	match card_id:
 		"light":
-			return "\n\n클라우드에서 복구한 기록은, 창만 봤다는 편지와 맞지 않습니다." if cloud_opened else ""
+			return "\n\n삭제된 사진은 현관 안쪽에서 찍혔습니다. 창만 봤다는 편지와 맞지 않습니다." if deleted_seen else ""
 		"police":
 			if saw_entrance and saw_cable:
 				return "\n\n받은 사진 두 장에는 찍은 폰의 기종이 남아 있습니다. 모델 12. 주인은 금방 찾을 수 있을 것입니다."
@@ -47,6 +47,30 @@ func closing_note(card_id: String) -> String:
 			if mom_told:
 				return "\n\n서윤은 그날 저녁 집에 내려갔습니다. 엄마는 밥을 먹었느냐고만 물었습니다."
 	return ""
+
+
+## The mother writes to her daughter until someone tells her the phone is with a stranger.
+func mom_knows() -> bool:
+	return thread_by_id("mom")["messages"].any(func(entry: Dictionary) -> bool: return entry["from"] == "me" and str(entry["text"]).begins_with("따님 폰이"))
+
+
+## Someone who already put the light out does not get told to do it for the first time.
+func open_step() -> void:
+	super()
+	if inquiry_moment != "night" or inquiry_step != 1:
+		return
+	var shot := captures.any(func(photo: Dictionary) -> bool: return photo["scene"] == "room_dark")
+	for reply in thread_by_id(inquiry_thread())["replies"]:
+		if reply["deduce"] and (shot or dark_seen):
+			reply["answer"] = AddresseeCase.EARLY_SHOT if shot else AddresseeCase.EARLY_DARK
+
+
+## She only asks for the light when it is still off.
+func judge(item_id: String) -> Dictionary:
+	var verdict := super(item_id)
+	if not room_dark:
+		verdict["answer"] = str(verdict["answer"]).trim_suffix(" 불, 다시 켜.")
+	return verdict
 
 
 func can_send_final() -> bool:
@@ -81,7 +105,7 @@ func can_offer_choice() -> bool:
 
 
 ## True once this step of the night or morning inquiry has been answered with its record.
-func _proved(moment: String, step: int) -> bool:
+func proved(moment: String, step: int) -> bool:
 	return solved(moment) or (inquiry_moment == moment and inquiry_step > step)
 
 
@@ -96,19 +120,19 @@ func facts() -> Array:
 	add.call(place_read.has("night"), "한서윤", "12월 25일 01:09부터 46분 동안 이 주소 3층에 폰이 있었다.")
 	add.call(opened.has("note:folder"), "한서윤", "공용 컴퓨터에서 이 집 영상이 든 주소 폴더를 봤다고 적었다.")
 	add.call(mail_opened, "한서윤", "편지에는 창만 봤고, 들어가지 않았다고 썼다.")
-	add.call(_proved("night", 3), "한서윤", "편지의 그 줄은 거짓말이다. 302호에 들어갔다.")
+	add.call(proved("night", 3), "한서윤", "편지의 그 줄은 거짓말이다. 302호에 들어갔다.")
 	add.call(opened.has("contact:윤재"), "윤재", "같은 작업실에서 도배와 전기를 맡는다.")
 	add.call(call_accepted, "윤재", "전화로, 내가 폰을 탁자에 올려놓은 것을 말했다.")
 	add.call(read_mail.has("parcel"), "윤재", "작업실로 온 어댑터 다섯 개를 받은 사람이다.")
 	add.call(read_mail.has("refund"), "윤재", "현장 네 곳의 침대 옆 콘센트를 바꾸고 돈을 받지 않았다.")
-	add.call(_proved("night", 2), "윤재", "302호 벽에 어댑터를 꽂았다.")
+	add.call(proved("night", 2), "윤재", "302호 벽에 어댑터를 꽂았다.")
 	add.call(mom_told and mom_at == 0, "엄마", "윤재에게 폰을 맡긴다는 말을 들은 적이 없다.")
 	add.call(opened.has("contacts"), "알 수 없음", "이 폰의 연락처에 없는 번호다.")
 	add.call(saw_entrance, "알 수 없음", "이 폰이 문 앞에 놓인 순간을 찍어 보냈다. 찍은 폰은 모델 12다.")
-	add.call(_proved("morning", 0), "알 수 없음", "쓰던 폰을 다시 켠 한서윤이었다.")
-	add.call(_proved("night", 0), "302호", "빈 방 사진은 내 방에서 찍혔다.")
-	add.call(_proved("night", 1), "302호", "불을 끄고 찍으니 침대 옆 어댑터에서 보랏빛 점이 나왔다.")
-	add.call(_proved("morning", 1), "문가영", "다섯 번째 어댑터를 받은 사람. 중화동에 산다.")
+	add.call(proved("morning", 0), "알 수 없음", "쓰던 폰을 다시 켠 한서윤이었다.")
+	add.call(proved("night", 0), "302호", "빈 방 사진은 내 방에서 찍혔다.")
+	add.call(proved("night", 1), "302호", "불을 끄고 찍으니 침대 옆 어댑터에서 보랏빛 점이 나왔다.")
+	add.call(proved("morning", 1), "문가영", "다섯 번째 어댑터를 받은 사람. 중화동에 산다.")
 	return known
 
 

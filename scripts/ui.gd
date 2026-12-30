@@ -15,7 +15,6 @@ const PAPER := Color("f2f2f7")
 const BUBBLE := Color("e9e9eb")
 
 const BASE_FONT := preload("res://assets/fonts/NotoSansKR.ttf")
-const PEN_FONT := preload("res://assets/fonts/NanumPenScript.ttf")
 
 static var _fonts := {}
 

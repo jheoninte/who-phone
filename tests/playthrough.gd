@@ -323,12 +323,26 @@ func story() -> void:
 	await until("next day card", func() -> bool: return phone.ending.visible, 40)
 	await wait(5.0)
 	await snap("next_day")
+	await tap_text("작은 문패 보기")
+	await wait(0.6)
+	await snap("plate_blank")
+	phone.ending.find_children("*", "LineEdit", true, false)[0].text = "하늘"
+	await tap_text("새기기")
+	await wait(0.4)
+	await snap("plate_named")
+	check("the name is on the plate and stays on this device", EndingRecord.plate_name() == "하늘" and find_label(phone.ending, "302호, 하늘.") != null)
 	await tap_text("기록 하나가 더 있습니다")
 	await wait(6.5)
 	await snap("epilogue")
 	check("the fifth address leads to the next case", find_label(phone.ending, "다음 사건 보기") != null)
 	await load_game(tap_text.bind("다음 사건 보기"))
 	check("and opens the case list", phone == null)
+	await wait(0.5)
+	await snap("rack")
+	check("the list puts the next case forward", get_tree().current_scene._shelf._rack_id == "lost" and find_label(get_tree().current_scene, "유실물") != null)
+	await tap_scene("사건 목록")
+	await wait(0.3)
+	check("the whole list is one tap away", get_tree().current_scene._shelf._veil == null)
 	check_events("analytics follows the whole night once", [
 		"prologue_skip:addressee:1", "unlock_fail:addressee:1", "unlock_ok:addressee:", "call_done:addressee:accepted",
 		"reply_sent:addressee:yunjae", "hint_open:addressee:",
@@ -785,7 +799,7 @@ func album() -> void:
 	await tap(Vector2(65, 154 + 65))
 	await wait(0.9)
 	for photo in phone.run.library():
-		check("photo loads: " + photo["scene"], find_label(phone, photo["caption"]) != null or photo["scene"] == "paper")
+		check("photo loads: " + photo["scene"], find_label(phone, photo["caption"]) != null)
 		await snap("photo_" + photo["scene"])
 		await swipe(Vector2(320, 400), Vector2(60, 400), 0.15)
 		await wait(0.9)
@@ -970,6 +984,11 @@ func saves() -> void:
 	await reopen("on the last card")
 	check("last card still there", phone.ending.visible and find_label(phone.ending, "수신인") != null)
 	await wait(6.0)
+	await tap_text("작은 문패 보기")
+	await wait(0.4)
+	await reopen("on the blank plate")
+	await tap_text("이름 없이 두기")
+	await wait(0.3)
 	await tap_text("기록 하나가 더 있습니다")
 	await wait(0.4)
 	await reopen("on the epilogue")
@@ -2207,6 +2226,86 @@ func addressee_records() -> void:
 	finished = true
 
 
+## What everyone says about a record depends on what the player has already proved.
+func details() -> void:
+	phone.director._call_armed = true
+	var run := phone.run
+	var case := CaseFile.current
+	var says := func(tid: String, item: String) -> String: return case.reaction(tid, item, run, false)["answer"]
+	check("nobody names the room too early", not says.call("yunjae", "p6").contains("302") and not says.call("unknown", "cam:room").contains("네 방"))
+	check("the mother thinks her daughter is writing", says.call("mom", "p1").contains("밖에 있는 거야"))
+	check("the mail about the old phone waits for the morning", says.call("unknown", "mail:trade").contains("오늘 밤"))
+	run.captures.append({"id": "shot1", "scene": "room_dark", "title": "불 끈 방", "caption": "", "file": "IMG_1.JPG", "taken": "", "place": ""})
+	run.mail_opened = true
+	run.start_inquiry()
+	run.inquiry_step = 1
+	run.open_step()
+	check("an early dark photo is remembered", run.thread_by_id("unknown")["replies"].any(func(reply: Dictionary) -> bool: return reply["answer"] == AddresseeCase.EARLY_SHOT))
+	check("the first answer unlocks plainer replies", says.call("yunjae", "p6").contains("302"))
+	run.inquiry_step = 3
+	check("the fourth question keeps its own secret", not says.call("mom", "d1").contains("남의 집에"))
+	run.inquiry_moment = ""
+	run.mail_opened = false
+	run.captures.clear()
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0803")
+	await wait(0.6)
+	check("a swapped birthday gets its own line", find_label(phone.lock, "월을 먼저, 일을 나중에") != null)
+	await digits("0308")
+	await wait(1.0)
+	phone.open_app("messages", {"thread": "yunjae"})
+	await wait(0.8)
+	await snap("detail_plus")
+	check("the empty field explains the plus", find_label(phone, "＋ 를 눌러 본 기록 보내기") != null)
+	phone.open_app("cloud")
+	await wait(0.8)
+	await tap_text("삭제된 사진")
+	await wait(0.4)
+	await snap("detail_cloud_wait")
+	check("the backup stays shut at night", phone.alert.visible and not run.cloud_opened)
+	await tap_text("확인")
+	await wait(0.4)
+	for page: Array in [["news", "빈집 수리하며 카메라 설치… 입주자는 석 달 뒤에 알았다"], ["music", "비 오는 날"], ["calendar", "12월 17일"], ["health", ""]]:
+		phone.open_app(page[0])
+		await wait(0.8)
+		await snap("detail_" + page[0])
+		if page[1] != "":
+			await tap_text(page[1])
+			await wait(0.7)
+			await snap("detail_" + page[0] + "_open")
+	phone.run.call_handled = true
+	phone.open_app("camera")
+	await wait(0.8)
+	await tap_text("방 불 끄기")
+	await wait(1.0)
+	await snap("detail_camera_dark")
+	await until("the gate is written on screen", func() -> bool: return find_label(phone, AddresseeCase.HEARD["gate"]) != null)
+	await wait(0.6)
+	await snap("detail_heard")
+	StoryClock.day = 28
+	StoryClock.hour = 2
+	StoryClock.minute = 49
+	var before := StoryClock.total()
+	StoryClock.advance()
+	StoryClock.advance()
+	check("the night clock stops but the story goes on", StoryClock.clock_text() == "2:49" and StoryClock.total() == before + 2)
+	phone.open_app("mail")
+	await wait(0.8)
+	await tap_text("이 주소의 거주자에게")
+	await wait(0.5)
+	await digits("1225")
+	await wait(0.6)
+	check("a date in place of a time gets a clue", find_label(phone, AddresseeCase.MAIL_CLUE) != null)
+	await digits("0109")
+	await wait(1.0)
+	check("time waits while the letter is open", run.mail_opened and not StoryClock.running)
+	await go_home()
+	await wait(0.4)
+	check("and goes on afterwards", StoryClock.running)
+	finished = true
+
+
 ## The owner's everyday apps: home pages, searches, alarms, posts and recordings, and the answers they earn.
 func apps() -> void:
 	phone.director._call_armed = true
@@ -2280,13 +2379,15 @@ func apps() -> void:
 	await until("he is proud of the nameplate", func() -> bool: return phone.run.thread_by_id("yunjae")["messages"].back()["text"].begins_with("제가 달아 드린"))
 	await snap("apps_post_sent")
 	var run := phone.run
+	run.cloud_opened = true
+	run.cloud_read["vault"] = true
 	run.pocket_read.merge({"web:infrared": true, "web:tradein": true, "clock": true})
 	for item: Array in [
 		["night", 0, "voice:room", false, "그 숨소리"], ["night", 1, "web:infrared", false, "그 방법 그대로"],
 		["night", 2, "post:plate302", false, "문패를 달러"], ["night", 2, "voice:plate", false, "내일 성미산로"],
 		["night", 3, "web:trespass", false, "들어간 사람이"], ["night", 3, "voice:room", true, "…그것까지"],
 		["night", 3, "app:health", true, "맞아. 서윤이는"],
-		["morning", 0, "app:clock", true, "…매일 여섯 시 반"], ["morning", 0, "web:tradein", true, "팔려던 폰을"],
+		["morning", 0, "app:clock", true, "…여섯 시 반"], ["morning", 0, "cloud:vault", true, "…잠긴 백업까지"], ["morning", 0, "web:tradein", true, "팔려던 폰을"],
 	]:
 		run.inquiry_moment = item[0]
 		run.inquiry_step = item[1]

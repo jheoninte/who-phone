@@ -21,6 +21,8 @@ var _veil: Control
 var _sheet_case: CaseFile
 var _status: Label
 var _ad_privacy := false
+## The case an epilogue just led to, while its own page is open.
+var _rack_id := ""
 
 
 func _ready() -> void:
@@ -32,6 +34,9 @@ func _ready() -> void:
 	CaseStore.refresh()
 	_build()
 	resized.connect(_fit)
+	if CaseShelf.next_up != "":
+		_open_rack(CaseShelf.next_up)
+		CaseShelf.next_up = ""
 
 
 func _build() -> void:
@@ -90,6 +95,7 @@ func _build() -> void:
 
 func _store_changed() -> void:
 	var asked := _sheet_case
+	var rack := _rack_id
 	_close_sheet()
 	if not visible:
 		return
@@ -97,6 +103,8 @@ func _store_changed() -> void:
 	# The sheet may show an old price.
 	if asked != null and not CaseShelf.can_open(asked):
 		_open_sheet(asked)
+	elif rack != "":
+		_open_rack(rack)
 
 
 func _ads_changed() -> void:
@@ -288,6 +296,52 @@ func _open_people(case: CaseFile) -> void:
 	_sheet_button(sheet, "닫기", Rect2(left, space.y - 86.0, space.x - left * 2.0, 46), false, _close_sheet)
 
 
+## After the last card: five phones in a row, the next one lit, and what it costs to open it.
+func _open_rack(id: String) -> void:
+	_close_sheet()
+	_rack_id = id
+	_make_veil(1.0)
+	var zoom_room := size if size.x > 1.0 else get_viewport_rect().size
+	var zoom := minf(minf(zoom_room.x / TALL.x, zoom_room.y / TALL.y), 1.5)
+	var sheet := Ui.blank(_veil, Rect2((zoom_room - TALL * zoom) * 0.5, TALL))
+	sheet.scale = Vector2.ONE * zoom
+	Ui.label(sheet, "다음 폰", Rect2(24, 56, 342, 44), 30, Color.WHITE, 700)
+	var cases := CaseShelf.cases()
+	var next: CaseFile
+	var step := 342.0 / cases.size()
+	for i in cases.size():
+		var lit := cases[i].id == id
+		if lit:
+			next = cases[i]
+		var wide := step - 12.0
+		var tall := wide * Ui.H / Ui.W
+		var holder := Ui.blank(sheet, Rect2(24 + i * step + 6.0, 140.0 - (14.0 if lit else 0.0), wide, tall))
+		PhotoScene.make(holder, cases[i].wallpaper, Rect2(Vector2.ZERO, holder.size)).radius = 9.0
+		if lit:
+			var ring := Ui.box(Color.TRANSPARENT, 12)
+			ring.border_color = Color.WHITE
+			ring.set_border_width_all(2)
+			Ui.panel(holder, Rect2(Vector2.ZERO, holder.size).grow(4), Color.TRANSPARENT).add_theme_stylebox_override("panel", ring)
+		else:
+			holder.modulate = Color(1, 1, 1, 0.34)
+	var y := 292.0
+	Ui.label(sheet, next.title, Rect2(24, y, 342, 40), 28, Color.WHITE, 700)
+	y += 44.0
+	Ui.label(sheet, next.catalog_line(), Rect2(24, y, 342, 20), 13, Color(1, 1, 1, 0.55))
+	y += 30.0
+	y += Ui.para(sheet, next.blurb, Vector2(24, y), 342, 16, Color(1, 1, 1, 0.84), 400, HORIZONTAL_ALIGNMENT_LEFT, 4).size.y + 10.0
+	Ui.para(sheet, next.notice, Vector2(24, y), 342, 13, Color("e0a880"))
+	if CaseShelf.can_open(next):
+		_open_button(sheet, "폰 열기", Rect2(24, 616, 342, 50), next)
+	else:
+		_sheet_button(sheet, "「%s」만 열기 · %s" % [next.title, CaseStore.price_of(CaseShelf.product_of(next))], Rect2(24, 560, 342, 50), true, func() -> void:
+			CaseStore.buy(CaseShelf.product_of(next)))
+		_sheet_button(sheet, "%s 사건 모두 열기 · %s" % ["남은" if CaseShelf.owns_any_paid() else "네", CaseStore.price_of(CaseShelf.PACK_ID)], Rect2(24, 620, 342, 50), true, func() -> void:
+			CaseStore.buy(CaseShelf.PACK_ID))
+	_sheet_button(sheet, "사건 목록", Rect2(24, 682, 342, 46), false, _close_sheet)
+	_status = Ui.para(sheet, _note, Vector2(24, 744), 342, 13, Color(1, 1, 1, 0.62), 400, HORIZONTAL_ALIGNMENT_CENTER)
+
+
 func _open_by_id(id: String) -> void:
 	_close_sheet()
 	for case in CaseShelf.cases():
@@ -366,6 +420,7 @@ func _sheet_button(parent: Control, text: String, spot: Rect2, primary: bool, ac
 
 func _close_sheet() -> void:
 	_sheet_case = null
+	_rack_id = ""
 	_status = null
 	if _veil != null:
 		_veil.queue_free()

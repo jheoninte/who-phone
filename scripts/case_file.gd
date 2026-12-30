@@ -60,11 +60,15 @@ var continues := ""
 ## A step has ask, choices, proof (record ids that prove it), done, weak and hint, and may have:
 ## lead (lines sent first), near (record id -> a closer reply than weak), and prompt (asks for the record).
 var inquiry := {}
-## Shown once after a last ending, to point at the next case: title, body, ending (always shown after it), next.
+## Shown once after a last ending, to point at the next case: title, body, ending (always shown after it), next, and case (the case the list then puts forward).
 var epilogue := {}
+## A nameplate the player may put a name on after one ending: ending, scene and at (the blank plate, in photo pixels).
+var plate := {}
 var continue_label := "다음 날 아침"
 var morning_photo_id := ""
 var morning_messages: Array = []
+## Other notifications waiting on the morning lock screen.
+var morning_notices: Array = []
 
 var mail_passcode := ""
 var mail_home := ""
@@ -81,6 +85,14 @@ var note_prompt := ""
 var cloud_passcode := ""
 var cloud_question := ""
 var cloud_status := ""
+## Why the locked backup cannot be opened during the night. Empty means it always can.
+var cloud_wait := ""
+## Wrong codes worth an answer of their own: "lock", "mail" or "cloud", then code -> line.
+var decoys := {}
+## The clock stops showing later than this during the night, as [day, hour, minute]. Empty means it never stops.
+var night_until: Array = []
+## Room sound under the phone: [night, morning]. Empty means silence.
+var air: Array = []
 
 var map := {}
 var weather := {}
@@ -115,7 +127,7 @@ var account := "계정, 클라우드"
 var storage := "128GB 중 96GB 사용"
 ## Mundane library photos. They are not story evidence.
 var life: Array = []
-## Content for each extra app: title and rows of [heading, detail].
+## Content for each extra app: title and rows of [heading, detail], or [heading, detail, text] when a row opens.
 var pockets := {}
 
 

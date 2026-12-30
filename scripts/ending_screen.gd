@@ -46,6 +46,62 @@ func present(card: Dictionary, action_text: String, action: Callable, last := fa
 		_reveal(show, Ui.text_button(_stack, "사건 목록" if second == "" else second, Rect2(32 + half, 738, half, 44), Color(1, 1, 1, 0.7), os.put_down if second == "" else func() -> void: _dismiss(second_action), 16))
 
 
+## The last nameplate. The player's own name goes on it, or it stays blank.
+func name_plate(plate: Dictionary, next_text: String, done: Callable) -> void:
+	Ui.clear(_stack)
+	Ui.clear(_record)
+	_stack.visible = true
+	visible = true
+	modulate.a = 1.0
+	var frame := Ui.blank(_stack, Rect2(24, 64, Ui.W - 48, 268))
+	frame.clip_contents = true
+	var full := Vector2(806, 1075)
+	var at: Rect2 = plate["at"]
+	var middle := (at.get_center() - Vector2(0, 62)) * full.x / 876.0
+	var door := PhotoScene.make(frame, plate["scene"], Rect2(frame.size * 0.5 - middle, full))
+	var words := Ui.para(_stack, "302호 문패 아래에 붙을 작은 문패입니다.\n이름을 적어 주세요.", Vector2(32, 344), Ui.W - 64, 16, Color(0.86, 0.88, 0.93), 400, HORIZONTAL_ALIGNMENT_CENTER, 3)
+	var field := LineEdit.new()
+	field.max_length = 8
+	field.text = EndingRecord.plate_name()
+	field.placeholder_text = "이름 또는 별명"
+	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	field.context_menu_enabled = false
+	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	field.add_theme_font_override("font", Ui.font(500))
+	field.add_theme_font_size_override("font_size", 19)
+	for look in ["normal", "focus"]:
+		field.add_theme_stylebox_override(look, Ui.box(Color(1, 1, 1, 0.1), 12))
+	var row := Ui.touch(_stack, Rect2(64, 402, Ui.W - 128, 48), func() -> void:
+		field.grab_focus()
+		field.edit())
+	row.add_child(field)
+	field.size = row.size
+	var buttons := Ui.layer(_stack)
+	var finish := func() -> void:
+		field.release_focus()
+		row.visible = false
+		Ui.clear(buttons)
+		var who := EndingRecord.plate_name()
+		words.text = "302호, %s." % who if who != "" else "이름 없는 문패도 그대로 붙어 있습니다."
+		Ui.fill_button(buttons, next_text, Rect2(32, 676, Ui.W - 64, 52), Color(1, 1, 1, 0.16), func() -> void: _dismiss(done))
+	var carve := func(_typed := "") -> void:
+		var who := field.text.strip_edges()
+		if who == "":
+			return
+		EndingRecord.keep_plate(who)
+		door.queue_redraw()
+		os.sound.play("lid", -8.0)
+		Input.vibrate_handheld(40)
+		finish.call()
+	field.text_submitted.connect(carve)
+	Ui.fill_button(buttons, "새기기", Rect2(64, 460, Ui.W - 128, 46), Ui.BLUE, carve)
+	Ui.text_button(buttons, "이름 없이 두기", Rect2(64, 516, Ui.W - 128, 40), Color(1, 1, 1, 0.7), func() -> void:
+		EndingRecord.keep_plate("")
+		door.queue_redraw()
+		finish.call(), 16)
+	Ui.label(buttons, "이름은 이 기기에만 저장됩니다.", Rect2(32, 562, Ui.W - 64, 22), 13, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_CENTER)
+
+
 func open_record() -> void:
 	_over_card = visible
 	_stack.visible = false

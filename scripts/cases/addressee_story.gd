@@ -160,6 +160,7 @@ func room_light(on: bool) -> void:
 		run.at_the_door = false
 		if run.dark_seen:
 			os.sound.play("steps_down", -7.0)
+			os.hear(AddresseeCase.HEARD["steps_down"])
 			run.dark_over = true
 			later(2.4, message.bind("yunjae", AddresseeCase.LIT_AGAIN))
 	elif not is_coming(_dark_beat):
@@ -174,6 +175,9 @@ func _dark_beat(step: int) -> void:
 	var beat: Array = AddresseeCase.DARK_BEATS[step]
 	if beat[2] != "":
 		os.sound.play(beat[2], DARK_GAIN[beat[2]])
+		os.hear(AddresseeCase.HEARD[beat[2]])
+		if beat[2] == "lid":
+			Input.vibrate_handheld(60)
 	if beat[2] == "keypad" and not run.at_the_door:
 		## Three of the four digits, then nothing. The message comes after the silence.
 		run.at_the_door = true

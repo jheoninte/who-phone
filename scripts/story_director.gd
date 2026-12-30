@@ -148,7 +148,8 @@ func pocket_seen(kind: String) -> void:
 ## The player switched the light of their own room from the camera.
 func room_light(on: bool) -> void:
 	run.room_dark = not on
-	os.sound.play("lock", -4.0)
+	os.sound.play("switch", -3.0)
+	Input.vibrate_handheld(15)
 	os.refresh_app("camera")
 	progressed()
 
@@ -376,6 +377,8 @@ func _show_card(kind: String) -> void:
 			_show_ending(run.ending_id)
 		"morning":
 			_show_ending(run.morning_ending)
+		"plate":
+			os.ending.name_plate(CaseFile.current.plate, "기록 하나가 더 있습니다", _show_card.bind("epilogue"))
 		"epilogue":
 			var last: Dictionary = CaseFile.current.epilogue
 			os.ending.present(last, last["next"], _on_to_the_next, true, "기록 다시 보기", _after_last_card)
@@ -385,7 +388,9 @@ func _show_ending(ending_id: String) -> void:
 	EndingRecord.add(ending_id)
 	var card := CaseFile.current.ending(ending_id)
 	card["body"] += run.closing_note(ending_id)
-	card["note"] = run.deduction_note()
+	var note := run.deduction_note()
+	var tally := "결말 %d/%d" % [EndingRecord.seen_in(CaseFile.current).size(), CaseFile.current.ending_ids().size()]
+	card["note"] = tally if note == "" else note + " · " + tally
 	if CaseFile.current.people.any(func(person: Dictionary) -> bool: return person.get("tally", false) and person["needs"] == ending_id):
 		var found := run.records_found()
 		EndingRecord.keep_tally(CaseFile.current.id, run.total_misses(), found[0], found[1])
@@ -393,7 +398,9 @@ func _show_ending(ending_id: String) -> void:
 		os.ending.present(card, CaseFile.current.continue_label, _begin_morning)
 	else:
 		run.track_once("case_complete", ending_id)
-		if _epilogue_after(ending_id):
+		if CaseFile.current.plate.get("ending", "") == ending_id:
+			os.ending.present(card, "작은 문패 보기", _show_card.bind("plate"), true)
+		elif _epilogue_after(ending_id):
 			os.ending.present(card, "기록 하나가 더 있습니다", _show_card.bind("epilogue"), true)
 		else:
 			os.ending.present(card, "기록 다시 보기", _after_last_card, true)
@@ -410,6 +417,7 @@ func _epilogue_after(ending_id: String) -> bool:
 
 func _on_to_the_next() -> void:
 	run.card = ""
+	CaseShelf.next_up = CaseFile.current.epilogue.get("case", "")
 	os.put_down()
 
 
@@ -436,6 +444,7 @@ func _begin_morning() -> void:
 	for tid in told:
 		var thread := run.thread_by_id(tid)
 		os.notices.push_front({"app": "messages", "title": thread["name"], "body": thread["preview"], "thread": tid, "time": StoryClock.clock_text()})
+	os.notices.append_array(CaseFile.current.morning_notices.duplicate(true))
 	var mail := CaseFile.current.morning_mail()
 	os.notices.push_front({"app": "mail", "title": mail["from"], "body": mail["subject"], "mail": mail["id"], "time": str(mail["time"]).get_slice(" ", 2).trim_prefix("0")})
 	os.start_morning()

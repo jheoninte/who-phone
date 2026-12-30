@@ -60,6 +60,7 @@ var _banner_motion: Tween
 var _bar: Panel
 var _night: ColorRect
 var _hud: Panel
+var _heard: Control
 var _home_motion: Tween
 var _switch_at := 0.0
 
@@ -159,6 +160,7 @@ func _ready() -> void:
 	add_child(phone_call)
 	phone_call.setup(self)
 	_banner_layer = Ui.layer(self)
+	_heard = Ui.layer(self)
 	_leave = Ui.layer(self)
 	Ui.panel(_leave, Rect2(0, 0, 108, 30), Color(0, 0, 0, 0.42), 15)
 	Ui.text_button(_leave, "사건 목록", Rect2(0, 0, 108, 30), Color.WHITE, put_down, 14, 600)
@@ -184,12 +186,40 @@ func _ready() -> void:
 		director.start()
 	else:
 		_resume(saved["phone"])
+	_play_air()
 	var autosave := AutoSave.new()
 	autosave.os = self
 	add_child(autosave)
 
 
+## Story time waits during a call, a story card, and while the locked letter is on screen.
+func _time_stands_still() -> bool:
+	if phone_call.visible or ending.visible:
+		return true
+	return front == "mail" and not locked and not cards["mail"].view.pages.is_empty() and cards["mail"].view.pages.back().get_meta("letter", false)
+
+
+## Writes a sound from outside the phone on screen for a moment.
+func hear(text: String) -> void:
+	Ui.clear(_heard)
+	var wide := Ui.measure(text, 15, 500).x + 32.0
+	var note := Ui.panel(_heard, Rect2((Ui.W - wide) * 0.5, 596, wide, 34), Color(0, 0, 0, 0.74), 17)
+	Ui.label(note, text, Rect2(0, 0, wide, 34), 15, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)
+	note.modulate.a = 0.0
+	var show := note.create_tween()
+	show.tween_property(note, "modulate:a", 1.0, 0.25)
+	show.tween_interval(3.4)
+	show.tween_property(note, "modulate:a", 0.0, 0.5)
+	show.tween_callback(note.queue_free)
+
+
+func _play_air() -> void:
+	var air: Array = CaseFile.current.air
+	sound.set_air("" if air.is_empty() else air[1 if run.morning else 0])
+
+
 func _process(_delta: float) -> void:
+	StoryClock.running = not _time_stands_still()
 	var light := _wants_light()
 	status.ink = Color.WHITE if light else Ui.INK
 	status.show_clock = not (locked and lock.stage == LockScreen.Stage.COVER) and not shades.notice_open or phone_call.visible
@@ -286,6 +316,7 @@ func side_button() -> void:
 
 
 func start_morning() -> void:
+	_play_air()
 	_leave_switcher_now()
 	for id in cards.keys():
 		_drop_card(id)
