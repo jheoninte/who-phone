@@ -504,8 +504,20 @@ func reply_unknown(text: String, name: String, tid := "unknown") -> void:
 	check(name + " question is in view", pan.offset >= pan.limit() - 2.0)
 	await snap(name)
 	await tap_text(text)
-	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
-	await tap_node(phone.cards["messages"].view._send)
+	await send_it()
+
+
+## Sends what has just been tapped. An answer that leads to an ending is a card, sent by touching it again.
+func send_it() -> void:
+	var view: MessagesApp = phone.cards["messages"].view
+	if view._veil == null:
+		await until("typed", func() -> bool: return view._send.visible)
+		await tap_node(view._send)
+		return
+	await wait(0.3)
+	check("one touch only picks the card", view._picked != "" and phone.run.replied.get(view.open_thread, "") != view._picked)
+	await snap("fork_picked")
+	await tap_text("보내기")
 
 
 ## Answers one question of the inquiry on screen: picks the choice, then sends the record that proves it.
@@ -519,8 +531,7 @@ func deduce(choice: String, record: String, shot := "") -> void:
 	if shot != "":
 		await snap(shot)
 	await tap_text(choice)
-	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
-	await tap_node(phone.cards["messages"].view._send)
+	await send_it()
 	await until("they ask for the record", func() -> bool: return phone.run.inquiry_proving)
 	await wait(0.6)
 	if shot != "":
@@ -553,8 +564,7 @@ func guess_wrong(choice: String) -> void:
 	phone.open_app("messages", {"thread": phone.run.inquiry_thread()})
 	await wait(1.2)
 	await tap_text(choice)
-	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
-	await tap_node(phone.cards["messages"].view._send)
+	await send_it()
 	await until("they correct the answer", func() -> bool: return phone.run.inquiry_misses[phone.run.inquiry_moment] == misses + 1)
 	check("the question stays", phone.run.inquiry_step == step and phone.run.thread_by_id(phone.run.inquiry_thread())["replies"].size() == 2)
 
@@ -804,8 +814,7 @@ func living() -> void:
 	await wait(0.8)
 	var talk: Array = run.thread_by_id("yunjae")["messages"]
 	await tap_text("탁자에 둔 걸 어떻게 아세요?")
-	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
-	await tap_node(phone.cards["messages"].view._send)
+	await send_it()
 	await wait(1.7)
 	await snap("typing")
 	var dots: TypingBubble = phone.cards["messages"].view._dots
@@ -1014,8 +1023,7 @@ func saves() -> void:
 	phone.open_app("messages", {"thread": "yunjae"})
 	await wait(0.8)
 	await tap_text("누구세요?")
-	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
-	await tap_node(phone.cards["messages"].view._send)
+	await send_it()
 	await reopen("before the answer")
 	check("sent reply kept", phone.run.thread_by_id("yunjae")["messages"].back()["from"] == "me")
 	await until("answer arrives", func() -> bool: return phone.run.thread_by_id("yunjae")["messages"].back()["from"] == "them")
@@ -1061,8 +1069,7 @@ func saves() -> void:
 	phone.open_app("messages", {"thread": "unknown"})
 	await wait(1.0)
 	await tap_text("제 방이요. 302호.")
-	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
-	await tap_node(phone.cards["messages"].view._send)
+	await send_it()
 	await reopen("before they ask for the record")
 	await until("the record is still asked for", func() -> bool: return phone.run.inquiry_proving)
 	await reopen("with the record still owed")
@@ -1080,8 +1087,7 @@ func saves() -> void:
 	phone.open_app("messages", {"thread": "unknown"})
 	await wait(0.8)
 	await tap_text("불은 켜 둘게요.")
-	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
-	await tap_node(phone.cards["messages"].view._send)
+	await send_it()
 	await until("ending chosen", func() -> bool: return phone.run.ending_id == "light")
 	await reopen("before the light ending")
 	await until("light ending", func() -> bool: return phone.ending.visible)
@@ -1104,8 +1110,7 @@ func saves() -> void:
 	phone.open_app("messages", {"thread": "unknown"})
 	await wait(0.8)
 	await tap_text("같이 경찰서로 가요.")
-	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
-	await tap_node(phone.cards["messages"].view._send)
+	await send_it()
 	await until("morning chosen", func() -> bool: return phone.run.morning_ending == "truth")
 	await reopen("before the last card")
 	await until("last card", func() -> bool: return phone.ending.visible)
@@ -1242,8 +1247,7 @@ func rewind() -> void:
 func answer(text: String, ending: String, extra := 5.0) -> void:
 	await wait(0.9)
 	await tap_text(text)
-	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
-	await tap_node(phone.cards["messages"].view._send)
+	await send_it()
 	await until(ending + " card", func() -> bool: return phone.ending.visible)
 	check(ending + " recorded", EndingRecord.seen().has(ending))
 	await wait(extra + 1.0)
@@ -1309,8 +1313,7 @@ func lost() -> void:
 	await wait(0.8)
 	await snap("sister")
 	await tap_text("동생분 폰을 보관 중입니다.")
-	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
-	await tap_node(phone.cards["messages"].view._send)
+	await send_it()
 	await wait(5.0)
 	check("the sister does not answer at night", phone.run.thread_by_id("sister")["messages"].back()["from"] == "me")
 	await edge_back()
@@ -2795,6 +2798,19 @@ func apps() -> void:
 	await wait(0.7)
 	check("third home page", phone.home.pan.page() == 2)
 	await snap("apps_home_3")
+	## Every kind of record in every case has the icon of its own app.
+	var plain := []
+	for item in phone.run.evidence():
+		if item["kind"] != "메모" and str(item.get("scene", "")) == "" and MessagesApp._app_of(item) == "notes":
+			plain.append(item["kind"])
+	for id: String in CaseFile.current.pocket_entry_ids():
+		var entry := CaseFile.current.pocket_entry(id)
+		if MessagesApp._app_of({"id": id, "kind": entry["app"]}) == "notes":
+			plain.append(entry["app"])
+	for kind: String in ["메일", "지도", "클라우드"]:
+		if MessagesApp._app_of({"id": "x", "kind": kind}) == "notes":
+			plain.append(kind)
+	check("every record has the icon of its app", plain.is_empty())
 	check("the ledger agrees with the orders and the bus ticket", ledger_agrees())
 	for visit: Array in [
 		["delivery", ["전주 하얀제과", "새벽죽집"]],
@@ -3528,7 +3544,6 @@ func taxi() -> void:
 ## Sends a suggested reply and waits for the answer.
 func say(tid: String, text: String) -> void:
 	await tap_text(text)
-	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
-	await tap_node(phone.cards["messages"].view._send)
+	await send_it()
 	await until("answered: " + text, func() -> bool: return phone.run.thread_by_id(tid)["messages"].back()["from"] == "them")
 	await wait(0.8)

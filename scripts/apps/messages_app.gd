@@ -4,6 +4,7 @@ extends AppView
 const THREAD_TOP := 106.0
 const BUBBLE_WIDTH := 252.0
 ## Shown while someone waits for the record behind an answer.
+const RECORD_APPS := {"대화": "messages", "문자": "messages", "방문 기록": "browser"}
 const RECORD_CHIP := "근거가 되는 기록 고르기"
 
 var open_thread := ""
@@ -20,6 +21,10 @@ var _raise_motion: Tween
 var _draft := {}
 var _typing := {}
 var _dots: TypingBubble
+## At a fork in the story the page darkens and the answers become a sheet of cards. A card is picked first and
+## sent by a second touch.
+var _veil: Control
+var _picked := ""
 
 
 func build() -> void:
@@ -86,6 +91,8 @@ func set_typing(tid: String, on: bool) -> void:
 func _forget_thread() -> void:
 	open_thread = ""
 	_draft = {}
+	_picked = ""
+	_veil = null
 	_raise = 0.0
 
 
@@ -128,6 +135,8 @@ func _fill_list() -> void:
 func _open(tid: String) -> void:
 	open_thread = tid
 	_draft = {}
+	_picked = ""
+	_veil = null
 	_raise = 0.0
 	var thread := os.run.thread_by_id(tid)
 	var node := page(Color.WHITE)
@@ -195,6 +204,11 @@ func _set_field(text: String) -> void:
 func _fill_tray() -> void:
 	Ui.clear(_tray)
 	var replies: Array = os.run.thread_by_id(open_thread)["replies"]
+	var forked := replies.any(_decides)
+	_darken(forked)
+	if forked:
+		_fill_fork(replies)
+		return
 	var y := 4.0
 	for reply in replies:
 		var text: String = reply["label"]
@@ -215,6 +229,86 @@ func _fill_tray() -> void:
 		y += 44.0
 	_tray.size.y = y
 	_layout(_raise)
+
+
+## Only these answers lead to an ending.
+static func _decides(reply: Dictionary) -> bool:
+	return reply.has("ending") or reply.has("morning")
+
+
+func _darken(on: bool) -> void:
+	var node := _tray.get_parent() as Control
+	_bar.visible = not on
+	if on == (_veil != null):
+		return
+	node.set_meta("dark", on)
+	if not on:
+		_picked = ""
+		var old := _veil
+		_veil = null
+		var fade := old.create_tween()
+		fade.tween_property(old, "modulate:a", 0.0, 0.5)
+		fade.tween_callback(old.queue_free)
+		return
+	_draft = {}
+	_keys.stop()
+	_veil = Ui.gradient(node, Rect2(0, 0, Ui.W, Ui.H), Color(0.03, 0.04, 0.08, 0.66), Color(0.03, 0.04, 0.08, 0.9))
+	node.move_child(_tray, -1)
+	for part: Control in [_veil, _tray]:
+		part.modulate.a = 0.0
+		part.create_tween().tween_property(part, "modulate:a", 1.0, 0.7)
+	os.sound.play("switch", -10.0)
+	Input.vibrate_handheld(70)
+
+
+## The question again, large, and one wide card for every answer.
+func _fill_fork(replies: Array) -> void:
+	var gold := Color("e8b45a")
+	var asked := ""
+	for entry in os.run.thread_by_id(open_thread)["messages"]:
+		if entry["from"] == "them" and str(entry["text"]) != "":
+			asked = entry["text"]
+	var sheet := Ui.panel(_tray, Rect2(0, 0, Ui.W, 10), Color("12141d"), 30)
+	Ui.panel(sheet, Rect2(Ui.W * 0.5 - 18, 24, 36, 2), gold, 1)
+	var y := 42.0
+	asked = asked.replace(". ", ".\n").replace("? ", "?\n")
+	y += Ui.para(sheet, asked, Vector2(30, y), Ui.W - 60, 21, Color.WHITE, 600, HORIZONTAL_ALIGNMENT_CENTER, 4).size.y + 20.0
+	for reply in replies:
+		var text: String = reply["label"]
+		var picked := _picked == text
+		var card := Ui.touch(sheet, Rect2(20, y, Ui.W - 40, 62), _touch_card.bind(reply), TouchArea.Feedback.SHADE)
+		card.shade_radius = 18.0
+		card.shade_color = Color(1, 1, 1, 0.12)
+		var style := Ui.box(Color(gold, 0.16) if picked else Color(1, 1, 1, 0.07), 18)
+		style.border_color = gold if picked else Color(1, 1, 1, 0.2)
+		style.set_border_width_all(2 if picked else 1)
+		var face := Ui.panel(card, Rect2(Vector2.ZERO, card.size), Color.WHITE, 18)
+		face.add_theme_stylebox_override("panel", style)
+		face.show_behind_parent = true
+		Ui.label(card, text, Rect2(20, 0, card.size.x - 40, 62), 18, Color.WHITE, 600)
+		if picked:
+			Ui.panel(card, Rect2(card.size.x - 88, 14, 74, 34), gold, 17)
+			Ui.label(card, "보내기", Rect2(card.size.x - 88, 14, 74, 34), 15, Color("241a08"), 700, HORIZONTAL_ALIGNMENT_CENTER)
+		elif _picked != "":
+			card.modulate.a = 0.42
+		y += 72.0
+	Ui.label(sheet, "보낸 답은 취소할 수 없습니다.", Rect2(0, y + 2, Ui.W, 22), 13, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_CENTER)
+	y += 60.0
+	sheet.size.y = y + 30.0
+	_tray.size.y = y
+	_layout(0.0)
+
+
+func _touch_card(reply: Dictionary) -> void:
+	if _picked != reply["label"]:
+		_picked = reply["label"]
+		os.sound.key()
+		Input.vibrate_handheld(25)
+		_fill_tray()
+		return
+	Input.vibrate_handheld(90)
+	_picked = ""
+	os.director.reply_sent(open_thread, reply)
 
 
 func _choose(reply: Dictionary) -> void:
@@ -260,13 +354,20 @@ func _open_records() -> void:
 		if item.has("scene") and str(item["scene"]) != "":
 			PhotoScene.make(row, item["scene"], Rect2(10, 10, 52, 52)).radius = 8.0
 		else:
-			var chip := Ui.panel(row, Rect2(10, 16, 40, 40), Color("8e8e93"), 8)
-			Ui.symbol(chip, "file", Rect2(8, 8, 24, 24))
+			Ui.image(row, "icons/" + _app_of(item), Rect2(12, 12, 48, 48))
 		Ui.label(row, item["title"], Rect2(74, 12, Ui.W - 120, 26), 16, Ui.INK, 600)
 		Ui.label(row, item["kind"], Rect2(74, 38, Ui.W - 120, 22), 13, Ui.GRAY)
 		y += 80.0
 	pan.set_extent(maxf(y + 24.0, pan.size.y + 1.0))
 	push(node)
+
+
+## The app a record comes from, so each kind wears the icon it has on the home screen.
+static func _app_of(item: Dictionary) -> String:
+	var app := str(item["id"]).get_slice(":", 1) if str(item["id"]).begins_with("app:") else str(RECORD_APPS.get(item["kind"], HomeScreen.NAMES.find_key(item["kind"])))
+	if app == "calls":
+		app = "phone"
+	return app if HomeScreen.NAMES.has(app) else "notes"
 
 
 func _send_record(item_id: String) -> void:
@@ -298,7 +399,7 @@ func _layout(raise: float) -> void:
 	_raise = raise
 	_keys.position.y = Ui.H - Keyboard.TALL * raise
 	_bar.position.y = _keys.position.y - lerpf(82.0, 54.0, raise)
-	_tray.position.y = _bar.position.y - _tray.size.y
+	_tray.position.y = Ui.H - _tray.size.y if _veil != null else _bar.position.y - _tray.size.y
 	var stuck := _thread_pan.at_end()
 	_thread_pan.size.y = _tray.position.y - THREAD_TOP
 	if stuck or raise > 0.0:
@@ -389,7 +490,8 @@ func _sent_record(parent: Node, message: Dictionary, y: float) -> Control:
 	var extent := Vector2(220, 78)
 	var card := Ui.blank(parent, Rect2(Vector2(Ui.W - 16 - extent.x, y), extent))
 	Ui.panel(card, Rect2(Vector2.ZERO, extent), Color("dcebff"), 16)
-	Ui.label(card, item["kind"], Rect2(14, 8, extent.x - 28, 18), 12, Ui.BLUE, 600)
+	Ui.image(card, "icons/" + _app_of(item), Rect2(12, 9, 17, 17))
+	Ui.label(card, item["kind"], Rect2(34, 8, extent.x - 48, 18), 12, Ui.BLUE, 600)
 	Ui.label(card, title, Rect2(14, 28, extent.x - 28, 24), 16, Ui.INK, 600)
 	var line := str(item["body"]).get_slice("\n", 0)
 	Ui.label(card, line, Rect2(14, 52, extent.x - 28, 18), 13, Ui.GRAY)
