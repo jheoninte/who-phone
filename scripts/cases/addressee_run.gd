@@ -25,6 +25,8 @@ var dark_seen := false
 var dark_over := false
 ## 윤재 has told the player who walked into 302.
 var accused := false
+## 윤재 has mentioned the charger he saw go in.
+var plugged_told := false
 
 
 ## Both photos have been seen. The player asks by sending one back, not by picking a question.
@@ -183,7 +185,7 @@ func hint_text(unlocked: bool) -> String:
 	if pressure > 0 and not replied.has("yunjae") and not replied.has("unknown"):
 		return "윤재는 답을 기다리지 않습니다. 문자나 알 수 없는 번호에 답해 보세요."
 	if not saw_entrance and not note_opened:
-		return "알 수 없는 번호가 보낸 문 앞 사진의 시각과 기종을 보세요. 메모도 열어 보세요."
+		return "알 수 없는 번호가 보낸 문 앞 사진을 열어 시각을 보세요. ⓘ를 누르면 찍은 기종도 나옵니다. 메모도 열어 보세요."
 	if saw_entrance and saw_cable and not sender_asked:
 		return "두 사진을 다 봤으면, 대화에서 ＋를 눌러 그중 한 장을 다시 보내 보세요."
 	if not replied.has("yunjae") and not replied.has("unknown"):

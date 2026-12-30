@@ -1,6 +1,6 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=apps|music|news|people|edges|tour|switcher|endings|album|sender|saves|rewind|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|guide|pressure|addressee_records|room|dorm|taxi]
+## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=apps|music|news|people|edges|tour|switcher|endings|album|sender|saves|rewind|living|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|guide|pressure|addressee_records|room|dorm|taxi]
 
 var phone: PhoneShell
 var shots := ""
@@ -780,6 +780,133 @@ func endings() -> void:
 	finished = true
 
 
+## The small things that make it somebody's phone: a battery that runs down and charges, someone who hesitates,
+## words never sent, and the card at the end.
+func living() -> void:
+	phone.director._call_armed = true
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0308")
+	await wait(1.2)
+	var run := phone.run
+	run.call_handled = true
+	## A sentence never sent to her mother.
+	phone.open_app("messages")
+	await wait(0.8)
+	await snap("draft_list")
+	check("the list shows the draft", find_label(phone, "초안: 엄마, 나 사실") != null)
+	phone.open_app("messages", {"thread": "mom"})
+	await wait(0.8)
+	await snap("draft")
+	check("the field keeps the draft", phone.cards["messages"].view._field.text == "엄마, 나 사실")
+	## He starts, stops, says too much and takes it back.
+	phone.open_app("messages", {"thread": "yunjae"})
+	await wait(0.8)
+	var talk: Array = run.thread_by_id("yunjae")["messages"]
+	await tap_text("탁자에 둔 걸 어떻게 아세요?")
+	await until("typed", func() -> bool: return phone.cards["messages"].view._send.visible)
+	await tap_node(phone.cards["messages"].view._send)
+	await wait(1.7)
+	await snap("typing")
+	var dots: TypingBubble = phone.cards["messages"].view._dots
+	check("the dots are up", dots != null and is_equal_approx(dots.position.x, 16.0))
+	await until("the slip", func() -> bool: return talk.back()["text"] == "여기서 다 보")
+	await wait(0.6)
+	await snap("slip")
+	await until("taken back", func() -> bool: return talk.back().has("unsent"))
+	await wait(1.6)
+	await snap("slip_gone")
+	await until("the answer", func() -> bool: return str(talk.back()["text"]).begins_with("…그냥요"))
+	## An answer that opens with an ellipsis: on, off, on.
+	var seen := []
+	phone.director._write_back("yunjae", {"answer": "…네."})
+	for i in 60:
+		await wait(0.1)
+		var on: bool = phone.cards["messages"].view._typing.get("yunjae", false)
+		if seen.is_empty() or seen.back() != on:
+			seen.append(on)
+	check("they hesitate before it comes", seen == [false, true, false, true, false])
+	## The battery.
+	await go_home()
+	await wait(0.6)
+	StoryClock.battery = 21
+	for i in 8:
+		StoryClock.advance()
+	check("the first warning", phone.alert.visible and find_label(phone.alert, "저전력 모드") != null)
+	await wait(0.4)
+	await snap("low_20")
+	await tap_text("닫기")
+	StoryClock.battery = 11
+	for i in 8:
+		StoryClock.advance()
+	await wait(0.4)
+	await snap("low_10")
+	check("the cable is offered", find_label(phone.alert, "충전선 꽂기") != null)
+	await tap_text("충전선 꽂기")
+	await wait(0.9)
+	await snap("charging")
+	check("the phone charges", StoryClock.charging())
+	var before := StoryClock.battery
+	StoryClock.advance()
+	check("one percent a minute", StoryClock.battery == before + 1)
+	await until("he saw it", func() -> bool: return talk.back()["text"] == AddresseeCase.PLUGGED, 12)
+	check("the cable is saved", StoryClock.state()["cable"])
+	StoryClock.cable = false
+	StoryClock.battery = 1
+	for i in 30:
+		StoryClock.advance()
+	check("it never goes out", StoryClock.battery == 1)
+	phone.alert.visible = false
+	## The player's own charger. The first answer is only how things stand.
+	Charger.take(0)
+	Charger.take(2)
+	check("a real charger counts", StoryClock.charging())
+	Charger.take(0)
+	check("and pulling it out", not StoryClock.charging())
+	## The picture says nothing until the info button is pressed.
+	phone.open_app("messages", {"thread": "unknown"})
+	await wait(0.9)
+	await tap(Vector2(100, 330))
+	await wait(0.9)
+	await snap("viewer")
+	check("no model without the button", find_label(phone, "모델 12") == null)
+	await tap(Vector2(195, 799))
+	await wait(0.6)
+	await snap("viewer_info")
+	check("the model behind the button", find_label(phone, "모델 12") != null)
+	await go_home()
+	phone.open_app("notes")
+	await wait(0.8)
+	await snap("notes")
+	await tap_text("고칠 말버릇")
+	await wait(0.7)
+	await snap("habit")
+	check("the habit can be sent", not run.evidence_item("note:habit").is_empty())
+	await go_home()
+	phone.open_app("messages", {"thread": "unknown"})
+	run.inquiry_moment = "night"
+	phone.director.inquiry_closed("night")
+	run.mail_opened = true
+	await until("she almost says it", func() -> bool: return run.thread_by_id("unknown")["messages"].back()["text"] == AddresseeCase.SLIP)
+	await until("and falls into her habit", func() -> bool: return run.thread_by_id("unknown")["messages"].back()["text"] == AddresseeCase.SLIP_OVER)
+	await wait(0.6)
+	await snap("night_slip")
+	run.choose_ending("light")
+	run.morning = true
+	run.choose_morning("truth")
+	EndingRecord.add("truth")
+	phone.director._show_card("morning")
+	await wait(9.0)
+	await snap("last_card")
+	phone.ending.open_card()
+	await wait(0.8)
+	await snap("record_card")
+	check("found secrets have names", find_label(phone, "그것부터 하고") != null and find_label(phone, "충전선을 본 사람") != null)
+	check("missed ones only a nudge", find_label(phone, "엄마의 대답") == null)
+	await tap_text("닫기")
+	finished = true
+
+
 ## Every photo in the viewer, plus the screens that show the wallpaper or the camera.
 func album() -> void:
 	phone.director._call_armed = true
@@ -799,7 +926,8 @@ func album() -> void:
 	await tap(Vector2(65, 154 + 65))
 	await wait(0.9)
 	for photo in phone.run.library():
-		check("photo loads: " + photo["scene"], find_label(phone, photo["caption"]) != null)
+		check("photo loads: " + photo["scene"], find_label(phone, photo["taken"]) != null)
+		check("its caption waits behind the info button: " + photo["scene"], find_label(phone, photo["caption"]) == null)
 		await snap("photo_" + photo["scene"])
 		await swipe(Vector2(320, 400), Vector2(60, 400), 0.15)
 		await wait(0.9)
@@ -1404,6 +1532,8 @@ func lost_silence() -> void:
 	await tap(Vector2(100, 106 + pan.size.y - 150))
 	await wait(1.0)
 	await snap("window_photo")
+	await tap(Vector2(195, 799))
+	await wait(0.6)
 	check("window photo opens", find_label(phone, "역무실 창문. 안에 서 있는 사람은 당신이다.") != null)
 	await swipe(Vector2(60, 400), Vector2(320, 400), 0.15)
 	await wait(0.9)
@@ -1520,7 +1650,8 @@ func lost_records() -> void:
 	await tap(Vector2(65, 154 + 65))
 	await wait(0.9)
 	for photo in phone.run.library():
-		check("photo loads: " + photo["scene"], find_label(phone, photo["caption"]) != null)
+		check("photo loads: " + photo["scene"], find_label(phone, photo["taken"]) != null)
+		check("its caption waits behind the info button: " + photo["scene"], find_label(phone, photo["caption"]) == null)
 		await snap("photo_" + photo["scene"])
 		await swipe(Vector2(320, 400), Vector2(60, 400), 0.15)
 		await wait(0.9)

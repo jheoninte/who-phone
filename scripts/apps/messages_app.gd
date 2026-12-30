@@ -19,6 +19,7 @@ var _raise := 0.0
 var _raise_motion: Tween
 var _draft := {}
 var _typing := {}
+var _dots: TypingBubble
 
 
 func build() -> void:
@@ -69,9 +70,17 @@ func refresh() -> void:
 
 
 func set_typing(tid: String, on: bool) -> void:
+	if on == _typing.get(tid, false):
+		return
 	_typing[tid] = on
-	if open_thread == tid:
+	if open_thread != tid:
+		return
+	if on:
 		_fill_thread(true)
+	elif _dots != null and is_instance_valid(_dots):
+		## Left in place while it fades. If a message is what ended it, the next fill clears it at once.
+		_dots.fade_out()
+		_dots = null
 
 
 func _forget_thread() -> void:
@@ -107,7 +116,8 @@ func _fill_list() -> void:
 		var stamp: String = thread["time"] if day == StoryClock.day else StoryClock.day_name(day)
 		Ui.label(row, stamp, Rect2(Ui.W - 126, 10, 92, 24), 15, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
 		Ui.symbol(row, "forward", Rect2(Ui.W - 30, 15, 15, 15), Color("c4c4c8"))
-		var preview := Ui.para(row, thread["preview"], Vector2(92, 32), Ui.W - 122, 15, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_LEFT, -2)
+		var draft := "" if thread["unread"] else os.run.draft(tid)
+		var preview := Ui.para(row, thread["preview"] if draft == "" else "초안: " + draft, Vector2(92, 32), Ui.W - 122, 15, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_LEFT, -2)
 		preview.max_lines_visible = 2
 		preview.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		Ui.panel(row, Rect2(92, 79.3, Ui.W - 92, 0.7), Ui.LINE)
@@ -166,6 +176,9 @@ func _open(tid: String) -> void:
 
 func _set_field(text: String) -> void:
 	## Until the first record is sent, the empty field explains the ＋ beside it.
+	var draft := os.run.draft(open_thread)
+	if text == "" and draft != "":
+		text = draft
 	var rest := "메시지" if os.run.has_sent_record() or os.run.evidence().is_empty() else "＋ 를 눌러 본 기록 보내기"
 	_field.text = text if text != "" else rest
 	_field.add_theme_color_override("font_color", Ui.INK if text != "" else Color("b9b9bf"))
@@ -289,7 +302,9 @@ func _fill_thread(animated: bool) -> void:
 	var content := _thread_pan.content
 	var before := content.get_meta("count", 0) as int
 	var at_end := _thread_pan.at_end()
+	var writing := _dots != null and is_instance_valid(_dots) and _dots.get_parent() == content and not _dots.is_queued_for_deletion()
 	Ui.clear(content)
+	_dots = null
 	var messages: Array = os.run.thread_by_id(open_thread)["messages"]
 	var y := 8.0
 	var last_mine := -1
@@ -322,10 +337,10 @@ func _fill_thread(animated: bool) -> void:
 			Ui.label(content, "읽음" if answered else "전송됨", Rect2(0, y - 7, Ui.W - 18, 18), 11, Ui.GRAY, 500, HORIZONTAL_ALIGNMENT_RIGHT)
 			y += 16.0
 	if _typing.get(open_thread, false):
-		var dots := _bubble(content, "      ", false, true, y)
-		_animate_dots(dots)
-		_pop_in(dots, false)
-		y += dots.size.y + 8.0
+		_dots = TypingBubble.make(content, Vector2(16, y))
+		if not writing:
+			_dots.appear()
+		y += _dots.size.y + 10.0
 	content.set_meta("count", messages.size())
 	_thread_pan.set_extent(y + 6.0)
 	if animated and (at_end or messages.size() > before and messages.back()["from"] == "me"):
@@ -394,15 +409,3 @@ func _pop_in(node: Control, mine: bool) -> void:
 	var pop_tween := node.create_tween().set_parallel().set_ease(Tween.EASE_OUT)
 	pop_tween.tween_property(node, "scale", Vector2.ONE, 0.34).set_trans(Tween.TRANS_BACK)
 	pop_tween.tween_property(node, "modulate:a", 1.0, 0.14)
-
-
-func _animate_dots(bubble: Control) -> void:
-	for i in 3:
-		var dot := Ui.panel(bubble, Rect2(13 + i * 13, bubble.size.y * 0.5 - 4, 8, 8), Color("8e8e93"), 4)
-		dot.modulate.a = 0.35
-		var pulse := dot.create_tween().set_loops()
-		pulse.tween_interval(0.01 + i * 0.16)
-		pulse.tween_property(dot, "modulate:a", 1.0, 0.24)
-		pulse.tween_property(dot, "modulate:a", 0.35, 0.3)
-		pulse.tween_interval(0.5 - i * 0.16)
-	bubble.custom_minimum_size.x = 60

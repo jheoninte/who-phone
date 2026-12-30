@@ -154,6 +154,11 @@ func room_light(on: bool) -> void:
 	progressed()
 
 
+## The phone has just started charging, from the player's own charger or the one in the story.
+func plugged_in() -> void:
+	pass
+
+
 func note_seen(_note_id: String) -> void:
 	pass
 
@@ -201,8 +206,7 @@ func evidence_sent(tid: String, item_id: String) -> void:
 		return
 	if not judged:
 		run.mark_shown(tid, item_id)
-	after(1.1, func() -> void: os.show_typing(tid, true))
-	later(2.4 + minf(answer.length() * 0.05, 1.8), _answer.bind(tid, reply))
+	_write_back(tid, reply)
 
 
 func reply_sent(tid: String, reply: Dictionary) -> void:
@@ -216,8 +220,25 @@ func reply_sent(tid: String, reply: Dictionary) -> void:
 	if answer == "":
 		_after_answer(reply)
 		return
-	after(1.1, func() -> void: os.show_typing(tid, true))
-	later(2.4 + minf(answer.length() * 0.05, 1.8), _answer.bind(tid, reply))
+	_write_back(tid, reply)
+
+
+## They read, then write. An answer that opens with "…" starts, stops and starts again before it comes.
+## A reply with a slip sends those words first and takes them back.
+func _write_back(tid: String, reply: Dictionary) -> void:
+	var answer := str(reply["answer"])
+	var wait := 1.1
+	after(wait, func() -> void: os.show_typing(tid, true))
+	if reply.has("slip"):
+		later(wait + 1.3, message.bind(tid, reply["slip"]))
+		later(wait + 2.6, take_back.bind(tid))
+		wait += 3.6
+		after(wait, func() -> void: os.show_typing(tid, true))
+	elif answer.begins_with("…"):
+		after(wait + 1.3, func() -> void: os.show_typing(tid, false))
+		wait += 2.5
+		after(wait, func() -> void: os.show_typing(tid, true))
+	later(wait + 1.3 + minf(answer.length() * 0.05, 1.8), _answer.bind(tid, reply))
 
 
 func _answer(tid: String, reply: Dictionary) -> void:

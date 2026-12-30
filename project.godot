@@ -26,6 +26,7 @@ StoryClock="*res://scripts/story_clock.gd"
 Analytics="*res://scripts/analytics.gd"
 CaseStore="*res://scripts/case_store.gd"
 Ads="*res://scripts/ads.gd"
+Charger="*res://scripts/charger.gd"
 
 [display]
 

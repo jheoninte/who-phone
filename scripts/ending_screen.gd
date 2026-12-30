@@ -41,10 +41,10 @@ func present(card: Dictionary, action_text: String, action: Callable, last := fa
 	var go := Ui.fill_button(_stack, action_text, Rect2(32, 676, Ui.W - 64, 52), Color(1, 1, 1, 0.16), func() -> void: _dismiss(action))
 	_reveal(show, go)
 	if last:
-		var half := (Ui.W - 64) * 0.5
-		_reveal(show, Ui.text_button(_stack, "다른 결말 보기", Rect2(32, 738, half, 44), Color(1, 1, 1, 0.7), open_record, 16))
-		_reveal(show, Ui.text_button(_stack, "사건 목록" if second == "" else second, Rect2(32 + half, 738, half, 44), Color(1, 1, 1, 0.7), os.put_down if second == "" else func() -> void: _dismiss(second_action), 16))
-
+		var links := [["기록 카드", open_card], ["다른 결말 보기", open_record], ["사건 목록" if second == "" else second, os.put_down if second == "" else func() -> void: _dismiss(second_action)]]
+		var part := (Ui.W - 48) / links.size()
+		for i in links.size():
+			_reveal(show, Ui.text_button(_stack, links[i][0], Rect2(24 + i * part, 738, part, 44), Color(1, 1, 1, 0.7), links[i][1], 15))
 
 ## The last nameplate. The player's own name goes on it, or it stays blank.
 func name_plate(plate: Dictionary, next_text: String, done: Callable) -> void:
@@ -115,9 +115,38 @@ func open_record() -> void:
 	var links := [["처음부터 다시", os.ask_restart], ["사건 목록", os.put_down]]
 	if PeopleCards.ready(CaseFile.current):
 		links.append(["인물 정리", _open_people])
+	if os.run.is_over():
+		links.append(["기록 카드", open_card])
 	var part := (Ui.W - 56) / links.size()
 	for i in links.size():
 		Ui.text_button(_record, links[i][0], Rect2(28 + i * part, 750, part, 44), Color(1, 1, 1, 0.6), links[i][1], 15)
+	_show_record()
+
+
+## How this phone was read, and what is still waiting in it. Found secrets have their names, the others only a nudge.
+func open_card() -> void:
+	## Opened over the ending list, it goes back to whatever that list was covering.
+	if _record.get_child_count() == 0:
+		_over_card = visible
+	_stack.visible = false
+	Ui.clear(_record)
+	RecordCard.build(_record, os.run, Vector2(45, 58), 300.0)
+	var secrets: Array = CaseFile.current.secrets
+	var known := os.run.secrets_found()
+	var pan := Pan.make(_record, Rect2(0, 448, Ui.W, 216))
+	var y := 4.0
+	for i in secrets.size():
+		var mark := Ui.panel(pan.content, Rect2(28, y + 9, 14, 7), RecordCard.BRASS if known[i] else Color(1, 1, 1, 0.16), 2)
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var line := Ui.para(pan.content, secrets[i]["title"] if known[i] else secrets[i]["tease"], Vector2(54, y), Ui.W - 82, 15, Color.WHITE if known[i] else Color(1, 1, 1, 0.55), 600 if known[i] else 400, HORIZONTAL_ALIGNMENT_LEFT, 2)
+		y += line.size.y + 10.0
+	pan.set_extent(y + 8.0)
+	var share := func() -> void:
+		var told: String = await RecordCard.share(self, os.run)
+		if told != "":
+			os.alert.present("기록 카드", told, [["확인", Callable()]])
+	Ui.fill_button(_record, "공유하기", Rect2(28, 680, Ui.W - 56, 50), Color(1, 1, 1, 0.16), share)
+	Ui.text_button(_record, "닫기", Rect2(28, 740, Ui.W - 56, 44), Color(1, 1, 1, 0.7), _close_record, 16)
 	_show_record()
 
 

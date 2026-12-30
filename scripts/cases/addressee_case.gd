@@ -42,6 +42,11 @@ const EARLY_SHOT := "응. 아까 불 껐을 때 찍은 사진 있지. 그걸 보
 const EARLY_DARK := "응. 아까 불 껐을 때, 카메라로 벽도 봤어? 다시 끄고 찍어서 보내. 오래 끄지는 말고."
 const MAIL_CLUE := "암호 힌트\n그 방에 도착한 시각, 시와 분"
 const CLOUD_CLUE := "시각이나 생일이 아닙니다.\n이 주소에 처음 머문 날의 월과 일"
+## After the last question of the night she nearly says it, takes it back, and falls into 서윤's habit of speech.
+const SLIP := "사실 그날 나도"
+const SLIP_OVER := "아니야. 문부터 봐. 그것부터 하고."
+## The adapter sees the charger go in.
+const PLUGGED := "충전기 꽂으셨네요. 오래 보실 생각인가 봐요."
 const MORNING_WAIT := "아침인데, 창밖은 봤어?"
 
 
@@ -233,8 +238,9 @@ func _init() -> void:
 					{"label": "윤재 씨와 한패요.", "answer": "그랬으면 벽을 보라고 하지 않았겠지."},
 					{"label": "한서윤 씨죠.", "answer": "…나를 신고할 수도 있는 사람한테 묻는 거야. 뭘 보고 나라고 했어?", "right": true},
 				],
-				"proof": ["mail:trade", "p2", "p3", "place:last", "note:n3", "cloud:vault", "app:clock", "web:tradein", "bank:cafe"],
+				"proof": ["mail:trade", "p2", "p3", "place:last", "note:n3", "note:habit", "cloud:vault", "app:clock", "web:tradein", "bank:cafe"],
 				"done_for": {
+					"note:habit": "…그것부터 하고. 내가 어젯밤에도 그랬어? 엄마가 고치라고 했는데. 맞아. 내가 한서윤이야.",
 					"app:clock": "…여섯 시 반, 창밖 확인. 밤을 버티면 아침에 꼭 밖을 보라고 내가 맞춰 둔 알람이야. 그리고 십 분 뒤에 사진을 올렸지. 맞아. 내가 한서윤이야.",
 					"cloud:vault": "…잠긴 백업까지 열었구나. 맞아. 혼자라고 알면 윤재가 겁내지 않을 것 같아서, 쓰던 폰으로 문자를 보냈어. 내가 한서윤이야.",
 					"bank:cafe": "…카드 쓴 것까지 봤구나. 밤 열한 시에 한 잔, 해 뜨기 전에 또 한 잔. 여기 창가에서는 네 창이 보여. 맞아. 내가 한서윤이야.",
@@ -243,7 +249,7 @@ func _init() -> void:
 				"near": {"news:window": "거기 서 있던 건 윤재야. 묻는 건 길 건너에 있던 나고. 이 폰이 문 앞에 놓인 시각을 봐.", "web:cafe": "밤새 있을 데를 찾은 사람이 있었네. 길 건너, 창가 자리. 그게 누구인지까지 보여 줘.", "p7": "아침 사진은 내가 여기 있다는 것만 말해 줘. 내가 누구인지는 폰이 문 앞에 놓인 순간에 있어."},
 				"weak": "그것만으로는 나인지 모르잖아. 이 폰이 문 앞에 놓인 시각과, 그걸 찍은 기종을 봐.",
 				"done": "맞아. 22시 51분에 폰을 내려놓고, 2분 뒤에 케이블을 감은 사람. 쓰던 폰을 팔지 않고 다시 켠 사람. 내가 한서윤이야.",
-				"nudge": "문 앞 사진 두 장을 찍은 기종을 확인해 보세요. 그 이름이 다른 앱에도 남아 있습니다.",
+				"nudge": "문 앞 사진 두 장을 열고 ⓘ를 눌러, 찍은 기종을 확인해 보세요. 그 이름이 다른 앱에도 남아 있습니다.",
 				"hint": "문 앞 사진 두 장은 이 폰이 302호에 도착한 바로 그 시각에 찍혔습니다. 찍은 기종은 모델 12입니다. 메일함에서 모델 12를 찾아보세요.",
 			},
 			{
@@ -320,6 +326,18 @@ func _init() -> void:
 		"footer": "이 네트워크의 암호가 이 휴대폰에 저장되어 있습니다.",
 	}
 	charged = "12월 27일 22:30까지"
+	cable = "충전선 꽂기"
+	drafts = {"mom": "엄마, 나 사실"}
+	secrets = [
+		{"by": "read:voice:room", "title": "1시 13분의 숨소리", "tease": "음성 메모에 아주 짧은 파일이 하나 있습니다."},
+		{"by": "read:note:habit", "title": "그것부터 하고", "tease": "메모에 서윤이 고치고 싶어 하던 말이 있습니다."},
+		{"by": "read:note:names", "title": "이름 모르는 분들", "tease": "서윤은 호수만 아는 집들에 대해 적어 두었습니다."},
+		{"by": "is:mom_told", "title": "엄마의 대답", "tease": "엄마에게 사실대로 말하면 돌아오는 말이 있습니다."},
+		{"by": "is:plugged_told", "title": "충전선을 본 사람", "tease": "배터리가 바닥날 때 충전선을 꽂아 보세요."},
+		{"by": "is:at_the_door", "title": "세 자리에서 멈춘 번호", "tease": "불을 오래 꺼 두면 문밖에서 소리가 납니다."},
+		{"by": "is:deleted_seen", "title": "지운 사진 한 장", "tease": "삭제된 사진은 30일 동안 남습니다."},
+		{"by": "read:news:window", "title": "창을 올려다본 사람", "tease": "아침 뉴스에 이 창이 나옵니다."},
+	]
 	location = {"on": false, "rows": [{"title": "위치 서비스"}], "footer": "12월 27일 22:51 이후 꺼져 있습니다. 이전 기록은 지도에 남아 있습니다."}
 
 
@@ -334,9 +352,12 @@ func _init() -> void:
 		{"id": "life_plant", "title": "창틀", "scene": "life_sy_plant", "taken": "12월 23일 16:42", "place": "마포구", "file": "IMG_1779.JPG", "caption": "비 오는 오후, 창틀의 화분."},
 		{"id": "life_market", "title": "장보기", "scene": "life_sy_market", "taken": "12월 22일 19:05", "place": "마포구", "file": "IMG_1764.JPG", "caption": "귤과 우유. 영수증은 접어 두었다."},
 		{"id": "life_shoes", "title": "현관", "scene": "life_sy_shoes", "taken": "12월 21일 08:18", "place": "마포구", "file": "IMG_1751.JPG", "caption": "출근 전에 벗어 둔 운동화."},
+		{"id": "life_shake_a", "title": "엄마 베란다", "scene": "life_sy_geranium_a", "taken": "11월 8일 14:21", "place": "위치 없음", "file": "IMG_1402.JPG", "caption": "창가의 빨간 제라늄 화분 두 개. 걸으면서 찍어 심하게 흔들렸다."},
+		{"id": "life_shake_b", "title": "엄마 베란다", "scene": "life_sy_geranium_b", "taken": "11월 8일 14:21", "place": "위치 없음", "file": "IMG_1403.JPG", "caption": "같은 화분. 이번에도 흔들렸다. 지우지 않고 남겨 두었다."},
+		{"id": "life_geranium", "title": "엄마 베란다", "scene": "portrait_geranium", "taken": "11월 8일 14:22", "place": "위치 없음", "file": "IMG_1404.JPG", "caption": "엄마 집 베란다의 제라늄 화분 두 개. 세 번째 만에 제대로 찍혔다."},
 	]
 	pockets = {
-		"music": {"title": "음악", "now": "밤 버스", "detail": "일시 정지 · 어제 23:08", "elapsed": "1:12", "length": "3:48",
+		"music": {"title": "음악", "now": "밤 버스", "detail": "일시 정지 · 어제 23:08", "elapsed": "1:12", "length": "3:29",
 			"songs": {"사포질 소리": "sandpaper", "오후 세 시의 먼지": "dust_at_three", "라디오를 켜 둔 채로": "radio_left_on", "황동": "brass", "창가 자리": "window_seat", "우산 하나": "one_umbrella", "창틀": "window_frame", "막차 시간표": "last_bus", "젖은 신발": "wet_shoes", "성미산로": "seongmisan_ro", "가로등 세 개": "three_streetlights", "아직 켜진 집": "still_lit", "밤 버스": "night_bus"},
 			"covers": {"작업실": "life_sy_desk", "비 오는 날": "life_sy_plant", "걸어갈 때": "wallpaper"}, "rows": [
 			["작업실", "재생 목록 · 5곡", "사포질 소리\n오후 세 시의 먼지\n라디오를 켜 둔 채로\n황동\n창가 자리"],
@@ -597,7 +618,7 @@ func threads() -> Array:
 			],
 			"replies": [
 				{"label": "누구세요?", "answer": "서윤이랑 작업실 같이 쓰는 사람이에요. 그 폰만 돌려받으면 돼요."},
-				{"label": "탁자에 둔 걸 어떻게 아세요?", "answer": "…그냥요. 보통 탁자에 두잖아요.", "stays": true},
+				{"label": "탁자에 둔 걸 어떻게 아세요?", "answer": "…그냥요. 보통 탁자에 두잖아요.", "slip": "여기서 다 보", "stays": true},
 				{"label": "서윤 씨는 어디 있어요?", "answer": "저도 찾고 있어요. 걔가 요즘 이상한 소리를 하고 다녀요. 믿지 마세요.", "stays": true},
 			],
 		},
@@ -692,6 +713,27 @@ func notes() -> Array:
 			"when": "12월 26일 17:20",
 			"locked": false,
 			"body": "우유\n건전지\n충전 케이블 하나 더",
+		},
+		{
+			"id": "blank",
+			"title": "새로운 메모",
+			"when": "12월 26일 11:20",
+			"locked": false,
+			"body": "안녕하세요. 문패 만든 사람인데요\n\n안녕하세요, 놀라지 마세요.\n(이러면 놀란다)\n\n저는 그 집 문패를 만들었습니다. 불을 켜 두는 게\n\n이름을 몰라서 뭐라고 부를지 모르겠다\n\n안녕하세요. 저는",
+		},
+		{
+			"id": "habit",
+			"title": "고칠 말버릇",
+			"when": "12월 19일 23:52",
+			"locked": false,
+			"body": "괜찮아요: 안 괜찮을 때 제일 많이 함\n다음에요: 다음이 없음\n그것부터 하고: 엄마가 세어 봤는데 하루에 열한 번\n\n오늘은 '괜찮아요' 여섯 번.\n'그것부터 하고'는 세다가 잊어버림.",
+		},
+		{
+			"id": "names",
+			"title": "이름 모르는 분들",
+			"when": "12월 14일 22:10",
+			"locked": false,
+			"body": "망원 201호. 현관에 아이 자전거. 종이 조금 비뚤다.\n망원 402호. 화분이 세 개였는데 네 개가 됐다.\n성산 204호. 문패를 받고 숫자가 웃는 것 같다고 했다.\n성미산로 302호. 아직 이사 전. 어떤 분일까.\n\n주문서에는 호수만 있어서 이렇게라도 적어 둔다.\n언젠가 이름을 물어볼 것.",
 		},
 	]
 
@@ -936,6 +978,9 @@ func _lines(tid: String, run: CaseRuntime) -> Dictionary:
 				"d1": "현관 안쪽에서 찍었네요. 그럼 걔가 남의 집에 들어간 거잖아요. 신고할 사람은 걔예요.",
 				"note:n1": "서윤이가 요즘 많이 예민해요. 괜히 이상한 말에 흔들리지 마세요.",
 				"note:n2": "불을 켜 두고 나갔다고요? …그래서 켜져 있었구나.",
+				"note:blank": "편지 쓰다 만 거네요. 걔가 원래 말을 끝까지 못 해요.",
+				"note:habit": "맞아요, 그 말 달고 살아요. 하루 종일 들어요.",
+				"note:names": "이런 걸 왜 적어 뒀대요. 남의 집 화분까지 세고. 걔가 더 이상하지 않아요?",
 				"note:folder": "아, 그거 현장 마감 사진이에요. 서윤이가 오해를 크게 했네요. 그 메모는 지우세요.",
 				"mail:draft": "서윤이가 그런 것까지 썼어요? 직접 만나서 설명드릴게요. 문만 열어 주세요.",
 				"mail:keep": "그 방에 도착한 시각이요? 무슨 편지인데요.",
@@ -978,6 +1023,9 @@ func _lines(tid: String, run: CaseRuntime) -> Dictionary:
 				"d1": "삭제된 것까지 열었네. …누가 들어갔는지는 나중에 따져. 지금은 문이 먼저야.",
 				"note:n1": "그 메모를 읽었구나. 끄지 마.",
 				"note:n2": "그 메모는 윤재에게 보내지 마.",
+				"note:blank": "하고 싶은 말은 많은데, 첫 줄을 못 썼네.",
+				"note:habit": ["morning", "…그건 그냥 넘겨.", "…그런 것까지 적어 뒀었네."],
+				"note:names": "이름을 모르니까 그렇게 적은 거야. 너는 아직 '어떤 분일까'네.",
 				"note:folder": "네 집만이 아니야. 서윤이가 문패를 만든 집 네 곳이 다 들어 있어.",
 				"mail:draft": "읽었으면 문을 열지 마.",
 				"mail:keep": "편지함 암호는 그 방에 도착한 시각이야.",
@@ -1021,6 +1069,9 @@ func _mom_unaware() -> Dictionary:
 		"p4": "네 글씨네. 전원을 끄지 말라니, 무슨 말이야.",
 		"p6": "이 방은 어디야. 네 작업실이 아닌데.",
 		"d1": "이 집이 어디야. 너 여기 들어갔어?",
+		"note:habit": "엄마가 세어 봤다니까. 열한 번. 그래도 '괜찮아요'가 더 걱정이야.",
+		"note:blank": "누구한테 쓰다 만 거야. 엄마한테는 끝까지 말해.",
+		"note:names": "너는 참. 남의 집 화분까지 세고 다녀.",
 		"note:folder": "남의 집 영상이라니. 잘못한 게 있다더니, 이걸 본 거였어?",
 		"mail:draft": "누구한테 쓴 편지야. 문을 열지 말라니. 너 다친 데는 없지?",
 		"mail:parcel": "녹화 기능이 뭐야. 집 고치는 사람이 이런 게 왜 필요해.",
@@ -1049,6 +1100,9 @@ func _mom_told_who() -> Dictionary:
 		"d1": [3, "이 집이 어디예요. 서윤이가 여기 들어갔어요?", "남의 집에 들어갔다고요? 잘못한 게 하나 있다더니… 이거였구나."],
 		"place:night": [3, "그 새벽에 거기는 왜 갔을까요. 46분이나.", "남의 집에 들어갔다고요? 잘못한 게 하나 있다더니… 이거였구나."],
 		"note:n2": "윤재에게 말하지 말라고요? 무슨 일이에요.",
+		"note:habit": "제가 세어 봤어요. 열한 번. 전화하면서 동그라미를 쳤거든요.",
+		"note:blank": "원래 그래요. 어려운 말은 꼭 하다 말아요. 저한테도 늘 그랬어요.",
+		"note:names": "우리 애가 이래요. 남의 집 화분이 늘면 자기가 좋아해요.",
 		"note:folder": "남의 집 영상이요? 서윤이가 잘못한 게 있다더니, 이걸 본 거였구나.",
 		"mail:draft": "서윤이가 이런 편지를 남겼어요? 얼마나 겁이 났으면 이름도 모르는 분한테… 다친 데는 없겠죠?",
 		"mail:parcel": "세상에. 집 고치는 사람이 왜 이런 걸 사요. 절대 문 열어 주지 마세요.",

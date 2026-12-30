@@ -85,6 +85,7 @@ StoreKit 2를 쓰는 [godot_ios_plugin_iap](https://github.com/hrk4649/godot_ios
 - 앱 ID와 광고 유닛 ID는 `project.godot`의 `[ads]`에 있습니다. 2026-12-29에 AdMob에 만든 iOS 앱 "수신인: 남의 폰"과 보상형 유닛 `passcode_rewarded_ios`의 실제 ID입니다. Google 테스트 ID로 바꿔 출시용으로 내보내면 경고가 나옵니다.
 - 디버그 빌드는 언제나 테스트 광고를 씁니다. 실제 ID가 든 TestFlight 빌드에서는 자기 광고를 누르지 않습니다. AdMob 계정이 제한될 수 있습니다.
 - 추적 허용(ATT) 팝업은 AD를 처음 누를 때, 동의 화면 다음에 나옵니다. 답하기 전에는 광고 SDK를 시작하지 않습니다. 플러그인에 이 기능이 없어 `addons/admob_ios/tracking.patch`로 더했습니다. 플러그인을 빌드하기 전에 `git apply`로 넣습니다. 팝업의 문구는 `export.gd`의 `TRACKING`입니다.
+- 같은 패치에 실제 충전 상태를 읽는 `get_charging`과 기록 카드를 공유하는 `share_image`를 2026-12-30에 더했습니다. 원본 커밋에 적용되는 것만 확인했고 맥에서 컴파일하지는 않았습니다. **빌드 10 전에 플러그인을 새 패치로 다시 빌드해야 합니다.** 이전 플러그인으로도 게임은 돌아가지만, 충전 연동과 공유 화면이 없습니다. 실제 아이폰에서 충전기를 꽂았을 때, 카드 공유와 "이미지 저장"을 확인합니다.
 - 유럽 등 동의가 필요한 지역의 선택 화면은 AdMob의 "개인정보 보호 및 메시지"에서 이 앱에 맞춰 게시해야 나옵니다. 아직 게시하지 않았습니다. 이 게임의 처리방침 주소가 먼저 있어야 합니다.
 
 2026-12-29에 커밋 `d9876b2`로 만든 1.1 (7)은 맥의 `~/dev-build/who-phone/build/who-phone-build7-real.xcarchive`에 있습니다. 같은 폴더의 `who-phone-build7.xcarchive`는 테스트 광고 ID가 든 이전 것이라 올리지 않습니다. 앱 ID, 추적 안내 문구, SKAdNetwork 50개, SDK와 두 플러그인의 연결을 확인했고 애플 검증을 통과했습니다. Google의 두 framework에 dSYM이 없다는 경고가 나오지만 업로드를 막지는 않습니다. 업로드한 뒤 실제 아이폰에서 AD를 눌러 추적 허용 팝업과 이어지는 흐름(광고 또는 "광고 없이 바로 알려 드립니다.")을 확인했습니다. 테스트 ID로 만든 앱은 빌드 6보다 약 3.7MB 컸습니다.
@@ -92,6 +93,7 @@ StoreKit 2를 쓰는 [godot_ios_plugin_iap](https://github.com/hrk4649/godot_ios
 지금 쓰는 맥의 소스는 `~/dev-build/plugins/godot-admob-plugin`에 있습니다. `platforms/ios`에서 `src/mediation`과 `Package.resolved`를 폴더 밖으로 옮긴 뒤 실행한 명령입니다. 아래 순서 그대로 다시 돌려 보지는 않았습니다.
 
 ```bash
+git -C ../.. checkout -- platforms/ios/src/ads/PoingGodotAdMob.h platforms/ios/src/ads/PoingGodotAdMob.mm  # 이전 패치 되돌리기
 git -C ../.. apply ~/dev-build/who-phone/addons/admob_ios/tracking.patch
 mkdir -p godot && swift package resolve && rmdir godot
 ln -s ~/dev-build/plugins/godot_ios_plugin_iap/godot_ios_plugin_iap/godot godot

@@ -1,6 +1,8 @@
 extends Node
 
 signal minute_changed(hour: int, minute: int)
+## The story phone has just been put on a charger, or taken off it.
+signal charging_changed(on: bool)
 
 const SECONDS_PER_MINUTE := 8.0
 const WEEKDAYS := ["일", "월", "화", "수", "목", "금", "토"]
@@ -10,6 +12,13 @@ var minute: int
 var day: int
 var battery: int
 var running := false
+## The charger left with the phone is plugged in inside the story. A real one counts as well, see charging().
+var cable := false:
+	set(value):
+		var before := charging()
+		cable = value
+		if charging() != before:
+			charging_changed.emit(charging())
 
 ## Minutes that passed after the display stopped at the end of the night. The story still counts them.
 var _over := 0
@@ -18,11 +27,12 @@ var _accum := 0.0
 
 ## The autoload outlives a scene reload, so every case has to set its own start.
 func reset() -> void:
+	cable = false
 	_set_to(CaseFile.current.clock)
 
 
 func state() -> Dictionary:
-	return {"day": day, "hour": hour, "minute": minute, "battery": battery, "over": _over}
+	return {"day": day, "hour": hour, "minute": minute, "battery": battery, "over": _over, "cable": cable}
 
 
 func restore(saved: Dictionary) -> void:
@@ -31,6 +41,7 @@ func restore(saved: Dictionary) -> void:
 	minute = saved["minute"]
 	battery = saved["battery"]
 	_over = saved.get("over", 0)
+	cable = saved.get("cable", false)
 	_accum = 0.0
 
 
@@ -43,9 +54,23 @@ func _process(delta: float) -> void:
 		advance()
 
 
+func charging() -> bool:
+	return cable or Charger.plugged
+
+
+## A charging phone gains one percent a minute. The last tenth drains slowly, and it never goes out.
+func _use_battery() -> void:
+	if charging():
+		battery = mini(battery + 1, 100)
+	elif minute % (4 if battery > 10 else 8) == 0 and battery > 1:
+		battery -= 1
+
+
 func advance() -> void:
 	if _night_over():
 		_over += 1
+		if charging():
+			_use_battery()
 		minute_changed.emit(hour, minute)
 		return
 	minute += 1
@@ -55,8 +80,7 @@ func advance() -> void:
 		if hour >= 24:
 			hour = 0
 			day += 1
-	if minute % 4 == 0 and battery > 9:
-		battery -= 1
+	_use_battery()
 	minute_changed.emit(hour, minute)
 
 
@@ -76,7 +100,7 @@ func clock_text() -> String:
 func begin_morning() -> void:
 	var left := battery
 	_set_to(CaseFile.current.morning_clock)
-	battery = mini(battery, left)
+	battery = 100 if charging() else mini(battery, left)
 	minute_changed.emit(hour, minute)
 
 

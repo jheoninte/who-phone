@@ -53,6 +53,8 @@ var inquiry_solved := {}
 var inquiry_misses := {}
 ## The light in the room where the phone is being read.
 var room_dark := false
+## The lowest battery warning already shown.
+var low_told := 100
 
 
 func _init() -> void:
@@ -90,6 +92,11 @@ func thread_by_id(tid: String) -> Dictionary:
 		if thread["id"] == tid:
 			return thread
 	return {}
+
+
+## Words the owner typed and never sent. They stay in the field until this conversation goes on.
+func draft(tid: String) -> String:
+	return "" if replied.has(tid) else str(CaseFile.current.drafts.get(tid, ""))
 
 
 func send_reply(tid: String, label: String, clock: String) -> void:
@@ -466,6 +473,15 @@ func records_found() -> Array:
 	ids.append_array(case.places().map(func(place: Dictionary) -> bool: return place_read.has(place["id"])))
 	ids.append_array(case.pocket_entry_ids().map(func(id: String) -> bool: return pocket_read.has(id)))
 	return [ids.count(true), ids.size()]
+
+
+## How many of the case's secrets this run came across, in the case's own order.
+func secrets_found() -> Array:
+	return CaseFile.current.secrets.map(func(secret: Dictionary) -> bool:
+		var by := str(secret["by"])
+		if by.begins_with("read:"):
+			return pocket_read.has(by.trim_prefix("read:"))
+		return bool(get(by.trim_prefix("is:"))))
 
 
 ## What the player has learned so far, as [who, line]. Only things already read or heard on this phone.

@@ -33,6 +33,7 @@ func _ready() -> void:
 	_note.modulate.a = 0.0
 	_note_icon.modulate.a = 0.0
 	StoryClock.minute_changed.connect(func(_h: int, _m: int) -> void: queue_redraw())
+	StoryClock.charging_changed.connect(func(_on: bool) -> void: queue_redraw())
 
 
 func announce(icon: String, text: String, tint := Color.WHITE) -> void:
@@ -78,7 +79,10 @@ func _draw() -> void:
 	var shell := Rect2(337, 22, 26, 13.5)
 	draw_style_box(Ui.box(Color(ink, 0.5), 4), shell)
 	draw_style_box(Ui.box(Color(ink, 0.36), 1), Rect2(364, 26, 1.8, 5))
-	var tone := Color("ffd60a") if low_power else (Ui.RED if level <= 20 else ink)
+	var fed := StoryClock.charging()
+	var tone := Ui.GREEN if fed else Color("ffd60a") if low_power else (Ui.RED if level <= 20 else ink)
 	draw_style_box(Ui.box(tone, 4), Rect2(shell.position, Vector2(maxf(shell.size.x * level / 100.0, 6.0), shell.size.y)))
 	var number := Color.WHITE if ink.get_luminance() < 0.5 else Color.BLACK
-	draw_string(Ui.font(700), Vector2(337, 33), str(level), HORIZONTAL_ALIGNMENT_CENTER, 26, 11, number)
+	draw_string(Ui.font(700), Vector2(337, 33), str(level), HORIZONTAL_ALIGNMENT_CENTER, 20 if fed else 26, 10 if fed and level > 99 else 11, number)
+	if fed:
+		draw_colored_polygon(ChargePop.bolt(Rect2(354, 24, 6.5, 9.5)), number)

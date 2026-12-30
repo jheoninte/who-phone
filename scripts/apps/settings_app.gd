@@ -99,7 +99,8 @@ func _battery() -> void:
 			os.status.queue_redraw()
 			return true},
 	])
-	group(content, y, [{"title": "마지막 충전", "value": CaseFile.current.charged}], "이 휴대폰은 충전 중이 아닙니다.")
+	var fed := StoryClock.charging()
+	group(content, y, [{"title": "충전 상태" if fed else "마지막 충전", "value": "충전 중" if fed else CaseFile.current.charged}], "" if fed else "이 휴대폰은 충전 중이 아닙니다.")
 	made["pan"].set_extent(Ui.H + 1.0)
 	push(made["page"])
 

@@ -23,6 +23,9 @@ const HOME_EDGE := 88.0
 const CARD_SCALE := 0.66
 const CARD_STEP := 274.0
 
+## Battery levels at which the phone asks for a charger.
+const LOW_STEPS := [20, 10, 5]
+
 var run: CaseRuntime
 var director: StoryDirector
 var sound: PhoneSound
@@ -190,6 +193,7 @@ func _ready() -> void:
 	_hud.modulate.a = 0.0
 	_night = _veil(self)
 	StoryClock.minute_changed.connect(_on_minute)
+	StoryClock.charging_changed.connect(_on_charging)
 	lock.sleep()
 	if saved.is_empty():
 		director.start()
@@ -570,14 +574,42 @@ func _on_minute(_hour: int, _minute: int) -> void:
 		return
 	director.minute_passed()
 	_watch_stall()
-	if StoryClock.battery == 20 and StoryClock.minute % 4 == 0 and not status.low_power and can_ring() and not locked:
-		sound.alert("low")
-		alert.present("배터리 부족", "배터리 잔량이 20%입니다.", [
-			["저전력 모드", func() -> void:
-				status.low_power = true
-				status.queue_redraw()],
-			["닫기", Callable()],
-		])
+	_watch_battery()
+
+
+## Each step is told once, and again only after the phone has been charged past it.
+func _watch_battery() -> void:
+	var left := StoryClock.battery
+	if StoryClock.charging() or left > LOW_STEPS[0]:
+		run.low_told = 100
+		return
+	var step: int = LOW_STEPS.filter(func(mark: int) -> bool: return left <= mark).back()
+	if step >= run.low_told or locked or not can_ring():
+		return
+	run.low_told = step
+	if step == LOW_STEPS[0] and status.low_power:
+		return
+	sound.alert("low")
+	Input.vibrate_handheld(200)
+	var buttons := [["닫기", Callable()]]
+	if step < LOW_STEPS[0] and CaseFile.current.cable != "":
+		buttons.push_front([CaseFile.current.cable, func() -> void: StoryClock.cable = true])
+	elif not status.low_power:
+		buttons.push_front(["저전력 모드", func() -> void:
+			status.low_power = true
+			status.queue_redraw()])
+	alert.present("배터리 부족", "배터리 잔량이 %d%%입니다." % left + ("" if step == LOW_STEPS[0] else "\n곧 전원이 꺼집니다."), buttons)
+
+
+func _on_charging(on: bool) -> void:
+	home.refresh()
+	refresh_app("settings")
+	if not on:
+		return
+	sound.play("charge", -8.0)
+	Input.vibrate_handheld(40)
+	ChargePop.show_on(_heard)
+	director.plugged_in()
 
 
 func _wants_light() -> bool:

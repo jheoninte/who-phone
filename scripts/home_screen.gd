@@ -179,7 +179,7 @@ func _second_page() -> void:
 	var ring := Ui.blank(power, Rect2(47, 28, 64, 64))
 	ring.draw.connect(func() -> void:
 		ring.draw_arc(Vector2(32, 32), 30, 0, TAU, 64, Color(1, 1, 1, 0.16), 7, true)
-		ring.draw_arc(Vector2(32, 32), 30, -PI / 2, -PI / 2 + TAU * StoryClock.battery / 100.0, 64, Ui.GREEN if StoryClock.battery > 20 else Ui.RED, 7, true))
+		ring.draw_arc(Vector2(32, 32), 30, -PI / 2, -PI / 2 + TAU * StoryClock.battery / 100.0, 64, Ui.GREEN if StoryClock.battery > 20 or StoryClock.charging() else Ui.RED, 7, true))
 	StoryClock.minute_changed.connect(ring.queue_redraw.unbind(2))
 	_battery = Ui.label(power, "", Rect2(0, 104, 158, 34), 24, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)
 	if not CaseFile.current.life.is_empty():

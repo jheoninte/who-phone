@@ -108,6 +108,13 @@ var camera := {}
 var first_shot := 0
 var wifi := {}
 var charged := ""
+## Unsent words left in a conversation, as {thread: text}.
+var drafts := {}
+## What a careful reader can find, as {by, title, tease}. The record card counts them after an ending.
+## by is "read:<id>" for something opened, or "is:<name>" for something that happened in the run.
+var secrets: Array = []
+## The low battery alert offers this button when a charger lies beside the phone in the story.
+var cable := ""
 var location := {}
 ## Apps this owner installed beyond the shared set. Shown under the shared icons.
 var extras: Array = []
@@ -162,6 +169,11 @@ func pocket_entry_ids() -> Array:
 	for kept: Dictionary in pockets.values():
 		ids.append_array(kept.get("records", {}).keys())
 	return ids
+
+
+## The picture on this case's record card: the window or street it began with.
+func home_scene() -> String:
+	return "window" if id == "addressee" else wallpaper
 
 
 func new_run() -> CaseRuntime:

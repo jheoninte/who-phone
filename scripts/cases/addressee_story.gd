@@ -42,7 +42,7 @@ func minute_passed() -> void:
 		return
 	var thread: Dictionary = run.thread_by_id("yunjae")
 	var last := "" if thread["messages"].is_empty() else str(thread["messages"].back()["text"])
-	var follow_up: bool = run.watched or last.begins_with("왜 안 받아") or last.begins_with("그 폰은 탁자 위에")
+	var follow_up: bool = run.watched or run.plugged_told or last.begins_with("왜 안 받아") or last.begins_with("그 폰은 탁자 위에")
 	if run.pressure == 0 and run.pressure_at == 0 and not follow_up:
 		return
 	if run.pressure_at == 0:
@@ -148,6 +148,23 @@ func _after_answer(reply: Dictionary) -> void:
 		run.mom_told = true
 		run.mom_at = StoryClock.total() + 5
 	super(reply)
+
+
+func inquiry_closed(moment: String) -> void:
+	if moment != "night":
+		return
+	var tid := run.inquiry_thread()
+	later(1.6, message.bind(tid, AddresseeCase.SLIP))
+	later(3.4, take_back.bind(tid))
+	after(4.4, func() -> void: os.show_typing(tid, true))
+	later(6.0, message.bind(tid, AddresseeCase.SLIP_OVER))
+
+
+func plugged_in() -> void:
+	if run.plugged_told or not run.call_handled or run.room_dark or run.morning or run.ending_id != "":
+		return
+	run.plugged_told = true
+	later(5.0, message.bind("yunjae", AddresseeCase.PLUGGED))
 
 
 # --- The dark room ----------------------------------------------------------
