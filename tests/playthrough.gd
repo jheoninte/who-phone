@@ -1,6 +1,6 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=apps|music|people|edges|tour|switcher|endings|album|sender|saves|rewind|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|guide|pressure|addressee_records|room|dorm|taxi]
+## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=apps|music|news|people|edges|tour|switcher|endings|album|sender|saves|rewind|shelf|paywall|store|lost|lost_endings|lost_records|lost_silence|lost_replies|records|guide|pressure|addressee_records|room|dorm|taxi]
 
 var phone: PhoneShell
 var shots := ""
@@ -2556,6 +2556,67 @@ func apps() -> void:
 		var praise := str(run.judge("cam:room_dark")["answer"])
 		check("she answers the light as it is now", praise.ends_with("불, 다시 켜." if dark else "잘했어. 이제 불 끄지 마."))
 	run.room_dark = false
+	finished = true
+
+
+## The news: what is out at night, what comes in while the player is on the phone, and what waits for the morning.
+func news() -> void:
+	phone.director._call_armed = true
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0308")
+	await until("banner leaves", func() -> bool: return not banner_up())
+	phone.open_app("news")
+	await wait(0.8)
+	await snap("news_front")
+	check("nothing from later is out yet", not NewsApp.out(phone.run).any(func(item: Dictionary) -> bool: return item.has("at") or item.get("morning", false)))
+	var view: NewsApp = phone.cards["news"].view
+	for item: Dictionary in NewsApp.out(phone.run):
+		view._read(item)
+		await wait(0.7)
+		await snap("news_" + str(item["id"]).trim_prefix("news:"))
+		var pan: Pan = view.pages[1].find_children("*", "", true, false).filter(func(node: Node) -> bool: return node is Pan)[0]
+		check(item["title"] + " is a whole page", find_label(view.pages[1], item["title"]) != null and pan.extent > 500.0)
+		if item.has("poll"):
+			pan.glide_to(maxf(pan.extent - pan.size.y - 640.0, 0.0))
+			await wait(0.8)
+			await snap("news_poll")
+			await tap_text("아직 그대로다")
+			await wait(0.4)
+			await snap("news_voted")
+			check("the vote shows the numbers", find_label(view, "아직 그대로인 분은 당신까지 5,187명입니다.") != null)
+		view.pop()
+		await wait(0.5)
+	check("the interview can be sent", not phone.run.evidence_item("news:plates").is_empty())
+	view._turn(2)
+	await wait(0.4)
+	await snap("news_saved")
+	view._turn(1)
+	await wait(0.4)
+	await snap("news_near")
+	view._turn(0)
+	StoryClock.day = 27
+	StoryClock.hour = 23
+	StoryClock.minute = 36
+	await wait(0.4)
+	phone.home.refresh()
+	check("a bulletin comes in while the page is open", find_label(view, "성산동 일부 정전, 8분 만에 복구") != null and NewsApp.fresh(phone.run) == 1)
+	await snap("news_flash")
+	await tap_text("성산동 일부 정전, 8분 만에 복구")
+	await wait(0.7)
+	check("reading it clears the badge", NewsApp.fresh(phone.run) == 0)
+	view.pop()
+	phone.run.morning = true
+	StoryClock.day = 28
+	StoryClock.hour = 7
+	StoryClock.minute = 12
+	view._front()
+	await wait(0.5)
+	await snap("news_morning")
+	view._read(NewsApp.out(phone.run)[0])
+	await wait(0.7)
+	await snap("news_window")
+	check("the morning letter can be sent", not phone.run.evidence_item("news:window").is_empty())
 	finished = true
 
 

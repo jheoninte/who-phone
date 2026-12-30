@@ -59,6 +59,8 @@ func refresh() -> void:
 	_badge("messages", os.run.unread_count())
 	_badge("phone", os.run.missed)
 	_badge("mail", os.run.unread_mail())
+	if badges.has("news"):
+		_badge("news", NewsApp.fresh(os.run))
 	_day.text = str(StoryClock.day)
 	_weekday.text = StoryClock.weekday() + "요일"
 	_battery.text = "%d%%" % StoryClock.battery
