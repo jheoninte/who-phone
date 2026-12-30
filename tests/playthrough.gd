@@ -2207,7 +2207,7 @@ func addressee_records() -> void:
 	phone.open_app("messages", {"thread": "yunjae"})
 	await wait(0.8)
 	await send_record("빈 방")
-	await until("he wants the room photo gone", func() -> bool: return phone.run.thread_by_id("yunjae")["messages"].back()["text"].begins_with("그건 어디서"))
+	await until("he wants the room photo gone", func() -> bool: return phone.run.thread_by_id("yunjae")["messages"].back()["text"].begins_with("어라, 서윤이가 이런 사진도"))
 	await snap("room_to_yunjae")
 	await edge_back()
 	await wait(0.5)
@@ -2394,6 +2394,13 @@ func apps() -> void:
 		check("%s can be sent" % item[2], item[2] == "app:health" or not run.evidence_item(item[2]).is_empty())
 		var said := run.judge(item[2])
 		check("%s at %s %d" % [item[2], item[0], item[1]], said["proved"] == item[3] and str(said["answer"]).begins_with(item[4]))
+	run.inquiry_moment = "night"
+	for dark: bool in [true, false]:
+		run.inquiry_step = 1
+		run.room_dark = dark
+		var praise := str(run.judge("cam:room_dark")["answer"])
+		check("she answers the light as it is now", praise.ends_with("불, 다시 켜." if dark else "잘했어. 이제 불 끄지 마."))
+	run.room_dark = false
 	finished = true
 
 

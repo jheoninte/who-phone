@@ -65,11 +65,11 @@ func open_step() -> void:
 			reply["answer"] = AddresseeCase.EARLY_SHOT if shot else AddresseeCase.EARLY_DARK
 
 
-## She only asks for the light when it is still off.
+## She only asks for the light when it is still off. Many players put it back on before they send the photo.
 func judge(item_id: String) -> Dictionary:
 	var verdict := super(item_id)
 	if not room_dark:
-		verdict["answer"] = str(verdict["answer"]).trim_suffix(" 불, 다시 켜.")
+		verdict["answer"] = str(verdict["answer"]).replace(" 불, 다시 켜.", " 잘했어. 이제 불 끄지 마.")
 	return verdict
 
 
