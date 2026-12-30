@@ -1,6 +1,6 @@
 class_name PhotoViewer
 extends TouchArea
-## Full-screen photos: swipe between them, double tap to zoom, pull down to close.
+## Full-screen photos: swipe between them, spread two fingers or double tap to zoom, pull down to close.
 ## Only the place and the time stay on screen, as in a real photo app. The rest waits behind the ⓘ button.
 
 signal pulled(distance: float)
@@ -11,50 +11,139 @@ const THUMB := Vector2(32, 44)
 const THUMB_STEP := 35.0
 
 
-## One photo in the viewer. Double tap zooms; while zoomed a drag moves the photo.
+## One photo in the viewer. Two fingers or a double tap zoom it; while zoomed a drag moves the photo.
 class Slot:
 	extends TouchArea
 
 	signal single
 	signal zoom_changed(on: bool)
+	## 0 while the photo fills its place, up to 1 as two fingers squeeze it smaller.
+	signal squeezed(amount: float)
+	signal dropped
+
+	const MOST := 4.0
+
 	var scene: PhotoScene
+	var zoom := 1.0
 	var zoomed := false
+	## What the fingers ask for. The photo resists past its limits.
+	var _wish := 1.0
 	var _last := 0
+	var _glide: Tween
 
 	func _init() -> void:
 		super()
 		feedback = Feedback.NONE
+		pinchable = true
 		tapped_at.connect(_on_tap)
 
 	func _on_tap(pos: Vector2) -> void:
 		var now := Time.get_ticks_msec()
 		if now - _last < 320:
 			_last = 0
-			_zoom(pos)
+			_settle(1.0, SHOT.position) if zoomed else _settle(2.4, pos - (pos - scene.position) * 2.4)
 			return
 		_last = now
 		await get_tree().create_timer(0.3).timeout
 		if _last == now:
 			single.emit()
 
-	func _zoom(pos: Vector2) -> void:
-		zoomed = not zoomed
-		zoom_changed.emit(zoomed)
-		claims = Claims.BOTH if zoomed else Claims.NONE
-		var goal := SHOT
-		if zoomed:
-			var grown := SHOT.size * 2.4
-			goal = _fit(Rect2(pos - (pos - SHOT.position) * 2.4, grown))
-		var move := create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-		move.tween_property(scene, "position", goal.position, 0.32)
-		move.tween_property(scene, "size", goal.size, 0.32)
+	## At an edge, a push further out turns the page instead.
+	func wants(move: Vector2) -> bool:
+		if not zoomed:
+			return false
+		if absf(move.x) > absf(move.y) * 1.5:
+			var stop := scene.position.x >= -0.5 if move.x > 0.0 else scene.position.x + scene.size.x <= size.x + 0.5
+			return not stop
+		return true
+
+	func drag_begin(_pos: Vector2) -> void:
+		if _glide:
+			_glide.kill()
 
 	func drag(_total: Vector2, step: Vector2) -> void:
-		scene.position = _fit(Rect2(scene.position + step, scene.size)).position
+		var held := _fit(Rect2(scene.position, scene.size)).position
+		if absf(held.x - scene.position.x) > 0.5:
+			step.x *= 0.4
+		if absf(held.y - scene.position.y) > 0.5:
+			step.y *= 0.4
+		scene.position += step
 
+	func drag_end(_total: Vector2, velocity: Vector2) -> void:
+		_settle(zoom, scene.position + velocity * 0.16, 0.5)
+
+	func pinch_begin() -> void:
+		super()
+		if _glide:
+			_glide.kill()
+		_last = 0
+		zoom = scene.size.x / SHOT.size.x
+		_wish = zoom
+
+	func pinch_move(focus: Vector2, last: Vector2, factor: float) -> void:
+		_wish *= factor
+		var shown := _wish
+		if _wish > MOST:
+			shown = MOST * pow(_wish / MOST, 0.35)
+		elif _wish < 1.0:
+			shown = pow(maxf(_wish, 0.05), 0.7)
+		var grown := shown / zoom
+		zoom = shown
+		scene.position = focus - (last - scene.position) * grown
+		scene.size = SHOT.size * zoom
+		if zoom > 1.02:
+			_mark(true)
+		squeezed.emit(clampf((1.0 - zoom) / 0.5, 0.0, 1.0))
+
+	func pinch_end() -> void:
+		if _wish < 0.62:
+			dropped.emit()
+			return
+		var goal := clampf(zoom, 1.0, MOST)
+		if goal < 1.04:
+			_settle(1.0, SHOT.position)
+			return
+		## Past the limit the photo shrinks back around the middle of the screen.
+		var middle := size * 0.5
+		_settle(goal, middle - (middle - scene.position) * goal / zoom)
+
+	## Back to its own size without a movement, for a photo that has been swiped away.
+	func reset() -> void:
+		if zoom == 1.0:
+			return
+		if _glide:
+			_glide.kill()
+		zoom = 1.0
+		scene.position = SHOT.position
+		scene.size = SHOT.size
+		_mark(false)
+
+	func _settle(to: float, at: Vector2, seconds := 0.32) -> void:
+		if _glide:
+			_glide.kill()
+		zoom = to
+		var goal := _fit(Rect2(at, SHOT.size * to)) if to > 1.0 else SHOT
+		_mark(to > 1.0)
+		squeezed.emit(0.0)
+		_glide = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		_glide.tween_property(scene, "position", goal.position, seconds)
+		_glide.tween_property(scene, "size", goal.size, seconds)
+
+	func _mark(on: bool) -> void:
+		if on == zoomed:
+			return
+		zoomed = on
+		claims = Claims.BOTH if on else Claims.NONE
+		zoom_changed.emit(on)
+
+	## Keeps the photo over the whole screen, or in the middle of it while it is still shorter than the screen.
 	func _fit(rect: Rect2) -> Rect2:
 		rect.position.x = clampf(rect.position.x, size.x - rect.size.x, 0.0)
-		rect.position.y = clampf(rect.position.y, size.y - rect.size.y, 0.0)
+		if rect.size.y >= size.y:
+			rect.position.y = clampf(rect.position.y, size.y - rect.size.y, 0.0)
+		else:
+			var share := (rect.size.y - SHOT.size.y) / (size.y - SHOT.size.y)
+			rect.position.y = lerpf(SHOT.get_center().y, size.y * 0.5, share) - rect.size.y * 0.5
 		return rect
 
 
@@ -113,8 +202,10 @@ static func open(app: AppView, photos: Array, start: int, from: Rect2) -> void:
 		fade.tween_property(chrome, "modulate:a", 0.0 if dark else 1.0, 0.2)
 		chrome.visible = true
 		fade.chain().tween_callback(func() -> void: chrome.visible = not dark)
+	var slots: Array[Slot] = []
 	for i in photos.size():
 		var slot := Slot.new()
+		slots.append(slot)
 		pan.content.add_child(slot)
 		slot.position.x = i * (Ui.W + 16.0)
 		slot.size = Vector2(Ui.W, Ui.H)
@@ -122,7 +213,11 @@ static func open(app: AppView, photos: Array, start: int, from: Rect2) -> void:
 		slot.scene = PhotoScene.make(slot, photos[i]["scene"], SHOT)
 		slot.single.connect(func() -> void: dim.call(not bool(node.get_meta("dark", false))))
 		slot.zoom_changed.connect(dim)
-	pan.settled.connect(show)
+	pan.settled.connect(func(index: int) -> void:
+		for i in slots.size():
+			if i != index:
+				slots[i].reset()
+		show.call(index))
 	pan.jump_to(start * pan.page_length)
 	show.call(start)
 	app.back_button(chrome, "뒤로")
@@ -135,6 +230,12 @@ static func open(app: AppView, photos: Array, start: int, from: Rect2) -> void:
 		gone.tween_property(node, "modulate:a", 0.0, 0.22)
 		gone.tween_property(pan, "position:y", pan.position.y + 80.0 + speed * 0.05, 0.22)
 		gone.chain().tween_callback(node.queue_free)
+	for slot in slots:
+		slot.squeezed.connect(func(amount: float) -> void:
+			paper.modulate.a = 1.0 - amount * 0.8
+			if not bool(node.get_meta("dark", false)):
+				chrome.modulate.a = 1.0 - minf(amount * 3.0, 1.0))
+		slot.dropped.connect(func() -> void: close.call(0.0))
 	node.pulled.connect(func(distance: float) -> void:
 		var near := clampf(distance / 420.0, 0.0, 1.0)
 		pan.pivot_offset = SHOT.get_center()

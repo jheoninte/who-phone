@@ -1,6 +1,6 @@
 class_name LifeApp
 extends ExtraApp
-## The owner's bank, delivery, transit and second-hand market, each with entries that open.
+## The owner's delivery, transit and second-hand market, each with entries that open.
 ## A pocket without "days" or "items" falls back to the plain list. Rows marked "morning" arrive only after the night.
 
 const GOLD := Color("c79a45")
@@ -15,8 +15,6 @@ func build() -> void:
 		return
 	os.director.pocket_seen(kind)
 	match kind:
-		"bank":
-			_ledger()
 		"delivery":
 			_orders()
 		"transit":
@@ -116,58 +114,6 @@ func _words(content: Control, y: float, head: String, text: String, color := Col
 	Ui.label(card, head, Rect2(16, 12, card.size.x - 32, 20), 13, Ui.GRAY, 600)
 	card.size.y = 38.0 + Ui.para(card, text, Vector2(16, 38), card.size.x - 32, 16, Ui.INK, 400, HORIZONTAL_ALIGNMENT_LEFT, 4).size.y + 16.0
 	return y + card.size.y
-
-
-## ---- 은행
-
-func _ledger() -> void:
-	var days := _days()
-	var left := int(_pocket["opening"])
-	for day in days:
-		for entry in day["entries"]:
-			left += int(entry["amount"])
-	var made := list_page("은행", "", Ui.PAPER)
-	var content: Control = made["pan"].content
-	var card := Ui.gradient(content, Rect2(16, 158, Ui.W - 32, 128), Color("27375a"), Color("151d33"), 18)
-	Ui.label(card, str(_pocket["account"]), Rect2(18, 16, 310, 20), 13, Color(1, 1, 1, 0.65), 600)
-	Ui.label(card, won(left), Rect2(18, 42, 310, 40), 29, Color.WHITE, 700)
-	Ui.label(card, str(_pocket["synced_morning" if os.run.morning else "synced"]), Rect2(18, 92, 310, 20), 12, Color(1, 1, 1, 0.5))
-	var jar: Dictionary = _pocket["jar"]
-	var box := Ui.panel(content, Rect2(16, 298, Ui.W - 32, 88), Color.WHITE, 14)
-	Ui.label(box, str(jar["title"]), Rect2(16, 12, 220, 22), 15, Ui.INK, 600)
-	var share := float(jar["saved"]) / float(jar["goal"])
-	Ui.label(box, "%d%%" % int(share * 100.0), Rect2(box.size.x - 96, 12, 80, 22), 15, GOLD, 700, HORIZONTAL_ALIGNMENT_RIGHT)
-	var bar := Ui.panel(box, Rect2(16, 42, box.size.x - 32, 8), Color("ececf0"), 4)
-	Ui.panel(bar, Rect2(0, 0, bar.size.x * share, 8), GOLD, 4)
-	Ui.label(box, "%s / %s" % [won(jar["saved"]), won(jar["goal"])], Rect2(16, 58, 300, 20), 12, Ui.GRAY)
-	var y := 406.0
-	for day in days:
-		y = _heading(content, y, str(day["day"]))
-		var rows: Array = []
-		for entry in day["entries"]:
-			var amount := int(entry["amount"])
-			rows.append({"title": entry["title"], "sub": " · ".join([entry["time"], entry["memo"]].filter(func(part: String) -> bool: return part != "")),
-				"side": won(amount, true), "tone": Color("2563eb") if amount > 0 else Ui.INK, "action": _payment.bind(entry, day["day"], left)})
-			left -= amount
-		y = _card(content, y, rows) + 20.0
-	_finish(made, _note(content, y, str(_pocket["note"])))
-
-
-func _payment(entry: Dictionary, day: String, left: int) -> void:
-	_opened(entry)
-	var amount := int(entry["amount"])
-	var made := list_page("거래 내역", "은행", Ui.PAPER)
-	var content: Control = made["pan"].content
-	Ui.label(content, str(entry["title"]), Rect2(20, 158, Ui.W - 40, 24), 16, Ui.GRAY, 600)
-	Ui.label(content, won(amount, true), Rect2(20, 184, Ui.W - 40, 44), 32, Color("2563eb") if amount > 0 else Ui.INK, 700)
-	var lines := [["일시", "%s %s" % [day, entry["time"]]], ["거래", entry["how"]]]
-	if entry["memo"] != "":
-		lines.append(["받는 메모" if amount > 0 else "표시", entry["memo"]])
-	lines.append(["거래 후 잔액", won(left)])
-	var y := _facts(content, 246, lines) + 14.0
-	if entry.has("mine"):
-		y = _words(content, y, "내가 적은 메모", str(entry["mine"]), Color("fff8e2"))
-	_finish(made, y)
 
 
 ## ---- 배달

@@ -6,6 +6,81 @@ extends ExtraApp
 
 const PINK := Color("ff5f8f")
 
+## The line of a song. A finger anywhere near it takes the knob along; the song moves when the finger is lifted.
+class Scrubber:
+	extends TouchArea
+
+	signal moved(share: float)
+	signal chosen(share: float)
+
+	const REACH := 20.0
+
+	var tone := Color.WHITE
+	var share := 0.0:
+		set(value):
+			if share != value:
+				share = value
+				queue_redraw()
+	var held := false
+	## Drags arrive in the phone's own space.
+	var phone: Control
+	var _finger := 0.0
+	var _swell := 0.0:
+		set(value):
+			_swell = value
+			queue_redraw()
+	var _motion: Tween
+
+	func _init() -> void:
+		super()
+		feedback = Feedback.NONE
+		claims = Claims.HORIZONTAL
+
+	func press(_pos: Vector2) -> void:
+		_swell_to(1.0)
+
+	func cancel() -> void:
+		if not held:
+			_swell_to(0.0)
+
+	func tap(pos: Vector2) -> void:
+		share = _share_at(pos.x)
+		chosen.emit(share)
+		_swell_to(0.0)
+
+	func drag_begin(pos: Vector2) -> void:
+		_finger = (get_global_transform().affine_inverse() * (phone.get_global_transform() * pos)).x
+		held = true
+		_swell_to(1.0)
+		Input.vibrate_handheld(10)
+
+	func drag(_total: Vector2, step: Vector2) -> void:
+		_finger += step.x
+		share = _share_at(_finger)
+		moved.emit(share)
+
+	func drag_end(_total: Vector2, _velocity: Vector2) -> void:
+		held = false
+		chosen.emit(share)
+		_swell_to(0.0)
+
+	func _share_at(x: float) -> float:
+		return clampf((x - REACH) / (size.x - REACH * 2.0), 0.0, 1.0)
+
+	func _swell_to(value: float) -> void:
+		if _motion:
+			_motion.kill()
+		_motion = create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		_motion.tween_property(self, "_swell", value, 0.22)
+
+	func _draw() -> void:
+		var thick := lerpf(4.0, 9.0, _swell)
+		var line := Rect2(REACH, size.y * 0.5 - thick * 0.5, size.x - REACH * 2.0, thick)
+		draw_style_box(Ui.box(Color(tone, 0.18), int(thick * 0.5)), line)
+		draw_style_box(Ui.box(PINK, int(thick * 0.5)), Rect2(line.position, Vector2(maxf(line.size.x * share, thick), thick)))
+		draw_circle(Vector2(line.position.x + line.size.x * share, size.y * 0.5), lerpf(5.0, 9.0, _swell), tone, true, -1.0, true)
+
+
 var _pocket := {}
 var _now := {}
 var _deck := {}
@@ -32,7 +107,7 @@ func build() -> void:
 	var content: Control = made["pan"].content
 	var card := Ui.touch(content, Rect2(16, 158, Ui.W - 32, 148), _open_current)
 	Ui.panel(card, Rect2(0, 0, Ui.W - 32, 148), Color("1c1c1e"), 18)
-	_now = _transport(card, 18.0, 116.0, Ui.W - 68.0, Color.WHITE)
+	_now = _transport(card, 18.0, 116.0, Ui.W - 68.0, Color.WHITE, _seek_now)
 	_now["state"] = Ui.label(card, "", Rect2(18, 14, 200, 20), 13, PINK, 600)
 	_now["title"] = Ui.label(card, "", Rect2(18, 38, 250, 34), 24, Color.WHITE, 700)
 	_now["detail"] = Ui.label(card, "", Rect2(18, 74, 260, 22), 14, Color(1, 1, 1, 0.62))
@@ -111,16 +186,22 @@ func _player(title: String, list: String) -> void:
 	PhotoScene.make(node, str(_pocket["covers"][list]), Rect2(45, 130, 300, 300)).radius = 18.0
 	Ui.label(node, title, Rect2(30, 462, Ui.W - 60, 36), 25, Color.WHITE, 700)
 	Ui.label(node, "재생 목록 · " + list, Rect2(30, 498, Ui.W - 60, 24), 15, Color(1, 1, 1, 0.6))
-	_deck = _transport(node, 30.0, 552.0, Ui.W - 60.0, Color.WHITE)
+	_deck = _transport(node, 30.0, 552.0, Ui.W - 60.0, Color.WHITE, _seek_deck)
 	_deck["button"] = _round(node, Vector2(Ui.W * 0.5 - 36, 616), 72.0, Color.WHITE, Color("1c1c1e"))
 	push(node)
 	_refresh()
 
 
 ## A progress line with the time so far and the whole length.
-func _transport(parent: Control, x: float, y: float, span: float, tone: Color) -> Dictionary:
-	var bar := Ui.panel(parent, Rect2(x, y, span, 4), Color(tone, 0.18), 2)
-	return {"span": span, "fill": Ui.panel(bar, Rect2(0, 0, 4, 4), PINK, 2),
+func _transport(parent: Control, x: float, y: float, span: float, tone: Color, seek: Callable) -> Dictionary:
+	var line := Scrubber.new()
+	line.tone = tone
+	line.phone = os
+	parent.add_child(line)
+	line.position = Vector2(x - Scrubber.REACH, y - 18)
+	line.size = Vector2(span + Scrubber.REACH * 2.0, 40)
+	line.chosen.connect(seek)
+	return {"line": line,
 		"at": Ui.label(parent, "", Rect2(x, y + 7, 80, 20), 12, Color(tone, 0.55)),
 		"length": Ui.label(parent, "", Rect2(x + span - 80, y + 7, 80, 20), 12, Color(tone, 0.55), 400, HORIZONTAL_ALIGNMENT_RIGHT)}
 
@@ -161,8 +242,40 @@ func _refresh() -> void:
 		_mark(_deck, 0.0 if song != _shown[0] else os.sound.song_at(), (load(path_of(_pocket, _shown[0])) as AudioStream).get_length())
 
 
+## The song on the front card, or the owner's stopped one.
+func _seek_now(share: float) -> void:
+	if os.sound.song != "":
+		os.sound.seek_song(share * os.sound.song_length())
+	else:
+		_play_from(str(_pocket["now"]), share)
+	_refresh()
+
+
+func _seek_deck(share: float) -> void:
+	if os.sound.song == _shown[0]:
+		os.sound.seek_song(share * os.sound.song_length())
+	else:
+		_play_from(_shown[0], share)
+	_refresh()
+
+
+func _play_from(title: String, share: float) -> void:
+	var path := path_of(_pocket, title)
+	if path == "":
+		os.alert.present(title, "이 휴대폰에 저장하지 않은 곡입니다.", [["확인", Callable()]])
+		return
+	var stream: AudioStream = load(path)
+	os.sound.play_song(title, stream, share * maxf(stream.get_length() - 0.5, 0.0))
+
+
+## While the line is held it shows where the finger is, not where the song is.
 func _mark(bar: Dictionary, at: float, length: float) -> void:
-	bar["fill"].size.x = maxf(bar["span"] * clampf(at / maxf(length, 1.0), 0.0, 1.0), 4.0)
+	var line: Scrubber = bar["line"]
+	if line.held:
+		at = line.share * length
+	else:
+		line.share = clampf(at / maxf(length, 1.0), 0.0, 1.0)
+	bar["at"].add_theme_color_override("font_color", Color.WHITE if line.held else Color(1, 1, 1, 0.55))
 	bar["at"].text = _clock_text(at)
 	bar["length"].text = _clock_text(length)
 	bar["button"].queue_redraw()

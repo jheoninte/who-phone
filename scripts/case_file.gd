@@ -73,6 +73,8 @@ var morning_photo_id := ""
 var morning_messages: Array = []
 ## Other notifications waiting on the morning lock screen.
 var morning_notices: Array = []
+## One notice about a reserved app, shown once in a calm minute.
+var promo := {}
 
 var mail_passcode := ""
 var mail_home := ""

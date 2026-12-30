@@ -144,9 +144,16 @@ func _open(tid: String) -> void:
 	Ui.label(head, thread["name"], Rect2(80, 84, Ui.W - 160, 20), 12, Ui.INK, 500, HORIZONTAL_ALIGNMENT_CENTER)
 	var others := os.run.unread_count() - int(thread["unread"])
 	back_button(node, str(others) if others > 0 else "")
-	var dial := Ui.touch(node, Rect2(Ui.W - 54, 54, 44, 40), func() -> void: os.call_out(thread["name"]))
-	Ui.symbol(dial, "phone", Rect2(9, 8, 24, 24), Ui.BLUE)
 	Ui.panel(_bar, Rect2(0, 0, Ui.W, 90), Color.WHITE)
+	if thread.has("service"):
+		## A company's number: nothing to write back to, and nobody to ring.
+		Ui.label(_bar, "이 번호로는 답장할 수 없습니다.", Rect2(0, 8, Ui.W, 38), 14, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
+		_bar.position.y = Ui.H - 82.0
+		## The writing field still exists for the rest of this page, out of sight.
+		_bar = Ui.blank(Ui.blank(node, Rect2(Ui.W * 2.0, 0, 10, 10)), Rect2(0, 0, Ui.W, 60))
+	else:
+		var dial := Ui.touch(node, Rect2(Ui.W - 54, 54, 44, 40), func() -> void: os.call_out(thread["name"]))
+		Ui.symbol(dial, "phone", Rect2(9, 8, 24, 24), Ui.BLUE)
 	var plus := Ui.touch(_bar, Rect2(8, 8, 36, 38), _open_records)
 	Ui.panel(plus, Rect2(2, 3, 32, 32), Color("e9e9eb"), 16)
 	Ui.symbol(plus, "plus", Rect2(8, 9, 20, 20), Ui.GRAY)

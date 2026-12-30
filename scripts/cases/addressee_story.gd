@@ -23,6 +23,7 @@ func story_waiting() -> bool:
 
 ## 윤재 is outside. If the finder does not answer, he does not simply wait.
 func minute_passed() -> void:
+	super()
 	if not run.beats.is_empty() or os.ending.visible or os.phone_call.visible:
 		return
 	var now := StoryClock.total()
@@ -112,6 +113,7 @@ func _send_final() -> void:
 
 
 func thread_seen(tid: String) -> void:
+	super(tid)
 	if os.is_reading(tid) and not run.ended and run.thread_has_final(tid):
 		run.final_seen = true
 

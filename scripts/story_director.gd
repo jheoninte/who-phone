@@ -80,7 +80,23 @@ func take_back(tid: String) -> void:
 
 ## Called once every story minute. Cases use it for people who act on their own.
 func minute_passed() -> void:
-	pass
+	watch_promo()
+
+
+## The case's reserved app comes out once, two quiet minutes in a row after the night has begun: nobody is about
+## to write or ring, no question is waiting, and the player is not in the middle of a conversation or a photo.
+func watch_promo() -> void:
+	if CaseFile.current.promo.is_empty() or run.promo_told:
+		return
+	var busy := story_waiting() or os.locked or os.switching or os.has_banner() or os.alert.visible or os.ending.visible or os.phone_call.visible
+	if busy or run.room_dark or run.morning or run.choice_offered or run.inquiry_proving or run.unread_count() > 0 or os.front in ["messages", "camera", "store"]:
+		run.promo_calm = 0
+		return
+	run.promo_calm += 1
+	if run.promo_calm >= 2:
+		run.promo_told = true
+		run.track_once("promo_shown")
+		os.notify(CaseFile.current.promo.duplicate())
 
 
 ## True while a call, message, or scheduled visit is still on its way.
@@ -101,8 +117,10 @@ func progressed() -> void:
 	check_morning()
 
 
-func thread_seen(_tid: String) -> void:
-	pass
+func thread_seen(tid: String) -> void:
+	for entry in run.thread_by_id(tid)["messages"]:
+		if entry.has("record"):
+			pocket_seen(entry["record"])
 
 
 ## The player went home or left a conversation.
@@ -464,8 +482,11 @@ func _begin_morning() -> void:
 		told[entry["thread"]] = true
 	for tid in told:
 		var thread := run.thread_by_id(tid)
-		os.notices.push_front({"app": "messages", "title": thread["name"], "body": thread["preview"], "thread": tid, "time": StoryClock.clock_text()})
+		os.notices.push_front({"app": "messages", "title": thread["name"], "body": thread["preview"], "thread": tid, "time": thread["time"]})
 	os.notices.append_array(CaseFile.current.morning_notices.duplicate(true))
+	if not run.promo_told and not CaseFile.current.promo.is_empty():
+		run.promo_told = true
+		os.notices.append(CaseFile.current.promo.merged({"time": "7:00"}))
 	var mail := CaseFile.current.morning_mail()
 	os.notices.push_front({"app": "mail", "title": mail["from"], "body": mail["subject"], "mail": mail["id"], "time": str(mail["time"]).get_slice(" ", 2).trim_prefix("0")})
 	os.start_morning()

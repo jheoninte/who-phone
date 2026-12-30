@@ -2564,6 +2564,220 @@ func reveal(id: String, row: String) -> void:
 		await wait(0.5)
 
 
+## Two fingers, sent the way a phone sends them: the first one also arrives as the mouse.
+func fingers(from: Array, to: Array, seconds: float) -> void:
+	var out := get_viewport().get_final_transform() * phone.get_global_transform()
+	for i in from.size():
+		_touch(i, out * from[i], true)
+		await wait(0.05)
+	var steps := maxi(int(seconds / 0.03), 4)
+	for step in steps:
+		for i in from.size():
+			var event := InputEventScreenDrag.new()
+			event.index = i
+			event.position = out * (from[i] as Vector2).lerp(to[i], float(step + 1) / steps)
+			Input.parse_input_event(event)
+		await wait(seconds / steps)
+	await wait(0.15)
+
+
+func lift_fingers(spots: Array) -> void:
+	var out := get_viewport().get_final_transform() * phone.get_global_transform()
+	for i in spots.size():
+		_touch(i, out * spots[i], false)
+		await wait(0.05)
+
+
+func _touch(index: int, at: Vector2, down: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.position = at
+	event.pressed = down
+	Input.parse_input_event(event)
+
+
+## Two fingers on the album and on a photo, as in a real photo app.
+func pinch() -> void:
+	phone.director._call_armed = true
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0308")
+	await wait(1.0)
+	phone.open_app("photos")
+	await wait(0.8)
+	var app: PhotosApp = phone.cards["photos"].view
+	await fingers([Vector2(80, 300), Vector2(310, 420)], [Vector2(160, 340), Vector2(230, 380)], 0.4)
+	await lift_fingers([Vector2(160, 340), Vector2(230, 380)])
+	await wait(0.5)
+	await snap("pinch_grid")
+	check("squeezing the album shows more photos", app._columns == 5 and app.pages.size() == 1)
+	await fingers([Vector2(160, 340), Vector2(230, 380)], [Vector2(100, 310), Vector2(300, 410)], 0.4)
+	await lift_fingers([Vector2(100, 310), Vector2(300, 410)])
+	await wait(0.5)
+	check("spreading brings them back", app._columns < 5)
+	app._columns = 3
+	app.refresh()
+	await wait(0.3)
+	await tap(Vector2(65, 220))
+	await wait(0.8)
+	var viewer := app.pages.back() as PhotoViewer
+	var pan: Pan = viewer.get_children().filter(func(node: Node) -> bool: return node is Pan)[0]
+	var slot: PhotoViewer.Slot = pan.content.get_child(0)
+	var spots := [Vector2(150, 300), Vector2(240, 400)]
+	var wide := [Vector2(60, 200), Vector2(330, 500)]
+	var mark := (Vector2(195, 350) - slot.scene.position) / slot.scene.size
+	await fingers(spots, wide, 0.5)
+	await snap("pinch_photo")
+	check("the photo grows with the fingers", absf(slot.zoom - 3.0) < 0.15)
+	check("around the point between them", ((Vector2(195, 350) - slot.scene.position) / slot.scene.size).distance_to(mark) < 0.02)
+	## One finger stays and carries the photo.
+	_touch(1, get_viewport().get_final_transform() * phone.get_global_transform() * (wide[1] as Vector2), false)
+	await wait(0.1)
+	var before := slot.scene.position
+	var drag := InputEventScreenDrag.new()
+	drag.index = 0
+	drag.position = get_viewport().get_final_transform() * phone.get_global_transform() * Vector2(90, 240)
+	Input.parse_input_event(drag)
+	await wait(0.1)
+	check("one finger goes on moving it", slot.scene.position.distance_to(before + Vector2(30, 40)) < 1.5)
+	await lift_fingers([Vector2(90, 240)])
+	await wait(0.5)
+	check("it stays zoomed over the whole screen", slot.zoomed and slot.scene.position.x <= 0.0 and slot.scene.position.x + slot.scene.size.x >= Ui.W and phone._mode == PhoneShell.Mode.IDLE)
+	await fingers([Vector2(180, 330), Vector2(210, 370)], [Vector2(40, 120), Vector2(350, 700)], 0.5)
+	await lift_fingers([Vector2(40, 120), Vector2(350, 700)])
+	await wait(0.6)
+	check("it stops at four times", absf(slot.zoom - 4.0) < 0.01)
+	## At the edge the next push turns the page, and the old photo is whole again.
+	for i in 6:
+		await swipe(Vector2(340, 400), Vector2(60, 400), 0.15)
+		await wait(0.6)
+		if pan.page() == 1:
+			break
+	await wait(0.5)
+	check("a push at the edge turns the page", pan.page() == 1 and not slot.zoomed and slot.zoom == 1.0)
+	var next: PhotoViewer.Slot = pan.content.get_child(1)
+	await fingers([Vector2(120, 260), Vector2(270, 440)], [Vector2(135, 278), Vector2(255, 422)], 0.3)
+	await snap("pinch_small")
+	await lift_fingers([Vector2(135, 278), Vector2(255, 422)])
+	await wait(0.6)
+	check("a small squeeze springs back", next.zoom == 1.0 and next.scene.size.is_equal_approx(PhotoViewer.SHOT.size) and app.pages.size() == 2)
+	await fingers([Vector2(60, 200), Vector2(330, 500)], [Vector2(170, 320), Vector2(220, 380)], 0.4)
+	await lift_fingers([Vector2(170, 320), Vector2(220, 380)])
+	await wait(0.6)
+	check("a big squeeze goes back to the album", app.pages.size() == 1)
+	await go_home()
+	await wait(0.5)
+	check("the phone answers one finger afterwards", phone.front == "")
+	finished = true
+
+
+## The bank opens on its splash and stops at its login. The payments are in its text messages.
+func bank() -> void:
+	phone.open_app("bank")
+	await wait(0.9)
+	await snap("bank_intro")
+	await until("the login page", func() -> bool: return find_label(phone.cards["bank"], "보안 프로그램 실행 중") == null and find_label(phone.cards["bank"], "안전하게 연결하는 중") == null and find_label(phone.cards["bank"], "앱 위변조 확인 중") == null)
+	await wait(0.4)
+	await snap("bank_login")
+	check("no payment is shown before the login", find_label(phone.cards["bank"], "강윤재") == null)
+	await tap_text("얼굴로 로그인")
+	await wait(0.9)
+	await snap("bank_face")
+	await until("the face is refused", func() -> bool: return find_label(phone, "등록된 얼굴이 아닙니다") != null)
+	await wait(0.3)
+	await snap("bank_refused")
+	await tap_text("간편비밀번호 입력")
+	await wait(0.7)
+	for attempt in 5:
+		for digit in "030811":
+			await tap_text(digit)
+		await wait(1.3)
+		if attempt == 0:
+			await snap("bank_code")
+			check("a wrong code is counted", phone.run.bank_tries == 1 and not phone.alert.visible)
+	check("five wrong codes lock it", phone.run.bank_tries == 5 and phone.alert.visible)
+	await tap_text("확인")
+	await wait(0.7)
+	await snap("bank_locked")
+	check("the lock is told on the login page", find_label(phone, "로그인이 잠겼습니다") != null and find_label(phone, "얼굴로 로그인") == null)
+	await tap_text("입출금 알림 · 문자로 받는 중")
+	await wait(0.9)
+	await snap("bank_texts")
+	var texts: Array = phone.run.thread_by_id("bank")["messages"]
+	check("the bank's texts open", phone.cards["messages"].view.is_showing("bank") and find_label(phone, "이 번호로는 답장할 수 없습니다.") != null)
+	check("every daytime payment has its text", texts.any(func(entry: Dictionary) -> bool: return "떡볶이값" in str(entry["text"])) and texts.any(func(entry: Dictionary) -> bool: return "승인 취소" in str(entry["text"]) and entry["time"] == "07:00"))
+	check("they are in order", range(1, texts.size()).all(func(i: int) -> bool: return CaseRuntime.stamp(texts[i]) >= CaseRuntime.stamp(texts[i - 1])))
+	check("the café is not there at night", not texts.any(func(entry: Dictionary) -> bool: return "카페 스물넷" in str(entry["text"])) and phone.run.evidence_item("bank:cafe").is_empty())
+	check("the bank is not a conversation to send", phone.run.evidence_item("talk:bank").is_empty())
+	await go_home()
+	await wait(0.6)
+
+
+## The reserved game comes out in a calm minute, once. Its page says what it is and leaves only from its button.
+func promo() -> void:
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0308")
+	await wait(1.0)
+	phone.run.call_handled = true
+	phone.run.replied["yunjae"] = "…"
+	phone.run.beats.clear()
+	for thread in phone.run.threads:
+		thread["unread"] = false
+	phone.open_app("messages")
+	await wait(0.6)
+	for i in 4:
+		phone.director.watch_promo()
+	check("not over a conversation", not phone.run.promo_told)
+	phone.open_app("weather")
+	await wait(0.8)
+	phone.run.thread_by_id("unknown")["unread"] = true
+	for i in 4:
+		phone.director.watch_promo()
+	check("not over an unread message", not phone.run.promo_told)
+	phone.run.thread_by_id("unknown")["unread"] = false
+	phone._hide_banner()
+	await wait(0.6)
+	phone.run.beats.clear()
+	var found: int = phone.run.records_found()[0]
+	phone.director.watch_promo()
+	phone.director.watch_promo()
+	check("the notice comes in a calm minute", phone.run.promo_told and banner_up())
+	await wait(0.8)
+	await snap("promo_banner")
+	await tap(Vector2(195, 90))
+	await wait(1.0)
+	await snap("promo_store")
+	check("it opens the store page", phone.front == "store" and phone.cards["store"].view.pages.size() == 2)
+	check("the page says it is an advert", find_label(phone, "App Store에서 보기") != null and phone.cards["store"].view.find_children("*", "Label", true, false).any(func(label: Node) -> bool: return "사건과는 관계가 없습니다" in (label as Label).text))
+	check("the link has no country in it", CaseFile.current.pockets["store"]["game"]["link"] == "https://apps.apple.com/app/id6845007772")
+	check("it does not count as a record", phone.run.records_found()[0] == found)
+	for tid: String in ["yunjae", "unknown", "mom"]:
+		check(tid + " passes it over", str(CaseFile.current.reaction(tid, "store:cctv", phone.run, false)["answer"]) != "")
+	await edge_back()
+	await wait(0.5)
+	await snap("promo_list")
+	await go_home()
+	await wait(0.6)
+	phone.director.watch_promo()
+	phone.director.watch_promo()
+	phone.director.watch_promo()
+	check("only once", not banner_up())
+	## The night's two payments come together at seven, and the notice about the game does not come again.
+	phone.director._begin_morning()
+	await wait(1.5)
+	await snap("promo_morning")
+	check("the bank writes in the morning", phone.notices.any(func(notice: Dictionary) -> bool: return notice.get("thread", "") == "bank" and notice["time"] == "07:00"))
+	check("the game is not announced twice", not phone.notices.any(func(notice: Dictionary) -> bool: return notice.has("product")))
+	check("not known before it is read", phone.run.evidence_item("bank:cafe").is_empty())
+	phone.locked = false
+	phone.open_app("messages", {"thread": "bank"})
+	await wait(1.0)
+	await snap("promo_bank_morning")
+	check("reading it makes it a record", not phone.run.evidence_item("bank:cafe").is_empty() and not phone.run.evidence_item("bank:share").is_empty())
+	finished = true
+
+
 ## The owner's everyday apps: home pages, searches, alarms, posts and recordings, and the answers they earn.
 func apps() -> void:
 	phone.director._call_armed = true
@@ -2583,7 +2797,7 @@ func apps() -> void:
 	await snap("apps_home_3")
 	check("the ledger agrees with the orders and the bus ticket", ledger_agrees())
 	for visit: Array in [
-		["bank", ["강윤재"]], ["delivery", ["전주 하얀제과", "새벽죽집"]],
+		["delivery", ["전주 하얀제과", "새벽죽집"]],
 		["transit", ["서울 → 전주"]], ["market", ["이름 문패 주문 문의", "쓰던 폰 모델 12", "잘못 새긴 문패 나눔"]],
 	]:
 		var id: String = visit[0]
@@ -2607,12 +2821,12 @@ func apps() -> void:
 	phone._home_mode()
 	phone._enter_switcher()
 	await wait(0.6)
-	phone.open_app("bank")
+	phone.open_app("transit")
 	await wait(0.7)
 	await go_home()
 	await wait(0.7)
 	check("every icon is back on the home screen", phone.home._icons.values().all(func(icon: Control) -> bool: return icon.modulate.a > 0.99))
-	check("the café is not there at night", find_label(phone.cards["bank"], "카페 스물넷") == null and phone.run.evidence_item("bank:cafe").is_empty())
+	await bank()
 	for id: String in ["bank:share", "delivery:cake", "market:names"]:
 		check(id + " can be sent once opened", not phone.run.evidence_item(id).is_empty())
 	phone.open_app("browser")
@@ -2801,6 +3015,33 @@ func music() -> void:
 	check("the song waits for the call to end", phone.sound.song_on() and not phone.sound._song.stream_paused)
 	phone.open_app("music")
 	await wait(0.7)
+	## The line under a song: a tap and a drag both move the song, and only when the finger leaves.
+	view.pop_all()
+	view._deck = {}
+	await wait(0.3)
+	await tap(Vector2(34 + (Ui.W - 68) * 0.75, 158 + 118))
+	await wait(0.3)
+	check("a tap on the line moves the song", absf(phone.sound.song_at() - 3.3) < 0.8 and phone.sound.song_on())
+	view._player("사포질 소리", "작업실")
+	await wait(0.7)
+	phone.sound.toggle_song()
+	await wait(0.2)
+	press(Vector2(60, 554))
+	await wait(0.05)
+	for x in [80, 110, 150, 195]:
+		_motion(Vector2(x, 556))
+		await wait(0.05)
+	var line: MusicApp.Scrubber = view._deck["line"]
+	check("the knob is under the finger", line.held and absf(line.share - 0.5) < 0.03)
+	await snap("music_scrub")
+	release(Vector2(195, 556))
+	await wait(0.4)
+	check("the paused song waits at the new place", absf(phone.sound.song_at() - 2.0) < 0.25 and phone.sound._song.stream_paused)
+	phone.sound.toggle_song()
+	await wait(0.4)
+	check("and goes on from there", phone.sound.song_on() and phone.sound.song_at() > 2.0)
+	await edge_back()
+	await wait(0.5)
 	phone.sound.toggle_song()
 	await wait(0.2)
 	await snap("music_paused")

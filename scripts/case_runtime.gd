@@ -53,6 +53,11 @@ var inquiry_solved := {}
 var inquiry_misses := {}
 ## The light in the room where the phone is being read.
 var room_dark := false
+## Wrong codes typed into the bank. The fifth locks it for good.
+var bank_tries := 0
+## The notice about the reserved app has been shown, and how many calm minutes have passed before it.
+var promo_told := false
+var promo_calm := 0
 ## The lowest battery warning already shown.
 var low_told := 100
 
@@ -78,6 +83,10 @@ func restore(saved: Dictionary) -> void:
 	for key in saved:
 		if key in self:
 			set(key, saved[key])
+	## A conversation added after this run was saved starts as it would in a new one.
+	for thread in CaseFile.current.threads():
+		if thread_by_id(thread["id"]).is_empty():
+			threads.append(thread)
 
 
 func track_once(event_name: String, detail := "") -> void:
@@ -113,13 +122,15 @@ func send_reply(tid: String, label: String, clock: String) -> void:
 
 
 ## photo is an index into the case's received photos.
-func deliver(tid: String, text: String, clock: String, photo := -1) -> void:
+func deliver(tid: String, text: String, clock: String, photo := -1, record := "") -> void:
 	var thread := thread_by_id(tid)
 	if thread.is_empty():
 		return
 	var entry := {"from": "them", "text": text, "time": clock, "day": StoryClock.day}
 	if photo >= 0:
 		entry["photo"] = photo
+	if record != "":
+		entry["record"] = record
 	thread["messages"].append(entry)
 	thread["preview"] = text if photo < 0 else "사진 1장"
 	thread["time"] = clock
@@ -205,7 +216,7 @@ func evidence() -> Array:
 				items.append({"id": str(kind), "kind": entry["app"], "title": entry["title"], "body": entry["record"], "scene": entry.get("scene", "")})
 	for thread in threads:
 		var heard: Array = thread["messages"].filter(func(entry: Dictionary) -> bool: return entry["from"] == "them" and str(entry["text"]) != "")
-		if heard.is_empty() or thread["unread"]:
+		if heard.is_empty() or thread["unread"] or thread.has("service"):
 			continue
 		items.append({"id": "talk:" + str(thread["id"]), "kind": "대화", "title": "%s 대화" % thread["name"], "body": heard.back()["text"]})
 	return items
@@ -471,7 +482,7 @@ func records_found() -> Array:
 	ids.append_array(case.mails().map(func(mail: Dictionary) -> bool: return read_mail.has(mail["id"])))
 	ids.append_array(case.cloud_files().map(func(file: Dictionary) -> bool: return cloud_read.has(file["id"])))
 	ids.append_array(case.places().map(func(place: Dictionary) -> bool: return place_read.has(place["id"])))
-	ids.append_array(case.pocket_entry_ids().map(func(id: String) -> bool: return pocket_read.has(id)))
+	ids.append_array(case.pocket_entry_ids().filter(func(id: String) -> bool: return not id.begins_with("store:")).map(func(id: String) -> bool: return pocket_read.has(id)))
 	return [ids.count(true), ids.size()]
 
 
@@ -554,7 +565,7 @@ func choose_ending(ending: String) -> void:
 func begin_morning(clock: String) -> void:
 	morning = true
 	for entry in CaseFile.current.morning_messages:
-		deliver(entry["thread"], entry.get("text", ""), clock, entry.get("photo", -1))
+		deliver(entry["thread"], entry.get("text", ""), entry.get("time", clock), entry.get("photo", -1), entry.get("record", ""))
 
 
 func can_offer_morning() -> bool:

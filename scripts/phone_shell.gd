@@ -2,7 +2,7 @@ class_name PhoneShell
 extends Control
 ## The phone itself: layers, touch routing, app windows and system gestures.
 
-enum Mode { IDLE, WAIT, AREA, HOME, SHADE, SHADE_UP, UNLOCK, BACK, DEAD }
+enum Mode { IDLE, WAIT, AREA, HOME, SHADE, SHADE_UP, UNLOCK, BACK, DEAD, PINCH }
 
 const APPS := {
 	"messages": preload("res://scripts/apps/messages_app.gd"), "phone": preload("res://scripts/apps/phone_app.gd"),
@@ -12,7 +12,7 @@ const APPS := {
 	"cloud": preload("res://scripts/apps/cloud_app.gd"), "weather": preload("res://scripts/apps/weather_app.gd"),
 	"calculator": preload("res://scripts/apps/calculator_app.gd"),
 	"music": preload("res://scripts/apps/music_app.gd"), "calendar": preload("res://scripts/apps/extra_app.gd"),
-	"health": preload("res://scripts/apps/extra_app.gd"), "bank": preload("res://scripts/apps/life_app.gd"),
+	"health": preload("res://scripts/apps/extra_app.gd"), "bank": preload("res://scripts/apps/bank_app.gd"), "store": preload("res://scripts/apps/store_app.gd"),
 	"transit": preload("res://scripts/apps/life_app.gd"), "delivery": preload("res://scripts/apps/life_app.gd"),
 	"news": preload("res://scripts/apps/news_app.gd"), "market": preload("res://scripts/apps/life_app.gd"),
 	"browser": preload("res://scripts/apps/kept_app.gd"), "clock": preload("res://scripts/apps/kept_app.gd"),
@@ -71,6 +71,11 @@ var _home_motion: Tween
 var _switch_at := 0.0
 
 var _mode := Mode.IDLE
+var _fingers := {}
+## Middle x, middle y and distance of the fingers at the last move.
+var _pinch_from := Vector3.ONE
+var _magnified: TouchArea
+var _magnify_turn := 0
 var _chain: Array[TouchArea] = []
 var _pressed: TouchArea
 var _area: TouchArea
@@ -381,7 +386,7 @@ func nudge_volume(step: float) -> void:
 
 
 func notify(notice: Dictionary) -> void:
-	if not bool(notice.get("stall", false)):
+	if not bool(notice.get("stall", false)) and not notice.has("product"):
 		_stall_quiet = 0
 		_stall_sent = ""
 	notice["time"] = StoryClock.clock_text()
@@ -876,6 +881,10 @@ func _show_banner(notice: Dictionary) -> void:
 		_banner_motion.tween_callback(_hide_banner)
 
 
+func has_banner() -> bool:
+	return _banner != null and is_instance_valid(_banner)
+
+
 func _hide_banner() -> void:
 	if _banner == null or not is_instance_valid(_banner):
 		return
@@ -892,7 +901,13 @@ func _hide_banner() -> void:
 # --- Touch routing ----------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
+	if event is InputEventScreenTouch:
+		_finger(event.index, event.position, event.pressed)
+	elif event is InputEventScreenDrag:
+		_finger_moved(event.index, event.position)
+	elif event is InputEventMagnifyGesture:
+		_magnify(event.position, event.factor)
+	elif event is InputEventMouseButton:
 		var local := _local(event.position)
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed and Rect2(Vector2.ZERO, size).has_point(local):
@@ -903,6 +918,9 @@ func _input(event: InputEvent) -> void:
 				_up()
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			var way := -1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0
+			if event.ctrl_pressed:
+				_magnify(event.position, 1.0 - way * 0.08)
+				return
 			_wheel(event.position, way * 46.0 * maxf(event.factor, 0.2))
 	elif event is InputEventPanGesture:
 		_wheel(event.position, event.delta.y * 24.0)
@@ -911,6 +929,106 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		_stall_quiet = 0
 		_key(event)
+
+
+## A finger that was down when the game lost the screen never reports going up.
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		_fingers.clear()
+		if _mode == Mode.PINCH:
+			_pinch_stop()
+
+
+## The first finger also arrives as the mouse and drives everything else. A second one on something that can be
+## pinched takes the gesture over until every finger is up.
+func _finger(index: int, pos: Vector2, down: bool) -> void:
+	if down:
+		_fingers[index] = pos
+		if _mode == Mode.PINCH:
+			_pinch_from = _pinch_now()
+		elif _fingers.size() == 2:
+			_pinch_start()
+		return
+	_fingers.erase(index)
+	if _mode != Mode.PINCH:
+		return
+	if _fingers.is_empty():
+		_pinch_stop()
+	else:
+		_pinch_from = _pinch_now()
+
+
+func _finger_moved(index: int, pos: Vector2) -> void:
+	if not _fingers.has(index):
+		return
+	_fingers[index] = pos
+	if _mode != Mode.PINCH or not is_instance_valid(_area):
+		return
+	var now := _pinch_now()
+	var inward := _area.get_global_transform().affine_inverse()
+	_area.pinch_move(inward * Vector2(now.x, now.y), inward * Vector2(_pinch_from.x, _pinch_from.y), now.z / _pinch_from.z if _fingers.size() > 1 else 1.0)
+	_pinch_from = now
+
+
+## The middle of the first two fingers and the distance between them.
+func _pinch_now() -> Vector3:
+	var spots := _fingers.values()
+	if spots.size() < 2:
+		return Vector3(spots[0].x, spots[0].y, 1.0)
+	var middle: Vector2 = (spots[0] + spots[1]) * 0.5
+	return Vector3(middle.x, middle.y, maxf(spots[0].distance_to(spots[1]), 12.0))
+
+
+func _pinch_target(pos: Vector2) -> TouchArea:
+	for area in TouchArea.chain_at(self, pos):
+		if area.pinchable:
+			return area
+	return null
+
+
+func _pinch_start() -> void:
+	if not _mode in [Mode.IDLE, Mode.WAIT, Mode.AREA, Mode.DEAD]:
+		return
+	var now := _pinch_now()
+	var target := _pinch_target(Vector2(now.x, now.y))
+	if target == null:
+		return
+	_release_press(false)
+	if _mode == Mode.AREA and is_instance_valid(_area):
+		_area.drag_end(Vector2.ZERO, Vector2.ZERO)
+	_mode = Mode.PINCH
+	_area = target
+	_pinch_from = now
+	target.pinch_begin()
+
+
+func _pinch_stop() -> void:
+	_mode = Mode.IDLE
+	if is_instance_valid(_area):
+		_area.pinch_end()
+	_area = null
+	_chain.clear()
+
+
+## A trackpad pinch, or the wheel with Ctrl held, on a computer.
+func _magnify(pos: Vector2, factor: float) -> void:
+	if _mode != Mode.IDLE:
+		return
+	var target := _pinch_target(pos)
+	if target == null:
+		return
+	var spot := target.get_global_transform().affine_inverse() * pos
+	if _magnified != target:
+		_magnified = target
+		target.pinch_begin()
+	target.pinch_move(spot, spot, factor)
+	_magnify_turn += 1
+	var turn := _magnify_turn
+	await get_tree().create_timer(0.16).timeout
+	if turn == _magnify_turn:
+		_magnified = null
+		if is_instance_valid(target):
+			target.pinch_end()
 
 
 func _local(pos: Vector2) -> Vector2:
@@ -1076,6 +1194,8 @@ func _home_follow(total: Vector2) -> void:
 
 
 func _up() -> void:
+	if _mode == Mode.PINCH:
+		return
 	var mode := _mode
 	var total := _at - _from
 	_mode = Mode.IDLE

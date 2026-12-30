@@ -4,6 +4,8 @@ extends CaseFile
 ## The truth: 윤재 hid cameras in homes he repaired. 서윤, who made their nameplates, found the footage, walked
 ## into 302 to check, and left her phone there. She is also the unknown number, watching from across the street.
 
+const BANK := "온담은행"
+const NIGHT_TEXT := "[Web발신]\n[" + BANK + "] 야간 이용 내역 모아 보기\n%s"
 const FIRST_CONTACT := "폰 주웠지. 그 방 불, 끄지 마."
 const CABLE_TEXT := "충전선은 같이 묶어 뒀어. 꺼지면 안 되니까."
 const LIGHT_TEXT := "아직 켜져 있네. 불이 켜진 집에는 못 들어와."
@@ -283,8 +285,10 @@ func _init() -> void:
 		"body": "작업실에 도착한 어댑터는 다섯 개.\n주소 폴더는 네 개.\n\n남은 하나는 12월 4일, 누군가의 부탁으로 중화동에 갔습니다. 받는 사람 칸에는 이름이 적혀 있었습니다. 문가영.\n\n그 사람은 12월 11일 밤에 집을 나갔습니다. 그리고 막차 좌석 밑에서, 그 사람의 폰이 발견됩니다.\n\n폰은 켜져 있었습니다.\n위치 공유도, 누군가에게 켜진 채였습니다.\n\n다음 사건, 「유실물」.",
 	}
 	morning_photo_id = "p7"
-	morning_notices = [{"app": "photos", "title": "공유 앨범", "body": "새로운 사진 1장이 추가되었습니다.", "time": "6:40"}, {"app": "bank", "title": "은행", "body": "체크카드 5,200원 승인 · 카페 스물넷", "time": "6:12"}]
+	morning_notices = [{"app": "photos", "title": "공유 앨범", "body": "새로운 사진 1장이 추가되었습니다.", "time": "6:40"}]
+	promo = {"app": "store", "title": "스토어", "body": "예약하신 ‘CCTV Room 301’이 출시되었습니다. 지금 받을 수 있어요.", "product": true}
 	morning_messages = [
+		{"thread": "bank", "text": NIGHT_TEXT % "12/27 23:04 카페 스물넷 성미산로점\n4,500원 (실물 카드)\n12/28 06:12 카페 스물넷 성미산로점\n5,200원 (실물 카드)", "time": "07:00", "record": "bank:cafe"},
 		{"thread": "yunjae", "text": "좋은 아침이에요. 불은 밤새 켜 두셨네요. 저 지금 건물 앞이에요."},
 		{"thread": "unknown", "text": "아침이 됐네. 불은 아직 켜져 있지."},
 	]
@@ -344,7 +348,7 @@ func _init() -> void:
 	account = "seoyun.han@메일 · 클라우드"
 	storage = "128GB 중 101GB 사용"
 	extras = ["browser", "clock", "voice", "feed", "health", "contacts"]
-	everyday = ["music", "calendar", "news", "bank", "delivery", "transit", "market"]
+	everyday = ["music", "calendar", "news", "bank", "delivery", "transit", "market", "store"]
 	auto_lock = "안 함"
 	other_devices = "확인하려면 암호가 필요합니다."
 	life = [
@@ -415,10 +419,8 @@ func _init() -> void:
 				"news:plates": {"title": "문패 작업실 인터뷰 기사", "record": "마포동네신문 12월 13일\n강 모 씨: “입주하시기 전에 그 집에서 제일 마지막으로 나오는 사람이 저예요.”"},
 				"news:window": {"title": "불 켜진 집 독자 글", "record": "마포동네신문 12월 28일 07:00\n새벽 다섯 시, 3층에 한 집만 불이 켜져 있었고 건물 앞에 한 사람이 서 있었다."},
 			}},
-		"bank": {"title": "은행", "account": "주거래 통장 · 한서윤", "opening": 962400,
-			"synced": "12월 27일 22:49 기준", "synced_morning": "12월 28일 07:12 기준",
-			"jar": {"title": "이름을 새기는 조각기", "saved": 1120000, "goal": 1800000},
-			"note": "최근 한 달의 거래입니다.",
+		## The app itself stops at its login. The payments are read in the bank's text messages, which bank_texts() writes.
+		"bank": {"title": "은행", "brand": BANK, "login": "한*윤", "visited": "12월 27일 22:49", "text": "bank",
 			"days": [
 				{"day": "12월 28일 월요일", "entries": [
 					{"id": "bank:cafe", "morning": true, "time": "06:12", "title": "카페 스물넷", "memo": "성미산로점", "amount": -5200, "how": "실물 체크카드"},
@@ -429,8 +431,8 @@ func _init() -> void:
 				]},
 				{"day": "12월 26일 토요일", "entries": [
 					{"time": "20:49", "title": "편의점", "memo": "신용산역점", "amount": -33000, "how": "체크카드"},
-					{"time": "20:28", "title": "중고폰 보상센터", "memo": "선지급금 반환", "amount": -180000, "how": "계좌 이체", "mine": "한 번 준 걸 도로 달라고 하니 직원이 두 번 물어봤다."},
-					{"time": "17:46", "title": "망원 생활용품", "memo": "", "amount": -8900, "how": "체크카드", "mine": "건전지, 케이블. 우유는 또 잊었다."},
+					{"time": "20:28", "title": "중고폰 보상센터", "memo": "선지급금 반환", "amount": -180000, "how": "계좌 이체"},
+					{"time": "17:46", "title": "망원 생활용품", "memo": "", "amount": -8900, "how": "체크카드"},
 				]},
 				{"day": "12월 25일 금요일", "entries": [
 					{"time": "14:20", "title": "엄마", "memo": "케이크 잘 먹었어. 너도 뭐 사 먹어", "amount": 100000, "how": "계좌 입금"},
@@ -438,15 +440,15 @@ func _init() -> void:
 					{"time": "04:12", "title": "새벽죽집", "memo": "배달", "amount": -11000, "how": "체크카드"},
 				]},
 				{"day": "12월 24일 목요일", "entries": [
-					{"time": "17:30", "title": "망원 작업실", "memo": "12월 문패 네 점", "amount": 640000, "how": "계좌 입금", "mine": "네 집 다 숫자만 새겼다. 숫자는 이름보다 금방 끝난다."},
+					{"time": "17:30", "title": "망원 작업실", "memo": "12월 문패 네 점", "amount": 640000, "how": "계좌 입금"},
 					{"time": "11:05", "title": "전주 하얀제과", "memo": "배달", "amount": -32000, "how": "체크카드"},
 				]},
 				{"day": "12월 23일 수요일", "entries": [
 					{"time": "19:32", "title": "골목칼국수", "memo": "배달", "amount": -11500, "how": "체크카드"},
 				]},
 				{"day": "12월 22일 화요일", "entries": [
-					{"time": "19:02", "title": "망원시장 과일", "memo": "", "amount": -11400, "how": "체크카드", "mine": "귤, 우유. 사장님이 귤 두 개를 더 넣어 주셨다."},
-					{"time": "13:15", "title": "중고폰 보상센터", "memo": "모델 12 선지급", "amount": 180000, "how": "계좌 입금", "mine": "조각기 통장으로 옮길 것."},
+					{"time": "19:02", "title": "망원시장 과일", "memo": "", "amount": -11400, "how": "체크카드"},
+					{"time": "13:15", "title": "중고폰 보상센터", "memo": "모델 12 선지급", "amount": 180000, "how": "계좌 입금"},
 				]},
 				{"day": "12월 21일 월요일", "entries": [
 					{"time": "08:27", "title": "교통카드 충전", "memo": "", "amount": -20000, "how": "체크카드"},
@@ -459,17 +461,27 @@ func _init() -> void:
 					{"time": "18:52", "title": "김가네 찌개", "memo": "배달", "amount": -24000, "how": "체크카드"},
 				]},
 				{"day": "12월 10일 목요일", "entries": [
-					{"time": "11:20", "title": "을지로 황동", "memo": "황동판, 사포", "amount": -86000, "how": "체크카드", "mine": "황동은 손이 닿을수록 밝아진다. 비싸도 이게 맞다."},
+					{"time": "11:20", "title": "을지로 황동", "memo": "황동판, 사포", "amount": -86000, "how": "체크카드"},
 				]},
 				{"day": "12월 4일 금요일", "entries": [
-					{"id": "bank:share", "time": "18:40", "title": "강윤재", "memo": "떡볶이값. 남는 자재 하나 팔았어요 :)", "amount": 20000, "how": "계좌 입금", "mine": "오늘은 윤재 씨가 냈다. 이런 날도 있네."},
+					{"id": "bank:share", "time": "18:40", "title": "강윤재", "memo": "떡볶이값. 남는 자재 하나 팔았어요 :)", "amount": 20000, "how": "계좌 입금"},
 					{"time": "18:33", "title": "망원분식", "memo": "배달", "amount": -19500, "how": "체크카드"},
 				]},
 			],
 			"records": {
-				"bank:cafe": {"title": "카페 스물넷 결제", "record": "12월 27일 23:04 · 4,500원\n12월 28일 06:12 · 5,200원\n성미산로점, 실물 체크카드"},
-				"bank:share": {"title": "윤재의 떡볶이값 입금", "record": "12월 4일 18:40 · 강윤재 · 20,000원\n떡볶이값. 남는 자재 하나 팔았어요 :)"},
+				"bank:cafe": {"app": "문자", "title": "카페 스물넷 결제", "record": "12월 27일 23:04 · 4,500원\n12월 28일 06:12 · 5,200원\n성미산로점, 실물 체크카드"},
+				"bank:share": {"app": "문자", "title": "윤재의 떡볶이값 입금", "record": "12월 4일 18:40 · 강윤재 · 20,000원\n떡볶이값. 남는 자재 하나 팔았어요 :)"},
 			}},
+		"store": {"title": "스토어", "note": "한서윤 님의 계정으로 받은 앱입니다.",
+			"game": {"name": "CCTV Room 301", "line": "되감는 보안 카메라 추리", "maker": "INTEREST", "link": "https://apps.apple.com/app/id6845007772",
+				"facts": [["장르", "추리", "어드벤처"], ["가격", "무료", "광고 포함"], ["한 사건", "10분", "안팎"]],
+				"about": "사라진 입주자. 남은 것은 건물의 보안 카메라 영상뿐입니다.\n\n영상을 되감아 이상한 점을 찾고, 보고서를 완성하세요. 대사 없이, 화면에 남은 것만으로 추리합니다."},
+			"updates": [
+				["배달", "주문 화면이 더 빨라졌습니다.", "12월 24일", ["icon", "file", "#f4702a"]],
+				["교통", "막차 알림을 고쳤습니다.", "12월 19일", ["icon", "clock", "#3b6fd4"]],
+				["음성 메모", "받아쓰기가 더 정확해졌습니다.", "12월 11일", ["icon", "mic", "#3a3a40"]],
+			],
+			"records": {"store:cctv": {"title": "예약한 게임 출시 알림", "record": "CCTV Room 301\n서윤이 예약해 둔 게임. 사건과는 관계없다."}}},
 		"delivery": {"title": "배달", "address": "망원 작업실", "others": "저장한 주소 · 집, 엄마 집 (전주)", "note": "주문 내역은 석 달 동안 보관됩니다.",
 			"days": [
 				{"day": "12월 25일 금요일", "entries": [
@@ -598,7 +610,47 @@ func notices() -> Array:
 	]
 
 
+## One text for every entry of the bank pocket, as banks send them. What was paid between 23:00 and 07:00
+## comes together at seven, so the café of this night is not known before the morning.
+func bank_texts() -> Array:
+	var texts: Array = [{"from": "them", "text": "[Web발신]\n[%s] 야간 알림 모아 받기를 신청하셨습니다.\n23시부터 7시까지의 이용 내역은 아침 7시에 한 번에 보내 드립니다." % BANK, "time": "10:12", "day": 2}]
+	var days: Array = pockets["bank"]["days"].duplicate()
+	days.reverse()
+	for day in days:
+		var date := int(str(day["day"]).split(" ")[1])
+		var entries: Array = day["entries"].filter(func(entry: Dictionary) -> bool: return not entry.has("morning"))
+		entries.reverse()
+		var night := PackedStringArray()
+		for entry in entries:
+			if str(entry["time"]) < "07:00":
+				night.append("12/%d %s %s\n%s%s" % [date, entry["time"], entry["title"], LifeApp.won(absi(entry["amount"])), " 승인 취소" if entry["amount"] > 0 else ""])
+		if not night.is_empty():
+			texts.append({"from": "them", "text": NIGHT_TEXT % "\n".join(night), "time": "07:00", "day": date})
+		for entry in entries:
+			if str(entry["time"]) < "07:00":
+				continue
+			var message := {"from": "them", "text": _bank_text(entry, date), "time": entry["time"], "day": date}
+			if entry.has("id"):
+				message["record"] = entry["id"]
+			texts.append(message)
+	return texts
+
+
+func _bank_text(entry: Dictionary, date: int) -> String:
+	var amount := int(entry["amount"])
+	var sum := LifeApp.won(absi(amount))
+	var when := "12/%d %s" % [date, entry["time"]]
+	match str(entry["how"]):
+		"체크카드":
+			return "[Web발신]\n%s 체크 승인\n한*윤님\n%s\n%s\n%s" % [BANK, sum, when, entry["title"]]
+		"카드 취소":
+			return "[Web발신]\n%s 체크 취소\n한*윤님\n%s\n%s\n%s" % [BANK, sum, when, entry["title"]]
+	var memo := "" if entry["memo"] == "" else "\n메모: " + str(entry["memo"])
+	return "[Web발신]\n[%s] %s\n%s %s\n%s%s" % [BANK, when, "입금" if amount > 0 else "출금", sum, entry["title"], memo]
+
+
 func threads() -> Array:
+	var texts := bank_texts()
 	return [
 		{
 			"id": "yunjae",
@@ -656,6 +708,17 @@ func threads() -> Array:
 				{"label": "누구세요?", "answer": "주인을 찾는 사람. 너는 주인이 아니지."},
 				{"label": "잘못 보낸 것 같아요.", "answer": "주소는 맞는데. 302호."},
 			],
+		},
+		{
+			"id": "bank",
+			"name": BANK,
+			"service": true,
+			"preview": texts.back()["text"],
+			"time": texts.back()["time"],
+			"day": texts.back()["day"],
+			"unread": false,
+			"messages": texts,
+			"replies": [],
 		},
 	]
 
@@ -720,6 +783,13 @@ func notes() -> Array:
 			"when": "12월 26일 11:20",
 			"locked": false,
 			"body": "안녕하세요. 문패 만든 사람인데요\n\n안녕하세요, 놀라지 마세요.\n(이러면 놀란다)\n\n저는 그 집 문패를 만들었습니다. 불을 켜 두는 게\n\n이름을 몰라서 뭐라고 부를지 모르겠다\n\n안녕하세요. 저는",
+		},
+		{
+			"id": "money",
+			"title": "12월에 쓴 돈",
+			"when": "12월 26일 21:30",
+			"locked": false,
+			"body": "이름 새기는 조각기까지 112만 / 180만.\n\n4일 떡볶이. 오늘은 윤재 씨가 냈다. 이런 날도 있네.\n10일 황동은 손이 닿을수록 밝아진다. 비싸도 이게 맞다.\n22일 귤, 우유. 사장님이 귤 두 개를 더 넣어 주셨다.\n24일 문패 네 점 값. 네 집 다 숫자만 새겼다. 숫자는 이름보다 금방 끝난다.\n26일 한 번 준 걸 도로 달라고 하니 직원이 두 번 물어봤다. 조각기 통장은 다시 채우면 된다.",
 		},
 		{
 			"id": "habit",
@@ -1007,6 +1077,7 @@ func _lines(tid: String, run: CaseRuntime) -> Dictionary:
 				"news:window": "신문 배달하시는 분이 저를 보셨나 보네요. 위로라니, 재미있는 분이네.",
 				"bank:share": "떡볶이값이네요. 제가 그 정도는 챙기는 사람이에요. 서윤이도 그날 많이 웃었어요.",
 				"bank:cafe": "서윤이가 카드를 썼네요. 성미산로 어디요? 가게 이름만 알려 주세요.",
+				"store:cctv": "CCTV요? …게임이네요. 그런 걸 왜 저한테 보내세요.",
 				"delivery:cake": "어머니께는 제가 잘 말씀드릴게요. 걱정하시잖아요. 폰만 주세요.",
 				"market:names": "이름까지 새기면 번거롭기만 하죠. 호수만 있으면 충분해요.",
 				"web:tradein": "쓰던 폰을 찾았다고요? 그럼 지금 그 폰을 들고 있겠네요.",
@@ -1051,6 +1122,7 @@ func _lines(tid: String, run: CaseRuntime) -> Dictionary:
 				"news:window": "너를 본 사람이 하나 더 있었네. 네 불 보고 마음이 놓였대.",
 				"bank:share": "잘 웃고, 잘 사 주는 사람이었어. 그래서 아무도 몰랐던 거야.",
 				"bank:cafe": "…그 카드를 누가 긁었는지는, 네가 생각해 봐.",
+				"store:cctv": ["morning", "그건 그냥 게임이야. 이 일하고는 상관없어. 하던 것부터 봐.", "예약해 둔 걸 잊고 있었네. 나중에 할 거야. 지금은 네 답이 먼저야."],
 				"delivery:cake": "그건 윤재하고 상관없어. 지금은 네 방부터 봐.",
 				"market:names": "이름을 새겨 달라는 사람도 있구나. …너는 문패에 이름이 없지.",
 				"app:clock": ["morning", "…신경 쓰지 마. 아침 될 때까지 불만 켜 둬.", "너더러 밖을 보라고 맞춰 둔 알람이네. 십 분 뒤에 사진이 올라왔고."],
@@ -1085,6 +1157,7 @@ func _mom_unaware() -> Dictionary:
 		"news:plates": "그 기사 세 번 읽었다니까. 이모한테도 보냈어. 댓글은 안 지울 거야.",
 		"news:window": "너도 이 시간까지 안 잤어? 목소리 좀 들려줘.",
 		"bank:share": "떡볶이도 사 주고, 착한 사람이네. 그런데 왜 싸웠어.",
+		"store:cctv": "게임도 좋은데 밥부터 먹어.",
 		"delivery:cake": "케이크 잘 먹었다니까. 초는 안 켜고 놔뒀어. 너 오면 같이 켜려고.",
 		"market:names": "꼭 만들어 줘. 너 이름 새길 때 제일 신나 하잖아.",
 	}
@@ -1117,6 +1190,7 @@ func _mom_told_who() -> Dictionary:
 		"news:plates": "그 기사, 뽑아서 냉장고에 붙여 뒀어요. 이름 모르는 분의 문패라더니… 그게 그 댁 얘기였나 봐요.",
 		"news:window": "3층이면 지금 계신 댁이죠? 앞에 서 있던 사람은 누구예요. 문 열지 마세요.",
 		"bank:share": "떡볶이값이요? 그렇게 살갑게 굴던 사람이, 뒤에서는….",
+		"store:cctv": "게임이에요? 우리 애가 추리하는 걸 좋아해요. 드라마도 범인부터 맞혀요.",
 		"delivery:cake": "그 케이크, 아직 초도 못 켰어요. 서윤이 오면 같이 켜려고 놔뒀거든요.",
 		"market:names": "우리 애는 이름 새길 때 제일 신나 해요. 약속했으면 꼭 만들 거예요.",
 		"web:trespass": "처벌이라니. 우리 서윤이가 뭘 했길래 이런 걸 찾아봤을까요.",

@@ -112,6 +112,14 @@ func stop_song() -> void:
 	_song.stop()
 
 
+## Moves to another moment of the song. A paused song stays paused there.
+func seek_song(seconds: float) -> void:
+	if song == "":
+		return
+	_song.play(clampf(seconds, 0.0, maxf(song_length() - 0.5, 0.0)))
+	_song.stream_paused = _song_paused
+
+
 func song_on() -> bool:
 	return song != "" and not _song_paused
 

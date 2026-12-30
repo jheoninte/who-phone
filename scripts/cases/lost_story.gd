@@ -11,6 +11,7 @@ var _react_waiting := false
 
 
 func thread_seen(tid: String) -> void:
+	super(tid)
 	if tid == "sister" and os.is_reading(tid) and run.offer_age_question():
 		os.refresh_app("messages")
 
