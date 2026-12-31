@@ -225,7 +225,7 @@ func _init() -> void:
 	previews = "잠금 시 가리기"
 	other_devices = "연결된 다른 기기를 확인하려면 암호가 필요합니다. (1대 연동 중)"
 	extras = ["browser", "clock", "voice", "feed", "health", "contacts"]
-	everyday = ["music", "calendar", "news", "bank", "delivery", "transit"]
+	everyday = ["music", "calendar", "news", "bank", "delivery", "transit", "home"]
 	secrets = [
 		{"by": "read:post:blanket", "title": "답하지 않은 댓글", "tease": "피드의 옛 사진에 늦게 달린 댓글이 하나 있습니다."},
 		{"by": "is:socks", "title": "속초는 아닙니다", "tease": "상담소라는 번호에 속초로 갔다고 답해 보세요."},
@@ -344,6 +344,7 @@ func _questions() -> Dictionary:
 				],
 				"proof": ["gift", "ticket", "cloud:vault"],
 				"near": {
+					"home:log": "저한테도 온 알림이에요. 문은 안 열렸어요. 그럼 먼저 집 안에 들어가 있던 게 있다는 말이에요.",
 					"mail:door": "네, 문은 안 열렸어요. 그럼 먼저 집 안에 들어가 있던 게 있다는 말이에요.",
 					"doorlock": "그날도 못 열었어요. 문이 아니라면, 다른 게 있었을 거예요.",
 					"voice:door": "그날도 못 열었어요. 문이 아니라면, 다른 게 있었을 거예요.",
@@ -549,7 +550,7 @@ func reaction(tid: String, item: String, run: CaseRuntime, again: bool) -> Dicti
 func ending(ending_id: String) -> Dictionary:
 	match ending_id:
 		"lost_hand":
-			return {"title": "건넨 폰", "body": "화면보다 먼저, 그는 위치 공유가 켜져 있는지 확인했습니다.\n\n문 앞의 죽도, 골목의 차도, 이제 그 사람만 볼 수 있습니다."}
+			return {"title": "건넨 폰", "body": "그가 맨 먼저 한 일은, 위치를 보던 사람의 이름을 지우는 것이었습니다.\n자기 이름이었습니다.\n\n문 앞의 죽도, 골목의 차도, 이제 그 사람만 볼 수 있습니다."}
 		"lost_police":
 			return {"title": "먼저 온 경찰", "body": "그 사람은 폰이 경찰에 있다는 것을 압니다.\n\n가영이 어디에 있는지는, 아직 모릅니다."}
 		"lost_keep":

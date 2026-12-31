@@ -65,7 +65,7 @@ func flash(key: String) -> void:
 	_lit = key
 	queue_redraw()
 	if sound:
-		sound.key()
+		sound.key({"⌫": "delete", "스페이스": "space"}.get(key, "letter"))
 	if _fade:
 		_fade.kill()
 	_fade = create_tween()

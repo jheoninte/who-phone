@@ -60,19 +60,6 @@ func set_to(whose: String, pause := 0.0) -> void:
 			black.create_tween().tween_property(black, "modulate:a", 1.0, 0.25)
 
 
-## Words that come back for a moment.
-func flash(text: String) -> void:
-	var wide := Ui.measure(text, 26, 500).x + 52.0
-	var bubble := Ui.panel(self, Rect2((Ui.W - wide) * 0.5, 380, wide, 60), Color("e9e9eb"), 28)
-	Ui.label(bubble, text, Rect2(0, 0, wide, 60), 26, Ui.INK, 500, HORIZONTAL_ALIGNMENT_CENTER)
-	bubble.modulate.a = 0.0
-	var show := bubble.create_tween()
-	show.tween_property(bubble, "modulate:a", 1.0, 0.08)
-	show.tween_interval(0.64)
-	show.tween_property(bubble, "modulate:a", 0.0, 0.08)
-	show.tween_callback(bubble.queue_free)
-
-
 ## A touch by someone who is not the player.
 func press(at: Vector2) -> void:
 	var spot := Ui.panel(self, Rect2(at - Vector2(27, 27), Vector2(54, 54)), Color(1, 1, 1, 0.42), 27)
@@ -186,5 +173,8 @@ func _switch_off(pause := 0.0) -> void:
 		slide.tween_interval(pause)
 	slide.tween_property(knob, "position:x", track.size.x - 63.0, 0.55).set_trans(Tween.TRANS_SINE)
 	slide.parallel().tween_property(words, "modulate:a", 0.0, 0.3)
+	slide.tween_callback(func() -> void:
+		(get_parent() as PhoneShell).sound.play("lock", -6.0)
+		Input.vibrate_handheld(60))
 	slide.tween_property(black, "modulate:a", 1.0, 0.7)
 	slide.parallel().tween_property(veil, "modulate:a", 0.0, 0.7)

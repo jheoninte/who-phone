@@ -346,7 +346,7 @@ func _darken(on: bool) -> void:
 	for part: Control in [_veil, _tray]:
 		part.modulate.a = 0.0
 		part.create_tween().tween_property(part, "modulate:a", 1.0, 0.7)
-	os.sound.play("switch", -10.0)
+	os.sound.play("guide", -10.0)
 	Input.vibrate_handheld(70)
 
 

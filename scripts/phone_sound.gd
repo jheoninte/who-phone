@@ -4,6 +4,11 @@ extends Node
 
 const RATE := 22050
 
+## What the silent switch really mutes. Calls, the shutter and noises in the room are heard anyway.
+const MUTED := ["key", "letter", "delete", "space", "lock", "unlock", "sent", "receive", "receive_here", "mail", "guide", "error", "low", "charge"]
+## Seconds into the morning at which birds are heard, and a car. After that only the air is left.
+const DAWN := [[2.5, "birds"], [9.0, "car"], [21.0, "birds"]]
+
 var volume := 0.75
 var silent := false
 
@@ -13,6 +18,8 @@ var _looper: AudioStreamPlayer
 var _memo: AudioStreamPlayer
 ## Room sound under everything else. It gives way to calls and recordings.
 var _air: AudioStreamPlayer
+var _dawn := []
+var _dawn_for := 0.0
 var _next := 0
 ## The song being played or paused in the music app.
 var song := ""
@@ -46,14 +53,13 @@ func alert(sound: String) -> void:
 	play("buzz" if silent else sound)
 
 
-func key() -> void:
+func key(sound := "key") -> void:
 	Input.vibrate_handheld(8)
-	if not silent:
-		play("key", -14.0)
+	play(sound, -14.0)
 
 
 func play(sound: String, gain := -5.0) -> void:
-	if volume <= 0.01:
+	if volume <= 0.01 or silent and sound in MUTED:
 		return
 	var voice := _voices[_next]
 	_next = (_next + 1) % _voices.size()
@@ -88,6 +94,8 @@ func stop_memo() -> void:
 
 func set_air(sound: String) -> void:
 	_air.stop()
+	_dawn = DAWN.duplicate() if sound == "air_morning" else []
+	_dawn_for = 0.0
 	if sound != "":
 		_air.stream = _stream(sound)
 		_air.play()
@@ -138,6 +146,10 @@ func _process(delta: float) -> void:
 		_duck = maxf(_duck - delta, 0.0)
 		var goal := linear_to_db(maxf(volume, 0.001)) - (16.0 if _duck > 0.0 else 0.0)
 		_song.volume_db = move_toward(_song.volume_db, goal, delta * (120.0 if _duck > 0.0 else 24.0))
+	if not _dawn.is_empty() and _air.playing and _air.volume_db > -60.0:
+		_dawn_for += delta
+		if _dawn_for >= _dawn[0][0]:
+			play(_dawn.pop_front()[1], -22.0)
 	if _air.playing:
 		_air.volume_db = -80.0 if _looper.playing or _memo.playing or (song != "" and not _song.stream_paused) else linear_to_db(maxf(volume, 0.001))
 
@@ -171,6 +183,16 @@ func _build(sound: String) -> AudioStreamWAV:
 		"key":
 			return _render(0.035, func(t: float) -> float:
 				return (randf() * 0.5 - 0.25 + sin(TAU * 1500.0 * t) * 0.5) * exp(-t * 190.0))
+		## The keyboard: a letter, the key that takes one back, the long key.
+		"letter":
+			return _render(0.03, func(t: float) -> float:
+				return ((randf() - 0.5) * 0.6 + sin(TAU * 1850.0 * t) * 0.42) * exp(-t * 230.0))
+		"delete":
+			return _render(0.045, func(t: float) -> float:
+				return ((randf() - 0.5) * 0.4 + sin(TAU * 980.0 * t) * 0.6) * exp(-t * 150.0))
+		"space":
+			return _render(0.05, func(t: float) -> float:
+				return ((randf() - 0.5) * 0.7 + sin(TAU * 620.0 * t) * 0.55) * exp(-t * 130.0))
 		"lock":
 			return _render(0.12, func(t: float) -> float:
 				var late := maxf(t - 0.045, 0.0)
@@ -189,18 +211,32 @@ func _build(sound: String) -> AudioStreamWAV:
 			var wind := [0.0]
 			return _looped(_render(9.0, func(t: float) -> float:
 				wind[0] += ((randf() - 0.5) - wind[0]) * 0.09
-				var car := pow(maxf(sin(PI * clampf((t - 3.0) / 4.5, 0.0, 1.0)), 0.0), 2.0)
-				var bird := 0.0
-				for call: Array in [[0.9, 3100.0], [1.15, 3400.0], [1.4, 3150.0], [6.3, 2700.0], [6.6, 2950.0]]:
+				return wind[0] * (0.07 + 0.02 * sin(TAU * t / 9.0)), 11025))
+		"birds":
+			return _render(1.9, func(t: float) -> float:
+				var sum := 0.0
+				for call: Array in [[0.1, 3100.0], [0.35, 3400.0], [0.6, 3150.0], [1.35, 2700.0], [1.62, 2950.0]]:
 					var into: float = t - call[0]
 					if into > 0.0 and into < 0.14:
-						bird += sin(TAU * (call[1] + into * 2600.0) * into) * sin(PI * into / 0.14)
-				return wind[0] * (0.07 + car * 0.2) + bird * 0.016, 11025))
+						sum += sin(TAU * (call[1] + into * 2600.0) * into) * sin(PI * into / 0.14)
+				return sum * 0.4, 11025)
+		"car":
+			var road := [0.0]
+			return _render(4.5, func(t: float) -> float:
+				road[0] += ((randf() - 0.5) - road[0]) * 0.09
+				return road[0] * 2.4 * pow(maxf(sin(PI * t / 4.5), 0.0), 2.0), 11025)
 		"unlock":
 			return _render(0.14, func(t: float) -> float:
 				return sin(TAU * (700.0 + t * 3800.0) * t) * exp(-t * 34.0) * 0.4)
 		"receive":
 			return _notes(0.75, [[0.0, 1046.5], [0.11, 1396.9], [0.22, 1568.0]], 9.0)
+		## A message in the conversation being read, a mail, and a word from the game itself.
+		"receive_here":
+			return _notes(0.35, [[0.0, 880.0], [0.07, 1174.66]], 16.0)
+		"mail":
+			return _notes(0.8, [[0.0, 1318.5], [0.16, 987.8]], 7.0)
+		"guide":
+			return _notes(0.9, [[0.0, 523.25], [0.0, 783.99]], 5.0)
 		"sent":
 			return _render(0.3, func(t: float) -> float:
 				return (sin(TAU * (420.0 + t * 2600.0) * t) * 0.35 + (randf() - 0.5) * 0.12) * sin(PI * t / 0.3))
@@ -357,13 +393,32 @@ func _build(sound: String) -> AudioStreamWAV:
 				return sum + pant + voice * _spoken(t, [5.2, 5.4, 5.62, 6.1, 6.3]), 11025)
 		"memo_rain":
 			var wet := [0.0, 0.0]
-			return _looped(_render(4.0, func(t: float) -> float:
+			return _looped(_render(11.0, func(t: float) -> float:
 				var noise := randf() - 0.5
 				wet[0] += (noise - wet[0]) * 0.22
 				wet[1] = maxf(wet[1] * 0.985, randf() if randf() < 0.0012 else 0.0)
 				return wet[0] * 0.42 + sin(TAU * 830.0 * t) * wet[1] * 0.16, 11025))
+		## The other side is gone: three short tones. The player put the phone down: one low one.
 		"end":
-			return _notes(0.5, [[0.0, 480.0], [0.18, 380.0]], 12.0)
+			return _render(0.95, func(t: float) -> float:
+				var into := fmod(t, 0.32)
+				return (sin(TAU * 425.0 * t) * 0.3 * minf(into * 200.0, 1.0) * clampf((0.17 - into) * 200.0, 0.0, 1.0)) if into < 0.17 else 0.0)
+		"hang":
+			return _notes(0.3, [[0.0, 392.0], [0.07, 293.7]], 18.0)
+		"connect":
+			return _render(0.16, func(t: float) -> float:
+				return sin(TAU * 620.0 * t) * 0.22 * sin(PI * t / 0.16))
+		## Korean busy tone: half a second on, half a second off.
+		"busy":
+			return _render(2.5, func(t: float) -> float:
+				var into := fmod(t, 1.0)
+				return (sin(TAU * 480.0 * t) + sin(TAU * 620.0 * t)) * 0.17 * minf(into * 200.0, 1.0) * clampf((0.5 - into) * 200.0, 0.0, 1.0) if into < 0.5 else 0.0)
+		## What comes before a recorded announcement: the phone is off, or nobody answers.
+		"announce":
+			return _render(1.1, func(t: float) -> float:
+				var step := int(t / 0.34)
+				var into := t - step * 0.34
+				return sin(TAU * [950.0, 1400.0, 1800.0][mini(step, 2)] * t) * 0.16 * minf(into * 200.0, 1.0) * clampf((0.33 - into) * 200.0, 0.0, 1.0) if step < 3 else 0.0)
 		"low":
 			return _notes(0.7, [[0.0, 587.3], [0.16, 440.0]], 8.0)
 		"charge":

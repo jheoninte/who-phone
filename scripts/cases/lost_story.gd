@@ -423,12 +423,7 @@ func _own_beat(beat: Array) -> bool:
 		"show":
 			os.open_app("messages", {"thread": beat[2]})
 		"share":
-			_open_sharing(beat[2])
-		"told":
-			os.alert.present(beat[2], beat[3], [["확인", Callable()]])
-			after(2.4, func() -> void: os.alert.visible = false)
-		"flash":
-			os.hands.flash(beat[2])
+			_stop_sharing()
 		"write":
 			_write_as_her_sister(beat[2], beat[3])
 		"drive":
@@ -452,18 +447,15 @@ func _long_beat(beat: Array) -> bool:
 	return true
 
 
-## Whoever holds the phone goes straight to who can see where it is.
-func _open_sharing(off: bool) -> void:
+## Whoever holds the phone goes straight to who can see where it is, and ends that.
+func _stop_sharing() -> void:
 	os.open_app("settings", {"page": "location"})
 	after(1.3, func() -> void: os.hands.press(Vector2(Ui.W - 72.0, 226.0)))
-	if off:
-		after(1.6, func() -> void:
-			run.share_off = true
-			os.open_app("settings", {"page": "location"})
-			os.alert.present("위치 공유가 해제되었습니다", "서재현 님은 이제 이 휴대폰의 위치를 볼 수 없습니다.", [["확인", Callable()]]))
-		after(3.4, func() -> void: os.alert.visible = false)
-	else:
-		after(3.6, os.go_home)
+	after(1.6, func() -> void:
+		run.share_off = true
+		os.open_app("settings", {"page": "location"})
+		os.alert.present("위치 공유가 해제되었습니다", "서재현 님은 이제 이 휴대폰의 위치를 볼 수 없습니다.", [["확인", Callable()]]))
+	after(3.8, func() -> void: os.alert.visible = false)
 
 
 func _write_as_her_sister(tid: String, text: String) -> void:

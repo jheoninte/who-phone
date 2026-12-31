@@ -14,7 +14,7 @@ const APPS := {
 	"music": preload("res://scripts/apps/music_app.gd"), "calendar": preload("res://scripts/apps/extra_app.gd"),
 	"health": preload("res://scripts/apps/extra_app.gd"), "bank": preload("res://scripts/apps/bank_app.gd"), "store": preload("res://scripts/apps/store_app.gd"),
 	"transit": preload("res://scripts/apps/life_app.gd"), "delivery": preload("res://scripts/apps/life_app.gd"),
-	"news": preload("res://scripts/apps/news_app.gd"), "market": preload("res://scripts/apps/life_app.gd"),
+	"news": preload("res://scripts/apps/news_app.gd"), "market": preload("res://scripts/apps/life_app.gd"), "home": preload("res://scripts/apps/life_app.gd"),
 	"browser": preload("res://scripts/apps/kept_app.gd"), "clock": preload("res://scripts/apps/kept_app.gd"),
 	"contacts": preload("res://scripts/apps/phone_app.gd"), "feed": preload("res://scripts/apps/kept_app.gd"), "voice": preload("res://scripts/apps/kept_app.gd"),
 }
@@ -433,7 +433,7 @@ func notify(notice: Dictionary) -> void:
 	if bool(notice.get("stall", false)):
 		notices = notices.filter(func(old: Dictionary) -> bool: return not old.get("stall", false))
 	notices.push_front(notice)
-	sound.alert("receive")
+	sound.alert("guide" if bool(notice.get("stall", false)) else "mail" if notice["app"] == "mail" else "receive")
 	if locked:
 		lock.refresh()
 		if lock.asleep:

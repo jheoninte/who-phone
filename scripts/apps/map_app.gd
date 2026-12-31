@@ -95,7 +95,7 @@ func _history() -> void:
 	_map.queue_redraw()
 	_swap()
 	Ui.label(_sheet, "방문한 장소", Rect2(20, 22, 200, 30), 20, Ui.INK, 700)
-	Ui.label(_sheet, CaseFile.current.map["status"], Rect2(Ui.W - 180, 24, 160, 26), 13, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
+	Ui.label(_sheet, "위치 공유 꺼짐" if os.run.get("share_off") else str(CaseFile.current.map["status"]), Rect2(Ui.W - 180, 24, 160, 26), 13, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
 	var pan := Pan.make(_sheet, Rect2(0, 60, Ui.W, _sheet.size.y - 60))
 	var rows := []
 	for place in CaseFile.current.places():

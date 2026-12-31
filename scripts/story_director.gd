@@ -62,7 +62,7 @@ func message(tid: String, text: String, photo := -1) -> void:
 		return
 	if os.is_reading(tid):
 		thread["unread"] = false
-		os.sound.alert("receive")
+		os.sound.alert("receive_here")
 	else:
 		os.notify({"app": "messages", "title": thread["name"], "body": thread["preview"], "thread": tid})
 	os.refresh_app("messages")
@@ -368,6 +368,8 @@ func _beat(step: int) -> void:
 		"hands":
 			run.hands = beat[2]
 			os.taken()
+			if run.hands == "asleep":
+				os.sound.play("lock", -6.0)
 			os.hands.set_to(run.hands)
 		"wipe":
 			_wipe(beat)

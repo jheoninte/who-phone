@@ -1,6 +1,6 @@
 class_name LifeApp
 extends ExtraApp
-## The owner's delivery, transit and second-hand market, each with entries that open.
+## The owner's delivery, transit, second-hand market and door at home, each with entries that open.
 ## A pocket without "days" or "items" falls back to the plain list. Rows marked "morning" arrive only after the night.
 
 const GOLD := Color("c79a45")
@@ -10,7 +10,7 @@ var _pocket := {}
 
 func build() -> void:
 	_pocket = CaseFile.current.pockets.get(kind, {})
-	if not _pocket.has("days") and not _pocket.has("items"):
+	if not _pocket.has("days") and not _pocket.has("items") and not _pocket.has("log"):
 		super.build()
 		return
 	os.director.pocket_seen(kind)
@@ -21,6 +21,8 @@ func build() -> void:
 			_rides()
 		"market":
 			_shop()
+		"home":
+			_house()
 
 
 ## [day, entries] pairs that may be shown now.
@@ -203,6 +205,38 @@ func _ride(content: Control, y: float, entry: Dictionary) -> float:
 func _ticket(ticket: Dictionary) -> void:
 	var made := list_page("승차권", "교통", Ui.PAPER)
 	_finish(made, _facts(made["pan"].content, 160, ticket["lines"]))
+
+
+## ---- 스마트홈
+
+func _house() -> void:
+	var made := list_page("스마트홈", "", Ui.PAPER)
+	var content: Control = made["pan"].content
+	var card := Ui.gradient(content, Rect2(16, 158, Ui.W - 32, 112), Color("2f8f83"), Color("1d5f63"), 18)
+	Ui.label(card, "%s · %s" % [_pocket["home"], _pocket["place"]], Rect2(18, 14, 300, 20), 13, Color(1, 1, 1, 0.78), 600)
+	Ui.label(card, str(_pocket["mode"]), Rect2(18, 38, 260, 36), 28, Color.WHITE, 700)
+	Ui.label(card, str(_pocket["since"]), Rect2(18, 80, 300, 20), 13, Color(1, 1, 1, 0.8))
+	Ui.symbol(card, "lock", Rect2(card.size.x - 62, 36, 40, 40), Color(1, 1, 1, 0.9))
+	Ui.touch(card, Rect2(Vector2.ZERO, card.size), _say_of.bind("mode"))
+	var rows: Array = _pocket["things"].map(func(thing: Array) -> Dictionary:
+		return {"title": thing[0], "value": thing[1], "action": _say_of.bind(thing[2])})
+	var y := group(content, 286, rows)
+	y = _heading(content, y, "현관 알림 기록")
+	var log := Ui.panel(content, Rect2(16, y, Ui.W - 32, _pocket["log"].size() * 64.0), Color.WHITE, 14)
+	for i in _pocket["log"].size():
+		var line: Array = _pocket["log"][i]
+		Ui.panel(log, Rect2(18, 27 + i * 64.0, 9, 9), Color("2f8f83"), 4.5)
+		Ui.label(log, str(line[1]), Rect2(42, 10 + i * 64.0, 300, 24), 16, Ui.INK, 600)
+		Ui.label(log, str(line[0]), Rect2(42, 34 + i * 64.0, 300, 20), 13, Ui.GRAY)
+		if i > 0:
+			Ui.panel(log, Rect2(42, i * 64.0, log.size.x - 42, 0.7), Ui.LINE)
+	_opened({"id": "home:log"})
+	_finish(made, _note(content, y + log.size.y + 14.0, str(_pocket["note"])))
+
+
+func _say_of(what: String) -> void:
+	var told: Array = _pocket["told"][what]
+	os.alert.present(told[0], told[1], [["확인", Callable()]])
 
 
 ## ---- 중고마켓

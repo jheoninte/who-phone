@@ -37,7 +37,8 @@ static func beats(ending_id: String, run: LostRun) -> Array:
 				[3.0, "write", "mom", "엄마, 나 나영이. 가영이 폰 받았어. 바로 데려다줄게."],
 				[3.4, "say", "mom", "고맙다. 둘 다 조심해서 와."],
 				[3.0, "hands", "held"],
-				[1.6, "share", true],
+				[1.6, "share"],
+				[0.8, "voice", "[나영이 위치 공유를 끈다]"],
 				[3.4, "say", "jaehyun", "언니분한테 갔네요. 어차피 집으로 돌아오면 바로 알아요."],
 				[3.8, "hands", "asleep"],
 			]
@@ -50,16 +51,14 @@ static func _hand(run: LostRun) -> Array:
 		[2.4, "hear", "shutter_up", "[역무실 셔터가 반쯤 올라가는 소리]", -3.0, 60],
 		[3.4, "hear", "steps_slow", "[찬 바람. 바로 앞에서 멈추는 발소리]", -5.0, 0],
 		[3.4, "hands", "held"],
-		[2.0, "share", false],
-		[4.6, "voice", "(남자 목소리) 고맙습니다. …고맙습니다."],
-		[3.8, "drive", "yaksu" if trapped else "away", [[12, 1, 30], [12, 2, 0]]],
-		[8.6, "told", "위치 공유가 해제되었습니다", "이제 다른 사람은 이 휴대폰의 위치를 볼 수 없습니다."],
+		[0.6, "voice", "(남자 목소리) 고맙습니다. …고맙습니다."],
+		[3.4, "share"],
+		[0.6, "voice", "[그가 공유 대상에서 자기 이름부터 지운다]"],
+		[4.6, "drive", "yaksu" if trapped else "away", [[12, 1, 30], [12, 2, 0]]],
+		[1.6, "voice", "[폰은 그의 차를 타고 %s]" % ("약수역으로 간다" if trapped else "역을 떠난다")],
+		[7.4, "voice", "[그가 화면을 끈다]"],
+		[1.6, "hands", "asleep"],
 	]
-	if run != null and not run.age_said.is_empty():
-		scene.append([3.4, "flash", "세 살"])
-		scene.append([0.9, "hands", "asleep"])
-	else:
-		scene.append([3.4, "hands", "asleep"])
 	return scene
 
 
@@ -72,7 +71,8 @@ static func _police(run: LostRun) -> Array:
 		[3.0, "hear", "siren", "[멀리서 가까워지는 사이렌]", -9.0, 0],
 		[4.6, "say", "jaehyun", "경찰까지 부르셨네요. 다음에 또 뵙겠습니다."],
 		[3.4, "show", "new"],
-		[1.6, "unsend", "new"],
+		[0.8, "voice", "[그가 보낸 문자를 스스로 지운다]"],
+		[1.2, "unsend", "new"],
 		[1.6, "show", "center"],
 		[1.4, "unsend", "center"],
 		[2.0, "hear", "knock", "[역무실 문을 두드리는 소리]", -4.0, 0],

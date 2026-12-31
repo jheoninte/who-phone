@@ -40,8 +40,12 @@ func setup(shell: PhoneShell) -> void:
 func ringing(caller: String) -> void:
 	_open(caller, "휴대전화")
 	_incoming = true
-	_round("hangup", "거절", Vector2(56, 676), Ui.RED, func() -> void: _reply(false))
-	_round("phone", "응답", Vector2(Ui.W - 56 - 76, 676), Ui.GREEN, func() -> void: _reply(true))
+	_round("hangup", "거절", Vector2(56, 676), Ui.RED, func() -> void:
+		os.sound.play("hang", -9.0)
+		_reply(false))
+	_round("phone", "응답", Vector2(Ui.W - 56 - 76, 676), Ui.GREEN, func() -> void:
+		_reply(true)
+		os.sound.play("connect", -8.0))
 	os.sound.start_loop("buzzloop" if os.sound.silent else "ring")
 	_script = create_tween()
 	for i in 5:
@@ -70,7 +74,7 @@ func talk(lines: Array, choice := "", after: Array = []) -> void:
 		return
 	_script.tween_callback(_say.bind(""))
 	_script.tween_interval(0.5)
-	_script.tween_callback(hang_up)
+	_script.tween_callback(hang_up.bind("end"))
 
 
 func dial(target: String, label: String, result: String) -> void:
@@ -82,10 +86,10 @@ func dial(target: String, label: String, result: String) -> void:
 	_script.tween_interval(8.6)
 	_script.tween_callback(func() -> void:
 		os.sound.stop_loop()
-		os.sound.play("end")
+		os.sound.play("busy" if result == "통화 중" else "announce", -8.0)
 		_state.text = result)
-	_script.tween_interval(2.0)
-	_script.tween_callback(hang_up)
+	_script.tween_interval(2.6)
+	_script.tween_callback(hang_up.bind(""))
 
 
 ## Calls someone who picks up after two rings.
@@ -98,6 +102,7 @@ func speak_to(target: String, lines: Array) -> void:
 	_script.tween_interval(3.4)
 	_script.tween_callback(func() -> void:
 		os.sound.stop_loop()
+		os.sound.play("connect", -8.0)
 		talk(lines))
 
 
@@ -106,13 +111,15 @@ func give_up() -> void:
 	_reply(false)
 
 
-func hang_up() -> void:
+## The tone says who ended it: "end" when the other side did.
+func hang_up(tone := "hang") -> void:
 	if not visible or _incoming:
 		return
 	_stop()
 	if _talking:
 		_state.text = "통화 종료"
-		os.sound.play("end")
+	if tone != "":
+		os.sound.play(tone, -7.0)
 	_talking = false
 	_shut()
 
@@ -174,7 +181,7 @@ func _say(line: String) -> void:
 
 
 func _end_button() -> void:
-	_round("hangup", "종료", Vector2(Ui.W * 0.5 - 38, 676), Ui.RED, hang_up)
+	_round("hangup", "종료", Vector2(Ui.W * 0.5 - 38, 676), Ui.RED, hang_up.bind("hang"))
 
 
 func _talk_grid() -> void:

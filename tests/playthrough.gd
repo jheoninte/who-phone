@@ -2050,7 +2050,7 @@ func lost_records() -> void:
 	await snap("deleted")
 	check("deleted photo seen", phone.run.deleted_seen)
 	await go_home()
-	for id in ["camera", "weather", "settings", "phone", "contacts", "health", "calendar", "music", "clock", "browser", "voice", "feed", "news", "bank", "delivery", "transit"]:
+	for id in ["camera", "weather", "settings", "phone", "contacts", "health", "calendar", "music", "clock", "browser", "voice", "feed", "news", "bank", "delivery", "transit", "home"]:
 		await until("banner leaves", func() -> bool: return not banner_up())
 		phone.open_app(id)
 		await wait(0.9)
@@ -2075,6 +2075,7 @@ func lost_records() -> void:
 			await until("her phone is off", func() -> bool: return find_label(phone.phone_call, "전원이 꺼져 있습니다") != null, 20)
 			await until("call closes", func() -> bool: return not phone.phone_call.visible, 20)
 		await go_home()
+	check("the door's own record can be shown to someone", phone.run.pocket_read.has("home:log"))
 	phone.run.add_capture()
 	check("new photo follows the last one", phone.run.library().back()["file"] == "IMG_2253.JPG")
 	for word in ["약수", "강윤재"]:
