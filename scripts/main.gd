@@ -8,9 +8,24 @@ var _shelf: ShelfScreen
 var _prologue: PrologueScreen
 var _intro: IntroScreen
 var _body: Control
+var _paused_for_background := false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED and not _paused_for_background and not get_tree().paused:
+		GamePreferences.save()
+		get_tree().call_group("autosave", "save")
+		_paused_for_background = true
+		get_tree().paused = true
+	elif what == NOTIFICATION_APPLICATION_RESUMED and _paused_for_background:
+		_paused_for_background = false
+		get_tree().paused = false
 
 
 func _ready() -> void:
+	GamePreferences.load_from_disk()
+	theme = Theme.new()
+	_apply_locale_font()
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	resized.connect(_fit)
@@ -29,6 +44,7 @@ func _after_intro() -> void:
 
 
 func _open_start() -> void:
+	Analytics.snapshot_profile()
 	var case := CaseShelf.open_case()
 	if case:
 		_begin(case)
@@ -36,9 +52,14 @@ func _open_start() -> void:
 	StoryClock.running = false
 	_shelf = ShelfScreen.new()
 	add_child(_shelf)
+	_shelf.locale_changed.connect(_apply_locale_font)
 	_shelf.chosen.connect(func(picked: CaseFile) -> void:
 		if CaseShelf.can_open(picked):
 			_leave_shelf(picked), CONNECT_ONE_SHOT)
+
+
+func _apply_locale_font() -> void:
+	theme.default_font = Ui.font()
 
 
 func _leave_shelf(case: CaseFile) -> void:
@@ -54,6 +75,8 @@ func _leave_shelf(case: CaseFile) -> void:
 
 ## A fresh phone with a prologue waits there. A saved phone opens where it was left.
 func _begin(case: CaseFile) -> void:
+	_apply_locale_font()
+	case.locale_id = GamePreferences.language
 	CaseFile.current = case
 	if not case.prologue.is_empty() and AutoSave.read(case).is_empty():
 		StoryClock.running = false
@@ -107,10 +130,18 @@ func _fit() -> void:
 		return
 	var room := get_viewport_rect().size
 	var full := room.x / room.y < 0.62 and DisplayServer.is_touchscreen_available()
+	var safe_origin := Vector2.ZERO
+	if full and _phone.three_button_nav and OS.get_name() in ["Android", "iOS"]:
+		var display := Vector2(DisplayServer.screen_get_size())
+		var safe := DisplayServer.get_display_safe_area()
+		if display.x > 0 and display.y > 0 and safe.has_area():
+			var to_canvas := room / display
+			safe_origin = Vector2(safe.position) * to_canvas
+			room = Vector2(safe.size) * to_canvas
 	var edge := 0.0 if full else 22.0
 	var zoom := minf(room.x / (Ui.W + edge * 2.0), room.y / (Ui.H + edge * 2.0))
 	_body.scale = Vector2.ONE * zoom
-	_body.position = (room - Vector2(Ui.W, Ui.H) * zoom) * 0.5
+	_body.position = safe_origin + (room - Vector2(Ui.W, Ui.H) * zoom) * 0.5
 	for child in _body.get_children():
 		if child != _phone:
 			child.visible = not full

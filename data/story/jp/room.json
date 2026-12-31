@@ -1,0 +1,43 @@
+{
+  "caseId": "room",
+  "editionId": "jp",
+  "browserPolish": {
+    "web:room_report": {"title": "脅迫の相談は家族にも伝わる？", "hits": [["相談前に用意するもの", "受け取ったメッセージや取引記録があれば、削除せず保存しておきましょう。"]]},
+    "web:room_soup": {"title": "浅草 昼定食", "hits": [["路地裏の食堂", "昼営業は11時から15時まで。日替わり定食は850円。"]]},
+    "web:room_key": {"title": "早めにチェックアウトした後のカードキー", "hits": [["カードキーの返却", "精算後も実物のキーはフロントへ。利用期限は宿泊先に確認してください。"]]},
+    "web:room_parking": {"title": "ホテル 駐車場入口", "hits": [["車で来館される方へ", "地下駐車場の入口は建物の裏手にあります。"]]}
+  },
+  "alarmPolish": [
+    {"half": "午前", "name": "シャッター", "when": "12月19日"},
+    {"half": "午前", "name": "出勤", "when": "月〜金"}
+  ],
+  "characters": {
+    "chr_owner": {
+      "name": "馬場 雅人",
+      "role": "owner"
+    },
+    "chr_wife": {
+      "name": "馬場 沙耶香",
+      "role": "family"
+    },
+    "chr_guest": {
+      "name": "水野 千秋",
+      "role": "guest"
+    }
+  },
+  "messageEventIds": {
+    "wife_arrived": "c3_line_soyoung_arrived",
+    "who_deleted": "c3_line_who_deleted"
+  },
+  "photoTextOverlays": {
+    "front_handover_memo": {
+      "wrapMode": "word_smart",
+      "text": "614号室。退室済み。ドアの下から明かりが漏れています。\nお客様、まだお部屋にいらっしゃいますか？\n― 宋スア"
+    }
+  },
+  "variants": {
+    "msg_wife_arrived": "今ホテルのロビーに着きました。フロントの前です。",
+    "msg_who_deleted": "……じゃあ、誰が消したんですか？",
+    "front_policy_note": "宿泊者名簿と一致しない代理受取には、ご本人の確認が必要です。"
+  }
+}

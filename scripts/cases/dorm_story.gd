@@ -34,13 +34,15 @@ func resume() -> void:
 
 func _follow_up(tid: String, text: String) -> void:
 	super(tid, text)
-	if text != CaseFile.current.first_text:
+	if not run.call_accepted or run.call_cut:
 		later(2.4, message.bind(tid, CaseFile.current.first_text))
 	later(16.0, _roll_call_message)
 
 
 func _roll_call_message() -> void:
-	message("unknown", ROLL_CALL_TEXT)
+	if not run.thread_by_id("unknown")["messages"].any(func(entry: Dictionary) -> bool: return entry.get("line_id", "") == "c4_line_roll_call"):
+		var text: String = CaseFile.current.pilot_story.get("variants", {}).get("msg_dorm_rollcall_notice", ROLL_CALL_TEXT)
+		message("unknown", text, -1, "c4_line_roll_call")
 	progressed()
 
 
@@ -77,13 +79,20 @@ func _try_confession_call() -> void:
 		later(2.0, _try_confession_call)
 		return
 	run.confession_call_pending = true
-	place_call("수아", CONFESSION, _confession_finished)
+	var lines := _call_lines("roommate_confession", CONFESSION)
+	place_call(_mate_name(), lines, _confession_finished.bind(lines), "mate")
 
 
-func _confession_finished(accepted: bool) -> void:
+func _confession_finished(accepted: bool, lines: Array) -> void:
 	run.confession_call_pending = false
-	run.confession_heard = accepted and CONFESSION[2] in os.phone_call.said
-	_text_unheard(CONFESSION, accepted, "전화 못 받으시면 여기다 쓸게요.")
+	run.confession_delivered = true
+	var mate := run.thread_by_id("mate")
+	mate["replies"] = mate["replies"].filter(func(reply: Dictionary) -> bool:
+		return not reply.get("before_confession", false) and not reply.has("show_bed"))
+	os.refresh_app("messages")
+	run.confession_heard = accepted and 2 in run.last_call_beats
+	var prefix := "電話で伝わらなかったことを書きます。" if CaseFile.current.edition_id == "jp" else "전화 못 받으시면 여기다 쓸게요."
+	_text_unheard(lines, accepted, prefix)
 	if StoryClock.total() < DormCase.ANOMALY_AT:
 		StoryClock.skip_to([22, 1, 40])
 	later(2.0, _lead_in)
@@ -98,10 +107,13 @@ func inquiry_closed(moment: String) -> void:
 
 
 func _text_unheard(lines: Array, accepted: bool, prefix := "") -> void:
-	var heard: Array = os.phone_call.said if accepted else []
-	var missing := lines.filter(func(line: String) -> bool: return line not in heard)
+	var missing := PackedStringArray()
+	for i in lines.size():
+		if not accepted or i not in run.last_call_beats:
+			missing.append(lines[i])
 	if not missing.is_empty():
-		var content := " ".join(missing)
+		var space := "" if CaseFile.current.edition_id == "jp" else " "
+		var content := space.join(missing)
 		message("mate", content if prefix == "" else prefix + "\n" + content)
 
 
@@ -110,15 +122,25 @@ func _watch_at_the_door() -> void:
 		later(2.0, _watch_at_the_door)
 		return
 	run.roof_call_pending = true
-	place_call("수아", ROOM_CALL, _roof_call_finished)
+	var lines := _call_lines("rooftop", ROOM_CALL)
+	place_call(_mate_name(), lines, _roof_call_finished.bind(lines), "mate")
 
 
-func _roof_call_finished(accepted: bool) -> void:
+func _roof_call_finished(accepted: bool, lines: Array) -> void:
 	run.roof_call_pending = false
-	_text_unheard(ROOM_CALL, accepted)
+	_text_unheard(lines, accepted)
 	run.watch_linked = true
 	_watch_choices(WatchStage.OPENING)
 	message(DormCase.WATCH_THREAD, "수아폰으로 시계가 연결되었습니다. 여기에 보내는 문자는 시계 화면에 뜹니다. 시계에서 문자를 입력할 수 없습니다.")
+
+
+func _call_lines(key: String, fallback: Array) -> Array:
+	var beats: Array = CaseFile.current.pilot_story.get("callLineTracking", {}).get(key, [])
+	return fallback if beats.is_empty() else beats.map(func(beat: Dictionary) -> String: return beat["text"])
+
+
+func _mate_name() -> String:
+	return CaseFile.current.pilot_story.get("characters", {}).get("chr_roommate", {}).get("name", "수아")
 
 
 enum WatchStage { OPENING, FOLLOWUP }
@@ -129,7 +151,7 @@ func _watch_choices(stage: WatchStage) -> void:
 	var replies: Array = []
 	for id: String in options:
 		if not run.watch_followups.has(id):
-			replies.append({"label": options[id], "answer": "", "watch": id})
+			replies.append({"choice_id": "c4_watch_opt_" + id, "label": options[id], "answer": "", "watch": id})
 	run.thread_by_id(DormCase.WATCH_THREAD)["replies"] = replies
 	os.refresh_app("messages")
 
@@ -206,15 +228,15 @@ func _watch_unclear(id: String) -> void:
 func _watch_ten_done() -> void:
 	_watch_report("걸음 +10. 더 오르지 않습니다.")
 	os.notify({"app": "health", "title": "건강", "status": "error", "body": "걸음 수 오류: 짧은 시간에 같은 간격이 반복됨. 기록에서 제외할까요?"})
-	run.thread_by_id(DormCase.WATCH_THREAD)["replies"] = [{"label": "남겨 두기", "answer": "", "watch": "keep"}]
+	run.thread_by_id(DormCase.WATCH_THREAD)["replies"] = [{"choice_id": "c4_watch_opt_keep", "label": "남겨 두기", "answer": "", "watch": "keep"}]
 	os.refresh_app("messages")
 
 
 func _watch_followup_done(id: String) -> void:
 	if id == "hurt":
-		_watch_report("[걸음이 오르지 않는다]")
+		_watch_report("시계 연결됨 · 추가 걸음 없음")
 		run.send_reply("mate", "다쳤냐고 물었는데 안 올라요.", StoryClock.clock_text())
-		message("mate", "안 다쳤다는 거죠? 그렇죠?")
+		message("mate", "가만히 있으라는 말은 들은 걸까요? 다시 확인할 수 없어요?")
 	else:
 		_watch_report("걸음 +5. 이어서 +5." if id == "button" else "걸음 +5.")
 	if run.watch_followups.filter(func(key: String) -> bool: return DormCase.WATCH_FOLLOWUPS.has(key)).size() < 2:
@@ -242,7 +264,7 @@ func _long_beat(beat: Array) -> bool:
 				message("mate", "제가 119에 신고했어요. 열쇠 가지고 올라와 주세요.")
 				_next_beat()
 			else:
-				run.log_call("119", "발신")
+				run.log_call("119", "outgoing")
 				os.phone_call.closed.connect(_next_beat, CONNECT_ONE_SHOT)
 				os.phone_call.speak_to("119", ["의식은 있습니까?", "(나) 네. 방금 열 걸음 걸었어요. 옥상 문이 잠겨 있습니다."])
 			return true
@@ -310,8 +332,7 @@ func _own_beat(beat: Array) -> bool:
 
 
 func _watch_at_the_handle() -> void:
-	os.sound.play("knock", -12.0)
-	os.hear("[철문을 약하게 두드리는 소리]")
+	os.sound_cue("dorm_knock", "", -12.0)
 	message("mate", "…두드려요. 지금 두드렸어요. 새봄아.")
 	run.watch_confirmed = true
 	message("warden", "원격으로 열겠습니다. 제 승인이면 1분입니다.")
@@ -323,6 +344,12 @@ func _watch_at_the_handle() -> void:
 func photo_seen(pid: String) -> void:
 	run.photo_marks(pid)
 	super(pid)
+
+func _answer(tid: String, reply: Dictionary) -> void:
+	if tid == "mate" and run.confession_delivered and reply.get("before_confession", false):
+		os.show_typing(tid, false)
+		return
+	super(tid, reply)
 
 
 func _after_answer(reply: Dictionary) -> void:

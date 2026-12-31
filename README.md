@@ -216,7 +216,7 @@ open build/ios/who-phone.xcodeproj
 
 ## 이용 통계 (Google Analytics 4)
 
-웹으로 내보낸 페이지에서만 동작합니다. 에디터, 맥, 아이폰 빌드에서는 아무것도 보내지 않습니다. 측정 코드는 `export_presets.cfg`의 `html/head_include`에 있고, 측정 ID가 `G-XXXXXXXX`인 동안에는 Google 코드를 불러오지 않으며 첫 화면의 안내도 나오지 않습니다.
+웹판과 Firebase가 포함된 iPhone 빌드가 같은 GA4 속성으로 보냅니다. 에디터와 데스크톱 게임은 이벤트를 전송하지 않습니다. 측정 코드는 `export_presets.cfg`의 `html/head_include`에 있고, 측정 ID가 `G-XXXXXXXX`인 동안에는 Google 코드를 불러오지 않으며 첫 화면의 안내도 나오지 않습니다.
 
 | | GA4 속성 | 속성 ID | 측정 ID |
 | --- | --- | --- | --- |
@@ -258,7 +258,7 @@ perl -pi -e "s/'G-[A-Z0-9]+'/'G-L9417K9G57'/" build/web/index.html
 남은 일:
 
 - 웹에 공개한 뒤 시크릿 창으로 폰을 한 번 열고, 출시용 속성의 실시간 보고서에서 `case_open`을 확인합니다. 지금까지는 같은 측정 코드를 개발용 ID로 실행해 GA4가 받는 것과, 내보낸 게임이 이벤트를 만드는 것을 따로 확인했습니다.
-- 아이폰 앱에서도 측정할지는 정하지 않았습니다. 이 코드는 웹 전용이므로, 측정하려면 별도 방식과 함께 개인정보 처리방침과 App Store 개인정보 라벨도 바꿔야 합니다.
+- 아이폰 앱의 스트림, 단계·해금 기록과 확인 방법은 [분석 인계](docs/analytics.md)에 있습니다.
 
 ## 테스트
 

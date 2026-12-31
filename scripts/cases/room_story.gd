@@ -50,8 +50,9 @@ func story_waiting() -> bool:
 func minute_passed() -> void:
 	if run.morning and run.morning_ending == "" and StoryClock.total() >= RoomCase.MORNING_ARRIVAL:
 		var soyoung := run.thread_by_id("seoha")
-		if not soyoung["messages"].any(func(entry: Dictionary) -> bool: return entry["text"] == RoomCase.MORNING_ARRIVED):
-			message("seoha", RoomCase.MORNING_ARRIVED)
+		if not soyoung["messages"].any(func(entry: Dictionary) -> bool: return entry.get("line_id", "") == "c3_line_soyoung_arrived"):
+			var text: String = CaseFile.current.pilot_story.get("variants", {}).get("msg_wife_arrived", RoomCase.MORNING_ARRIVED)
+			message("seoha", text, -1, "c3_line_soyoung_arrived")
 			progressed()
 	var stranger := run.thread_by_id("unknown")
 	if not run.morning and run.ending_id == "" and not run.choice_offered and stranger["messages"].is_empty() and StoryClock.total() >= (18 * 24 + 23) * 60 + 43:
@@ -94,7 +95,7 @@ func _notice_silence() -> void:
 	var thread: Dictionary = run.thread_by_id("unknown")
 	if thread["unread"]:
 		if os.can_ring():
-			place_call("저장되지 않은 번호", RoomCase.SECOND_CALL, _second_call_over)
+			place_call("저장되지 않은 번호", RoomCase.SECOND_CALL, _second_call_over, "unknown")
 		return
 	_next(6)
 	run.ignored += 1
@@ -203,7 +204,8 @@ func _start_chat_deletion() -> void:
 	later(4.0, _remove_chat_photo.bind(3))
 	later(7.0, message.bind("wife", "왜 지우세요?"))
 	later(9.0, _deny_deleting_chat)
-	later(13.0, message.bind("wife", "…그럼 누가 지워요?"))
+	var text: String = CaseFile.current.pilot_story.get("variants", {}).get("msg_who_deleted", "…그럼 누가 지워요?")
+	later(13.0, message.bind("wife", text, -1, "c3_line_who_deleted"))
 	later(16.0, _remove_chat_question)
 	later(19.0, _finish_chat_deletion)
 
@@ -215,7 +217,7 @@ func _remove_chat_photo(index: int) -> void:
 			break
 	_refresh_deleted_chat()
 	if index == 3:
-		Input.vibrate_handheld(45)
+		GamePreferences.vibrate(45)
 
 
 func _deny_deleting_chat() -> void:
@@ -225,7 +227,7 @@ func _deny_deleting_chat() -> void:
 
 func _remove_chat_question() -> void:
 	for entry: Dictionary in run.thread_by_id("wife")["messages"]:
-		if entry["text"] == "…그럼 누가 지워요?":
+		if entry.get("line_id", "") == "c3_line_who_deleted":
 			entry["text"] = ""
 			entry["synced_deleted"] = true
 			break
@@ -266,7 +268,7 @@ func _ring_room_call() -> void:
 
 
 func _answer_room_call(accepted: bool) -> void:
-	run.log_call("채원", "수신" if accepted else "부재중")
+	run.log_call("채원", "incoming" if accepted else "missed", "wife")
 	os.refresh_app("phone")
 	if not accepted:
 		message("wife", "문자로는 안 되겠어요. 다시 전화할게요.")
@@ -352,10 +354,13 @@ func ring_linked_phone() -> void:
 
 
 func _bell_line(line: String, sound: bool) -> void:
-	if sound:
-		os.sound.play("ring", -20.0)
+	if sound and os.phone_call.active():
+		os.sound.play("room_bell", -17.0)
 	if os.phone_call.active():
-		os.phone_call.show_call_options(line, [], Callable())
+		var caption := GamePreferences.ui("soundCue.room_bell") if sound else line
+		os.phone_call.show_call_options(caption, [], Callable())
+	elif sound:
+		os.sound_cue("room_bell", "", -17.0)
 	else:
 		os.hear(line)
 
@@ -368,6 +373,8 @@ func _finish_linked_phone() -> void:
 
 
 func _reveal_jeonghoo_after_bell() -> void:
+	if not run.linked_phone_rung or RoomRun.LINKED_PHONE_PROOF not in run.current_step().get("proof", []):
+		return
 	run.thread_by_id("unknown")["name"] = "배정후"
 	message("unknown", "…그 소리는 생각 못 했네요. 네. 배정후입니다.")
 	_judge_record(true)
@@ -429,8 +436,9 @@ func _own_beat(beat: Array) -> bool:
 			os.open_app("messages", {"thread": "unknown"})
 		"room_restore_line":
 			var messages: Array = run.thread_by_id("wife")["messages"]
-			var line: Dictionary = beat[2]
-			if not messages.any(func(entry: Dictionary) -> bool: return entry["text"] == line["text"]):
+			var line: Dictionary = beat[2].duplicate()
+			StoryClock.fill_sort_minutes(line, CaseFile.current.clock[0])
+			if not messages.any(func(entry: Dictionary) -> bool: return entry.get("line_id", "") == line["line_id"]):
 				var index := messages.find_custom(func(entry: Dictionary) -> bool: return CaseRuntime.stamp(entry) > CaseRuntime.stamp(line))
 				messages.insert(index if index >= 0 else messages.size(), line.duplicate())
 				os.sound.play("key", -20.0)

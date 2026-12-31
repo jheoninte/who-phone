@@ -1,0 +1,415 @@
+{
+  "caseId": "addressee",
+  "editionId": "jp",
+  "lifestyleApps": {
+    "feed": {
+      "title": "フィード",
+      "name": "高円寺表札工房",
+      "short": "表札",
+      "about": "高円寺の小さな真鍮表札工房 · オーダーメイド",
+      "handle": "@koenji_hyosatsu",
+      "isPrivate": false,
+      "followers": 142,
+      "following": 38,
+      "requests": [],
+      "activity": [
+        {
+          "text": "yuto_repair がコメントしました: 「美緒さん、今回の表札もきれいですね。明日ドアにきれいに取り付けておきますね :)」",
+          "date_parts": {
+            "month": 12,
+            "day": 16,
+            "weekday_id": "wed",
+            "year": 2026
+          },
+          "minutes": 1025
+        },
+        {
+          "text": "yuto_repair が投稿に「いいね！」しました。",
+          "date_parts": {
+            "month": 12,
+            "day": 16,
+            "weekday_id": "wed",
+            "year": 2026
+          },
+          "minutes": 1004
+        },
+        {
+          "text": "yuto_repair がコメントしました: 「番号だけのほうが長く見ても飽きませんよ。お疲れさまでした！」",
+          "date_parts": {
+            "month": 12,
+            "day": 12,
+            "weekday_id": "sat",
+            "year": 2026
+          },
+          "minutes": 940
+        },
+        {
+          "text": "kanda_brass が投稿に「いいね！」しました。",
+          "date_parts": {
+            "month": 12,
+            "day": 8,
+            "weekday_id": "tue",
+            "year": 2026
+          },
+          "minutes": 872
+        }
+      ],
+      "posts": [
+        {
+          "id": "post:plate302",
+          "title": "302号表札の投稿",
+          "scene": "nameplate_302",
+          "text": "高円寺南302号、仕上げ完了。新しい入居者さんが穏やかに過ごせますように。",
+          "comments": [
+            {
+              "author": "黒田 悠斗",
+              "text": "美緒さん、今回の表札もきれいですね。明日ドアにきれいに取り付けておきますね :)",
+              "date_parts": {
+                "year": 2026,
+                "month": 12,
+                "day": 16,
+                "weekday_id": "wed"
+              },
+              "minutes": 1025
+            }
+          ],
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 16,
+            "weekday_id": "wed"
+          },
+          "minutes": 1000,
+          "place": "杉並区高円寺南",
+          "evidence": {
+            "evidenceId": "post:plate302",
+            "shareLabel": "フィード · 302号表札の投稿",
+            "unlockOnView": true
+          }
+        },
+        {
+          "id": "post:numbers",
+          "title": "阿佐ヶ谷の表札投稿",
+          "scene": "nameplate_walnut",
+          "text": "阿佐ヶ谷の現場。今月は部屋番号だけを彫る注文ばかりだ。",
+          "comments": [
+            {
+              "author": "黒田 悠斗",
+              "text": "番号だけのほうが長く見ても飽きませんよ。お疲れさまでした！",
+              "date_parts": {
+                "year": 2026,
+                "month": 12,
+                "day": 12,
+                "weekday_id": "sat"
+              },
+              "minutes": 940
+            }
+          ],
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 12,
+            "weekday_id": "sat"
+          },
+          "minutes": 912,
+          "place": "杉並区阿佐ヶ谷",
+          "evidence": {
+            "evidenceId": "post:numbers",
+            "shareLabel": "フィード · 阿佐ヶ谷の表札投稿",
+            "unlockOnView": true
+          }
+        },
+        {
+          "id": "post:pair",
+          "title": "高円寺の表札投稿",
+          "scene": "nameplate_pair",
+          "text": "高円寺の2件完了。工房のすぐ近所なので歩いてお届けした。",
+          "comments": [],
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 8,
+            "weekday_id": "tue"
+          },
+          "minutes": 860,
+          "place": "杉並区高円寺"
+        }
+      ],
+      "appName": "フィード"
+    },
+    "delivery": {
+      "title": "デリバリー",
+      "address": "杉並区高円寺北（工房2階）",
+      "others": "配達メモ：工房のドア前に置き配でお願いします",
+      "note": "注文履歴は3か月間保存されます。",
+      "account": {
+        "name": "林 美緒",
+        "payment": "空見銀行デビットカード",
+        "relay": "常に利用",
+        "ask": "工房のドア前に置き配でお願いします"
+      },
+      "favorites": [
+        "高円寺 定食屋",
+        "阿佐ヶ谷 サンドイッチ",
+        "高円寺 ラーメン"
+      ],
+      "days": [
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 24,
+            "weekday_id": "thu",
+            "year": 2026
+          },
+          "entries": [
+            {
+              "time_minutes": 735,
+              "delivered_minutes": 768,
+              "state": "配達完了",
+              "to": "杉並区高円寺北（工房2階）",
+              "ask": "工房のドア前に置き配でお願いします",
+              "title": "高円寺 定食屋",
+              "menu": "豚キムチ定食 1",
+              "items": [
+                [
+                  "豚キムチ定食",
+                  830
+                ],
+                [
+                  "配達料",
+                  150
+                ]
+              ],
+              "total": 980,
+              "tile": [
+                "letter",
+                "定",
+                "#c95b3c"
+              ]
+            }
+          ]
+        },
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 18,
+            "weekday_id": "fri",
+            "year": 2026
+          },
+          "entries": [
+            {
+              "time_minutes": 785,
+              "delivered_minutes": 814,
+              "state": "配達完了",
+              "to": "杉並区高円寺北（工房2階）",
+              "ask": "工房2階のドア前に置き配",
+              "title": "阿佐ヶ谷 サンドイッチ",
+              "menu": "クラブハウスサンド 1、アイスコーヒー 1",
+              "items": [
+                [
+                  "クラブハウスサンド",
+                  750
+                ],
+                [
+                  "アイスコーヒー",
+                  280
+                ],
+                [
+                  "配達料",
+                  150
+                ]
+              ],
+              "total": 1180,
+              "tile": [
+                "letter",
+                "麦",
+                "#8b6f47"
+              ]
+            }
+          ]
+        },
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 12,
+            "weekday_id": "sat",
+            "year": 2026
+          },
+          "entries": [
+            {
+              "time_minutes": 860,
+              "delivered_minutes": 892,
+              "state": "配達完了",
+              "to": "杉並区高円寺北（工房2階）",
+              "ask": "ドア前に置いてチャイムを押してください",
+              "title": "高円寺 ラーメン",
+              "menu": "醤油ラーメン 1、焼き餃子 1",
+              "items": [
+                [
+                  "醤油ラーメン",
+                  780
+                ],
+                [
+                  "焼き餃子",
+                  220
+                ],
+                [
+                  "配達料",
+                  150
+                ]
+              ],
+              "total": 1150,
+              "tile": [
+                "letter",
+                "麺",
+                "#d8654f"
+              ]
+            }
+          ]
+        },
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 4,
+            "weekday_id": "fri",
+            "year": 2026
+          },
+          "entries": [
+            {
+              "time_minutes": 750,
+              "delivered_minutes": 784,
+              "state": "配達完了",
+              "to": "杉並区高円寺北（工房2階）",
+              "ask": "工房のドア前",
+              "title": "高円寺 弁当",
+              "menu": "生姜焼き弁当 2人前",
+              "items": [
+                [
+                  "生姜焼き弁当 2人前",
+                  1660
+                ],
+                [
+                  "配達料",
+                  200
+                ]
+              ],
+              "total": 1860,
+              "tile": [
+                "letter",
+                "弁",
+                "#6d8b74"
+              ],
+              "shop_ask": "お箸2膳お願いします"
+            }
+          ]
+        }
+      ],
+      "currencyCode": "JPY",
+      "appName": "デリバリー"
+    },
+    "transit": {
+      "appName": "交通IC",
+      "defaultTab": "history",
+      "toasts": {
+        "recharge": "本人確認後にチャージできます。"
+      },
+      "card": {
+        "cardName": "空見モバイルIC",
+        "themeColor": "#334155",
+        "balance": 1640
+      },
+      "note": "出場記録がない履歴は、駅の精算機または窓口で処理が必要です。",
+      "rides": [
+        {
+          "id": "jr-shinjuku",
+          "date_parts": {
+            "month": 12,
+            "day": 27,
+            "weekday_id": "sun",
+            "year": 2026
+          },
+          "mode": "subway",
+          "lineBadge": "JR中央・総武線",
+          "lineColor": "#ffd400",
+          "on_minutes": 1254,
+          "boardStation": "高円寺駅",
+          "off_minutes": 1268,
+          "alightStation": "新宿駅",
+          "fare": 178,
+          "status": "completed"
+        },
+        {
+          "id": "bus-koenji",
+          "date_parts": {
+            "month": 12,
+            "day": 26,
+            "weekday_id": "sat",
+            "year": 2026
+          },
+          "mode": "bus",
+          "lineBadge": "関東バス",
+          "lineColor": "#2563eb",
+          "on_minutes": 1368,
+          "boardStation": "乗車",
+          "off_minutes": 1404,
+          "alightStation": "高円寺南",
+          "fare": 220,
+          "status": "completed"
+        },
+        {
+          "id": "jr-akihabara",
+          "date_parts": {
+            "month": 12,
+            "day": 26,
+            "weekday_id": "sat",
+            "year": 2026
+          },
+          "mode": "subway",
+          "lineBadge": "JR中央・総武線",
+          "lineColor": "#ffd400",
+          "on_minutes": 1178,
+          "boardStation": "高円寺駅",
+          "off_minutes": 1214,
+          "alightStation": "秋葉原駅",
+          "fare": 230,
+          "status": "completed"
+        },
+        {
+          "id": "jr-ogikubo",
+          "date_parts": {
+            "month": 12,
+            "day": 24,
+            "weekday_id": "thu",
+            "year": 2026
+          },
+          "mode": "subway",
+          "lineBadge": "JR中央・総武線",
+          "lineColor": "#ffd400",
+          "on_minutes": 1190,
+          "boardStation": "高円寺駅",
+          "off_minutes": 1206,
+          "alightStation": "降車",
+          "fare": 178,
+          "status": "completed"
+        }
+      ],
+      "emptyDays": [],
+      "favoriteStations": [
+        {
+          "name": "高円寺駅",
+          "lineBadge": "JR中央・総武線",
+          "subtext": "工房最寄り"
+        },
+        {
+          "name": "新宿駅",
+          "lineBadge": "JR中央・総武線",
+          "subtext": "よく使う駅"
+        }
+      ],
+      "currencyCode": "JPY",
+      "unsettledFareLabel": "未精算",
+      "title": "交通IC",
+      "tickets": []
+    }
+  }
+}

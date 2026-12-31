@@ -1,7 +1,7 @@
 class_name PhoneApp
 extends AppView
 
-const TABS := [["clock", "최근 통화"], ["person", "연락처"], ["keypad", "키패드"]]
+const TABS := [["clock", "tabRecents"], ["person", "tabContacts"], ["keypad", "tabKeypad"]]
 
 var _tab := 0
 var _body: Control
@@ -45,7 +45,7 @@ func refresh() -> void:
 			refresh())
 		var tone := Ui.BLUE if i == _tab else Ui.GRAY
 		Ui.symbol(tab, TABS[i][0], Rect2(tab.size.x * 0.5 - 13, 8, 26, 26), tone)
-		Ui.label(tab, TABS[i][1], Rect2(0, 35, tab.size.x, 18), 11, tone, 500, HORIZONTAL_ALIGNMENT_CENTER)
+		Ui.label(tab, GamePreferences.ui("apps.phone." + str(TABS[i][1])), Rect2(0, 35, tab.size.x, 18), 11, tone, 500, HORIZONTAL_ALIGNMENT_CENTER)
 	match _tab:
 		0:
 			_recents()
@@ -57,19 +57,19 @@ func refresh() -> void:
 
 func _recents() -> void:
 	os.director.pocket_seen("calls")
-	var pan := _titled("최근 통화")
+	var pan := _titled(GamePreferences.ui("apps.phone.tabRecents"))
 	var y := 150.0
 	if os.run is TaxiRun:
-		y = group(pan.content, y, [{"title": "음성 메시지", "sub": "하린 · 02:24 · 14초", "action": func() -> void: os.open_app("voicemail")}])
+		y = group(pan.content, y, [{"title": GamePreferences.ui("apps.phone.tabVoicemail"), "sub": "하린 · 02:24 · 14초", "action": func() -> void: os.open_app("voicemail")}])
 		y += 12.0
 	for entry in os.run.calls:
 		var who: String = entry["name"]
-		var row := Ui.touch(pan.content, Rect2(0, y, Ui.W, 64), func() -> void: os.call_out(who), TouchArea.Feedback.SHADE)
-		var is_missed: bool = entry["kind"] == "부재중"
-		Ui.avatar(row, who, Vector2(38, 32), 42)
+		var row := Ui.touch(pan.content, Rect2(0, y, Ui.W, 64), func() -> void: os.call_out(who, "", "no_answer", entry.get("person_id", "")), TouchArea.Feedback.SHADE)
+		var is_missed: bool = entry["kind"] == "missed"
+		Ui.avatar(row, who, Vector2(38, 32), 42, entry.get("person_id", ""))
 		var count: int = entry["count"]
 		Ui.label(row, who + (" (%d)" % count if count > 1 else ""), Rect2(72, 9, 200, 26), 17, Ui.RED if is_missed else Ui.INK, 600)
-		Ui.label(row, {"부재중": "부재중 전화", "수신": "수신 전화", "발신": "발신 전화"}[entry["kind"]] + (" · " + str(entry["long"]) if entry.has("long") else ""), Rect2(72, 33, 200, 20), 13, Ui.GRAY)
+		Ui.label(row, GamePreferences.ui("apps.phone.status." + str(entry["kind"])) + (" · " + str(entry["long"]) if entry.has("long") else ""), Rect2(72, 33, 200, 20), 13, Ui.GRAY)
 		var day: int = entry["day"]
 		Ui.label(row, entry["time"] if day == StoryClock.day else "%s %s" % [StoryClock.day_name(day), entry["time"]], Rect2(Ui.W - 176, 0, 126, 64), 14, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
 		Ui.symbol(row, "phone", Rect2(Ui.W - 40, 21, 22, 22), Ui.BLUE)
@@ -77,7 +77,7 @@ func _recents() -> void:
 		y += 64.0
 	if not os.run.blocked_contacts().is_empty():
 		var row := Ui.touch(pan.content, Rect2(0, y, Ui.W, 56), _open_blocked, TouchArea.Feedback.SHADE)
-		Ui.label(row, "차단한 번호", Rect2(20, 0, 200, 56), 16, Ui.INK)
+		Ui.label(row, GamePreferences.ui("apps.phoneSettings.rows.blocked_numbers"), Rect2(20, 0, 200, 56), 16, Ui.INK)
 		Ui.label(row, str(os.run.blocked_contacts().size()), Rect2(Ui.W - 100, 0, 60, 56), 16, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
 		Ui.symbol(row, "forward", Rect2(Ui.W - 34, 20, 16, 16), Color("c4c4c8"))
 		y += 56.0
@@ -86,7 +86,7 @@ func _recents() -> void:
 
 func _contacts() -> void:
 	os.director.pocket_seen("contacts")
-	var pan := _titled("연락처")
+	var pan := _titled(GamePreferences.ui("apps.phone.tabContacts"))
 	var y := 150.0
 	if not CaseFile.current.my_card.is_empty():
 		var mine := Ui.touch(pan.content, Rect2(0, y, Ui.W, 84), _open_mine, TouchArea.Feedback.SHADE)
@@ -98,7 +98,7 @@ func _contacts() -> void:
 	for contact in CaseFile.current.contacts:
 		var who: String = contact["name"]
 		var row := Ui.touch(pan.content, Rect2(0, y, Ui.W, 60), _open_contact.bind(contact), TouchArea.Feedback.SHADE)
-		Ui.avatar(row, who, Vector2(38, 30), 40)
+		Ui.avatar(row, who, Vector2(38, 30), 40, contact.get("thread", ""))
 		Ui.label(row, who, Rect2(72, 0, 280, 60), 17, Ui.INK, 500)
 		Ui.panel(row, Rect2(72, 59.3, Ui.W - 72, 0.7), Ui.LINE)
 		y += 60.0
@@ -109,8 +109,12 @@ func _contacts() -> void:
 
 
 func _open_blocked() -> void:
-	var made := list_page("차단한 번호", "최근 통화", Ui.PAPER)
-	var rows := os.run.blocked_contacts()
+	var made := list_page(GamePreferences.ui("apps.phoneSettings.rows.blocked_numbers"), GamePreferences.ui("apps.phone.tabRecents"), Ui.PAPER)
+	var rows := os.run.blocked_contacts().map(func(row: Dictionary) -> Dictionary:
+		if not row.has("blocked_at"):
+			return row
+		var stamp := LifeApp.display_date_time(row["blocked_at"], false)
+		return row.merged({"sub": GamePreferences.ui("apps.polish.blockedAt", {"stamp": stamp})}))
 	if os.director is RoomStory:
 		rows.append({"title": "차단된 문자 3개", "action": _room_blocked_texts})
 		if os.run.thread_blocked("seoha"):
@@ -118,21 +122,21 @@ func _open_blocked() -> void:
 				(os.director as RoomStory).unblock_soyoung()
 				pop()
 				_open_blocked()})
-	group(made["pan"].content, 160, rows, "차단한 번호의 전화와 문자는 받지 않습니다.")
-	made["pan"].set_extent(Ui.H + 1.0)
+	var y := group(made["pan"].content, 160, rows, GamePreferences.ui("apps.polish.blockedFooter"))
+	made["pan"].set_extent(maxf(Ui.H, y + 28.0))
 	push(made["page"])
 
 
 func _room_blocked_texts() -> void:
 	os.run.blocked_messages_seen = true
-	var made := list_page("차단된 문자", "차단한 번호", Ui.PAPER)
+	var made := list_page("차단된 문자", GamePreferences.ui("apps.phoneSettings.rows.blocked_numbers"), Ui.PAPER)
 	Ui.para(made["pan"].content, RoomCase.BLOCKED_TEXTS, Vector2(24, 160), Ui.W - 48, 17, Ui.INK)
 	push(made["page"])
 
 ## The owner's card shows the same birthday, note and emergency contact as the medical page.
 func _open_mine() -> void:
 	var case := CaseFile.current
-	var made := list_page("내 카드", "연락처", Ui.PAPER)
+	var made := list_page("내 카드", GamePreferences.ui("apps.phone.tabContacts"), Ui.PAPER)
 	var content: Control = made["pan"].content
 	Ui.avatar(content, case.owner_short, Vector2(Ui.W * 0.5, 206), 104)
 	Ui.label(content, case.owner, Rect2(20, 268, Ui.W - 40, 36), 26, Ui.INK, 600, HORIZONTAL_ALIGNMENT_CENTER)
@@ -148,10 +152,14 @@ func _open_mine() -> void:
 
 func _open_contact(contact: Dictionary) -> void:
 	var who: String = contact["name"]
-	os.director.pocket_seen("contact:" + who)
+	var contact_id: String = contact.get("record_id", "")
+	if contact_id == "" and contact.has("thread"):
+		contact_id = "contact:" + contact["thread"]
+	if not contact_id.is_empty():
+		os.director.pocket_seen(contact_id)
 	var node := page(Ui.PAPER)
-	back_button(node, "연락처")
-	Ui.avatar(node, who, Vector2(Ui.W * 0.5, 160), 96)
+	back_button(node, GamePreferences.ui("apps.phone.tabContacts"))
+	Ui.avatar(node, who, Vector2(Ui.W * 0.5, 160), 96, contact.get("thread", ""))
 	Ui.label(node, who, Rect2(20, 216, Ui.W - 40, 40), 26, Ui.INK, 600, HORIZONTAL_ALIGNMENT_CENTER)
 	var top := 284.0
 	if contact.has("org"):
@@ -170,7 +178,7 @@ func _open_contact(contact: Dictionary) -> void:
 		Ui.text_button(node, "전화번호 없음", Rect2(16, y, Ui.W - 32, 44), Ui.GRAY, func() -> void: os.sound.play("error", -16.0))
 	else:
 		top = group(node, top, [
-			{"icon": "phone", "tint": Ui.GREEN, "title": "전화", "value": contact.get("number", "휴대전화"), "action": func() -> void: os.call_out(who)},
+			{"icon": "phone", "tint": Ui.GREEN, "title": "전화", "value": contact.get("number", "휴대전화"), "action": func() -> void: os.call_out(who, "", "no_answer", contact.get("thread", ""))},
 			{"icon": "send", "tint": Ui.BLUE, "title": "메시지", "action": func() -> void:
 				os.open_app("messages", {"thread": contact["thread"]})},
 		])

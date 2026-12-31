@@ -1,0 +1,256 @@
+{
+  "caseId": "dorm",
+  "editionId": "jp",
+  "lifestyleApps": {
+    "transit": {
+      "appName": "交通IC",
+      "defaultTab": "history",
+      "toasts": {
+        "recharge": "本人確認後にチャージできます。"
+      },
+      "card": {
+        "cardName": "空見モバイルIC",
+        "themeColor": "#354b5e",
+        "balance": 1430
+      },
+      "note": "出場記録がない履歴は、駅の精算機または窓口で処理が必要です。",
+      "rides": [
+        {
+          "id": "rd-1221-pm",
+          "date_parts": {
+            "month": 12,
+            "day": 21,
+            "weekday_id": "mon",
+            "year": 2026
+          },
+          "mode": "subway",
+          "lineBadge": "東京メトロ 丸ノ内線",
+          "lineColor": "#f62e36",
+          "on_minutes": 1094,
+          "boardStation": "本郷三丁目駅",
+          "off_minutes": 1101,
+          "alightStation": "茗荷谷駅",
+          "fare": 178,
+          "status": "completed"
+        },
+        {
+          "id": "rd-1220-pm",
+          "date_parts": {
+            "month": 12,
+            "day": 20,
+            "weekday_id": "sun",
+            "year": 2026
+          },
+          "mode": "subway",
+          "lineBadge": "東京メトロ 丸ノ内線",
+          "lineColor": "#f62e36",
+          "on_minutes": 1210,
+          "boardStation": "新宿駅",
+          "off_minutes": 1231,
+          "alightStation": "茗荷谷駅",
+          "fare": 209,
+          "status": "completed"
+        },
+        {
+          "id": "rd-1219-pm",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 19,
+            "weekday_id": "sat"
+          },
+          "mode": "subway",
+          "lineBadge": "東京メトロ 丸ノ内線",
+          "lineColor": "#f62e36",
+          "on_minutes": 1135,
+          "boardStation": "池袋駅",
+          "off_minutes": 1141,
+          "alightStation": "茗荷谷駅",
+          "fare": 178,
+          "status": "completed"
+        }
+      ],
+      "emptyDays": [],
+      "favoriteStations": [
+        {
+          "name": "茗荷谷駅",
+          "lineBadge": "丸ノ内線",
+          "subtext": "女子寮最寄り"
+        },
+        {
+          "name": "池袋駅",
+          "lineBadge": "丸ノ内線",
+          "subtext": "バイト・買い物"
+        }
+      ],
+      "currencyCode": "JPY",
+      "unsettledFareLabel": "未精算"
+    },
+    "feed": {
+      "title": "フィード",
+      "name": "はるか",
+      "short": "はるか",
+      "about": "文京大3年 · 518号",
+      "handle": "@haruka_ysn",
+      "avatar": "life_sr_campus",
+      "isPrivate": true,
+      "followers": 64,
+      "following": 61,
+      "requests": [],
+      "activity": [
+        {
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 14,
+            "weekday_id": "mon"
+          },
+          "minutes": 1062,
+          "text": "鈴が「寮の窓から」にコメントしました。"
+        }
+      ],
+      "posts": [
+        {
+          "id": "post:dorm_window",
+          "title": "寮の窓から",
+          "scene": "life_sr_campus",
+          "text": "12月の雨は本当に冷える。屋上の洗濯物取り込むの忘れそうになった。",
+          "comments": [
+            {
+              "author": "鈴",
+              "text": "夜は風も強いよね。風邪ひかないでね。",
+              "date_parts": {
+                "year": 2026,
+                "month": 12,
+                "day": 14,
+                "weekday_id": "mon"
+              },
+              "minutes": 1062
+            }
+          ],
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 14,
+            "weekday_id": "mon"
+          },
+          "minutes": 1045,
+          "place": "文京区"
+        },
+        {
+          "id": "post:dorm_study",
+          "title": "試験前の夜食",
+          "scene": "life_sr_snack",
+          "text": "レポート終わらない。熱いお茶だけ増える。",
+          "comments": [],
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 10,
+            "weekday_id": "thu"
+          },
+          "minutes": 1340,
+          "place": "文京大学 女子寮"
+        }
+      ]
+    },
+    "delivery": {
+      "title": "デリバリー",
+      "address": "文京大学 女子寮 正門受け渡し場所",
+      "others": "配達メモ：正門の置き配ラックに置いてください（寮内立入不可）",
+      "note": "注文履歴は3か月間保存されます。",
+      "account": {
+        "name": "吉野 遥",
+        "payment": "空見銀行デビットカード",
+        "relay": "常に利用",
+        "ask": "正門の置き配ラックに置いてください"
+      },
+      "favorites": [
+        "茗荷谷 四川担々麺",
+        "文京 カレーハウス",
+        "音羽 ベーカリー"
+      ],
+      "days": [
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 16,
+            "weekday_id": "wed",
+            "year": 2026
+          },
+          "entries": [
+            {
+              "id": "ord-1216-tantan",
+              "time_minutes": 1280,
+              "delivered_minutes": 1314,
+              "state": "配達完了",
+              "to": "文京大学 女子寮 正門受け渡し場所",
+              "ask": "正門の置き配ラックに置いてください",
+              "title": "茗荷谷 四川担々麺",
+              "menu": "担々麺 1",
+              "items": [
+                [
+                  "担々麺（辛さ控えめ）",
+                  930
+                ],
+                [
+                  "配達料",
+                  150
+                ]
+              ],
+              "total": 1080,
+              "tile": [
+                "letter",
+                "麺",
+                "#c74338"
+              ],
+              "shop_ask": "辛さ控えめですよね？本当に辛いの苦手なんです",
+              "evidence": {
+                "evidenceId": "delivery:dorm_1216",
+                "shareLabel": "デリバリー · 12月16日 担々麺注文メモ",
+                "unlockOnView": true
+              }
+            }
+          ]
+        },
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 11,
+            "weekday_id": "fri",
+            "year": 2026
+          },
+          "entries": [
+            {
+              "id": "ord-1211-curry",
+              "time_minutes": 1150,
+              "delivered_minutes": 1184,
+              "state": "配達完了",
+              "to": "文京大学 女子寮 正門受け渡し場所",
+              "ask": "正門の置き配ラックに置いてください",
+              "title": "文京 カレーハウス",
+              "menu": "甘口チキンカレー 1",
+              "items": [
+                [
+                  "甘口チキンカレー",
+                  860
+                ],
+                [
+                  "配達料",
+                  150
+                ]
+              ],
+              "total": 1010,
+              "tile": [
+                "letter",
+                "カ",
+                "#b37c2d"
+              ]
+            }
+          ]
+        }
+      ],
+      "currencyCode": "JPY"
+    }
+  }
+}

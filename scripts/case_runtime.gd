@@ -53,6 +53,14 @@ var tracked := {}
 ## Places and app pages the player has opened. Both can be sent as records.
 var place_read := {}
 var pocket_read := {}
+var recent_records: Array[String] = []
+
+
+func remember_record(id: String) -> void:
+	recent_records.erase(id)
+	recent_records.push_front(id)
+	if recent_records.size() > 24:
+		recent_records.pop_back()
 ## The inquiry on screen: which moment, which step, and whether the answer still needs its record.
 var inquiry_moment := ""
 var inquiry_step := 0
@@ -70,8 +78,9 @@ var bank_tries := 0
 ## The notice about the reserved app has been shown, and how many calm minutes have passed before it.
 var promo_told := false
 var promo_calm := 0
-## Everything said aloud in the calls the player really listened to. A call cut short leaves only what was heard.
-var heard: Array = []
+## Beats heard in the first call, kept even after another call rings.
+var first_call_beats: Array = []
+var last_call_beats: Array[int] = []
 ## The question cannot come until the player has told them what it is about.
 var inquiry_telling := false
 ## People who wrote after a call they did not take, so they do it once.
@@ -82,6 +91,7 @@ var low_told := 100
 
 func _init() -> void:
 	threads = CaseFile.current.threads()
+	StoryClock.fill_thread_times(threads, CaseFile.current.clock[0])
 	calls = CaseFile.current.calls()
 	missed = CaseFile.current.missed
 	for mail in CaseFile.current.read_mail:
@@ -105,6 +115,7 @@ func restore(saved: Dictionary) -> void:
 	for thread in CaseFile.current.threads():
 		if thread_by_id(thread["id"]).is_empty():
 			threads.append(thread)
+	StoryClock.fill_thread_times(threads, CaseFile.current.clock[0])
 
 
 func track_once(event_name: String, detail := "") -> void:
@@ -126,10 +137,6 @@ func knows(key: String) -> bool:
 	return pocket_read.has(key) if key.contains(":") else bool(get(key))
 
 
-func heard_words(words: String) -> bool:
-	return heard.any(func(line: String) -> bool: return line.contains(words))
-
-
 ## A reply with "needs" is offered once that is known, and one with "until" only as long as it is not.
 func fits(reply: Dictionary) -> bool:
 	return (not reply.has("needs") or knows(reply["needs"])) and not (reply.has("until") and knows(reply["until"]))
@@ -143,8 +150,8 @@ func open_replies(tid: String) -> Array:
 
 
 ## What happens when the player rings someone: the words on the call screen, and a text from them afterwards.
-func dial_answer(who: String, result: String) -> Dictionary:
-	return {"result": CaseFile.current.call_results.get(who, result)}
+func dial_answer(person_id: String, result: String) -> Dictionary:
+	return {"result": CaseFile.current.call_results.get(person_id, result)}
 
 
 ## Words the owner typed and never sent. They stay in the field until this conversation goes on.
@@ -152,33 +159,52 @@ func draft(tid: String) -> String:
 	return "" if replied.has(tid) else str(CaseFile.current.drafts.get(tid, ""))
 
 
-func send_reply(tid: String, label: String, clock: String) -> void:
+static func same_reply(first: Dictionary, second: Dictionary) -> bool:
+	var first_id := reply_id(first)
+	var second_id := reply_id(second)
+	return first_id != "" and first_id == second_id
+
+
+static func reply_id(reply: Dictionary) -> String:
+	return reply.get("choice_id", reply.get("id", ""))
+
+
+func send_reply(tid: String, label: String, clock: String, selected := {}) -> void:
 	var thread := thread_by_id(tid)
 	if thread.is_empty():
 		return
-	thread["messages"].append({"from": "me", "text": label, "time": clock, "day": StoryClock.day})
-	thread["replies"] = thread["replies"].filter(func(reply: Dictionary) -> bool: return reply.has("stays") and reply["label"] != label)
+	var entry := {"from": "me", "text": label, "time": clock, "day": StoryClock.day, "sort_minutes": StoryClock.sort_minutes()}
+	var id := reply_id(selected)
+	if id != "":
+		entry["choice_id"] = id
+	thread["messages"].append(entry)
+	var choice := selected
+	thread["replies"] = thread["replies"].filter(func(reply: Dictionary) -> bool: return reply.has("stays") and not same_reply(reply, choice))
 	thread["preview"] = label
 	thread["time"] = clock
 	thread["day"] = StoryClock.day
+	thread["sort_minutes"] = entry["sort_minutes"]
 	thread["unread"] = false
 	replied[tid] = label
 
 
 ## photo is an index into the case's received photos.
-func deliver(tid: String, text: String, clock: String, photo := -1, record := "") -> void:
+func deliver(tid: String, text: String, clock: String, photo := -1, record := "", line_id := "") -> void:
 	var thread := thread_by_id(tid)
 	if thread.is_empty():
 		return
-	var entry := {"from": "them", "text": text, "time": clock, "day": StoryClock.day}
+	var entry := {"from": "them", "text": text, "time": clock, "day": StoryClock.day, "sort_minutes": StoryClock.sort_minutes()}
 	if photo >= 0:
 		entry["photo"] = photo
 	if record != "":
 		entry["record"] = record
+	if line_id != "":
+		entry["line_id"] = line_id
 	thread["messages"].append(entry)
 	thread["preview"] = text if photo < 0 else "사진 1장"
 	thread["time"] = clock
 	thread["day"] = StoryClock.day
+	thread["sort_minutes"] = entry["sort_minutes"]
 	thread["unread"] = true
 
 
@@ -222,7 +248,8 @@ func evidence() -> Array:
 			if not seen.has(shot["scene"]):
 				seen[shot["scene"]] = true
 				var item := _photo_item(shot, "방금 찍은 사진")
-				item["id"] = "cam:" + str(shot["scene"])
+				var scene_id: String = shot["scene"]
+				item["id"] = CaseFile.current.camera.get("record_ids", {}).get(scene_id, "cam:" + scene_id)
 				items.append(item)
 	var known := CaseFile.current.received_photos()
 	for thread in threads:
@@ -241,39 +268,39 @@ func evidence() -> Array:
 	for note in CaseFile.current.notes():
 		if note["locked"] and not note_opened:
 			continue
-		items.append({"id": "note:" + str(note["id"]), "kind": "메모", "title": note["title"], "body": note["body"]})
+		items.append({"id": "note:" + str(note["id"]), "kind": "메모", "app_id": "notes", "title": note["title"], "body": note["body"]})
 	for mail in inbox():
 		if mail["locked"] and not mail_opened:
 			continue
 		if not read_mail.has(mail["id"]):
 			continue
-		items.append({"id": "mail:" + str(mail["id"]), "kind": "메일", "title": mail["subject"], "body": mail["body"], "from": mail["from"]})
+		items.append({"id": "mail:" + str(mail["id"]), "kind": "메일", "app_id": "mail", "title": mail["subject"], "body": mail["body"], "from": mail["from"]})
 	for file in cloud_inventory():
 		if not cloud_read.has(file["id"]):
 			continue
 		if file["locked"] and not cloud_opened:
 			continue
-		items.append({"id": "cloud:" + str(file["id"]), "kind": "클라우드", "title": file["title"], "body": file["body"], "scene": file.get("photo", "")})
+		items.append({"id": "cloud:" + str(file["id"]), "kind": "클라우드", "app_id": "cloud", "title": file["title"], "body": file["body"], "scene": file.get("photo", "")})
 	for place in CaseFile.current.places():
 		if place_read.has(place["id"]):
-			items.append({"id": "place:" + str(place["id"]), "kind": "지도", "title": place["name"], "body": "%s\n%s" % [place["when"], place["detail"]]})
+			items.append({"id": "place:" + str(place["id"]), "kind": "지도", "app_id": "map", "title": place["name"], "body": "%s\n%s" % [place["when"], place["detail"]]})
 	for kind in pocket_read:
 		if kind == "calls":
-			items.append({"id": "app:calls", "kind": "전화", "title": "최근 통화", "body": _call_lines()})
+			items.append({"id": "app:calls", "kind": "전화", "app_id": "phone", "title": "최근 통화", "body": _call_lines()})
 		elif CaseFile.current.pockets.has(kind):
 			var pocket: Dictionary = CaseFile.current.pockets[kind]
 			if str(pocket.get("footer", "")) == "":
 				continue
-			items.append({"id": "app:" + str(kind), "kind": "앱 기록", "title": "%s 기록" % pocket["title"], "body": str(pocket.get("footer", ""))})
+			items.append({"id": "app:" + str(kind), "kind": "앱 기록", "app_id": kind, "title": "%s 기록" % pocket["title"], "body": str(pocket.get("footer", ""))})
 		else:
 			var entry := CaseFile.current.pocket_entry(str(kind))
 			if not entry.is_empty():
-				items.append({"id": str(kind), "kind": entry["app"], "title": entry["title"], "body": entry["record"], "scene": entry.get("scene", "")})
+				items.append({"id": str(kind), "kind": entry["app"], "app_id": entry["app_id"], "title": entry["title"], "body": entry["record"], "scene": entry.get("scene", "")})
 	for thread in threads:
 		var said: Array = thread["messages"].filter(func(entry: Dictionary) -> bool: return entry["from"] == "them" and str(entry["text"]) != "")
 		if said.is_empty() or thread["unread"] or thread.has("service"):
 			continue
-		items.append({"id": "talk:" + str(thread["id"]), "kind": "대화", "title": "%s 대화" % thread["name"], "body": talk_line(thread, said)})
+		items.append({"id": "talk:" + str(thread["id"]), "kind": "대화", "app_id": "messages", "title": "%s 대화" % thread["name"], "body": talk_line(thread, said)})
 	## People can be asked about, but they are not clues, so they come after everything that is.
 	for photo in CaseFile.current.life:
 		if str(photo["id"]).begins_with("me_"):
@@ -289,7 +316,7 @@ func talk_line(_thread: Dictionary, heard_lines: Array) -> String:
 func _call_lines() -> String:
 	var lines := PackedStringArray()
 	for entry in calls.slice(0, 4):
-		lines.append("%s %s %s" % [entry["time"], entry["name"], entry["kind"]])
+		lines.append("%s %s %s" % [entry["time"], entry["name"], GamePreferences.ui("apps.phone.shortStatus." + str(entry["kind"]))])
 	return "\n".join(lines)
 
 
@@ -308,10 +335,12 @@ func send_evidence(tid: String, item: Dictionary, clock: String) -> void:
 	var thread := thread_by_id(tid)
 	if thread.is_empty():
 		return
-	thread["messages"].append({"from": "me", "text": item["title"], "evidence": item["id"], "time": clock, "day": StoryClock.day})
+	thread["messages"].append({"from": "me", "text": item["title"], "evidence": item["id"], "time": clock, "day": StoryClock.day,
+		"sort_minutes": StoryClock.sort_minutes()})
 	thread["preview"] = item["title"]
 	thread["time"] = clock
 	thread["day"] = StoryClock.day
+	thread["sort_minutes"] = StoryClock.sort_minutes()
 	thread["unread"] = false
 	if not replied.has(tid):
 		replied[tid] = str(item["title"])
@@ -330,7 +359,7 @@ func _photo_item(photo: Dictionary, kind: String) -> Dictionary:
 	var title := str(photo.get("title", ""))
 	if title == "":
 		title = str(photo["caption"]).get_slice(".", 0)
-	return {"id": str(photo["id"]), "kind": kind, "title": title, "body": photo["caption"], "scene": photo["scene"], "photo": photo}
+	return {"id": str(photo["id"]), "kind": kind, "app_id": "photos", "title": title, "body": photo["caption"], "scene": photo["scene"], "photo": photo}
 
 
 func unread_count() -> int:
@@ -344,10 +373,7 @@ func threads_by_time() -> Array:
 
 
 static func stamp(entry: Dictionary) -> int:
-	var parts := str(entry["time"]).split(":")
-	if parts.size() < 2:
-		return 0
-	return day_of(entry) * 1440 + int(parts[0]) * 60 + int(parts[1])
+	return int(entry.get("sort_minutes", 0))
 
 
 ## Records without a day belong to the day the case opens on.
@@ -355,9 +381,9 @@ static func day_of(entry: Dictionary) -> int:
 	return entry.get("day", CaseFile.current.clock[0])
 
 
-func log_call(who: String, kind: String) -> void:
-	calls.push_front({"name": who, "kind": kind, "time": StoryClock.clock_text(), "day": StoryClock.day, "count": 1})
-	if kind == "부재중":
+func log_call(who: String, kind: String, person_id := "") -> void:
+	calls.push_front({"name": who, "person_id": person_id, "kind": kind, "time": StoryClock.clock_text(), "day": StoryClock.day, "count": 1})
+	if kind == "missed":
 		missed += 1
 
 
@@ -421,14 +447,8 @@ func inbox() -> Array:
 	var mails := CaseFile.current.mails()
 	if morning:
 		mails.append(CaseFile.current.morning_mail())
-	mails.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _written(a["time"]) > _written(b["time"]))
+	mails.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.get("sort_minutes", 0) > b.get("sort_minutes", 0))
 	return mails
-
-
-## "12월 9일 09:00" as a number that sorts by date.
-static func _written(when: String) -> int:
-	var parts := when.split(" ")
-	return (parts[0].to_int() * 100 + parts[1].to_int()) * 10000 + parts[2].replace(":", "").to_int()
 
 
 func unread_mail() -> int:
@@ -522,11 +542,12 @@ func open_step() -> void:
 
 
 ## Nothing else can be answered while they are reading this one.
-func hold_choices(tid: String) -> void:
-	var said: String = thread_by_id(tid)["messages"].back()["text"]
-	var asked: Array = current_step().get("choices", []).filter(func(choice: Dictionary) -> bool: return choice["label"] == said)
-	## The same answer in other words goes with the one that was given.
-	inquiry_left = thread_by_id(tid)["replies"].filter(func(reply: Dictionary) -> bool: return asked.is_empty() or reply["answer"] != asked[0]["answer"])
+func hold_choices(tid: String, selected: Dictionary) -> void:
+	var group: String = selected.get("retry_group", selected.get("choice_id", ""))
+	inquiry_left = thread_by_id(tid)["replies"].filter(func(reply: Dictionary) -> bool:
+		if group != "" and reply.has("choice_id"):
+			return reply.get("retry_group", reply["choice_id"]) != group
+		return not same_reply(reply, selected))
 	thread_by_id(tid)["replies"] = []
 
 
@@ -681,7 +702,7 @@ func choose_ending(ending: String) -> void:
 func begin_morning(clock: String) -> void:
 	morning = true
 	for entry in CaseFile.current.morning_messages:
-		deliver(entry["thread"], entry.get("text", ""), entry.get("time", clock), entry.get("photo", -1), entry.get("record", ""))
+		deliver(entry["thread"], entry.get("text", ""), entry.get("time", clock), entry.get("photo", -1), entry.get("record", ""), entry.get("line_id", ""))
 
 
 func can_offer_morning() -> bool:

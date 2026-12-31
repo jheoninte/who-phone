@@ -23,12 +23,13 @@ static var _owned := PackedStringArray()
 
 
 static func cases() -> Array[CaseFile]:
-	return [AddresseeCase.new(), LostCase.new(), RoomCase.new(), DormCase.new(), TaxiCase.new()]
+	var edition := GamePreferences.edition
+	return [AddresseeCase.new(edition), LostCase.new(edition), RoomCase.new(edition), DormCase.new(edition), TaxiCase.new(edition)]
 
 
 ## The case left open last time, or null when the player put the phone down.
 static func open_case() -> CaseFile:
-	var target := AutoSave.folder + FILE
+	var target := EndingRecord.path(FILE, GamePreferences.edition)
 	if FileAccess.file_exists(target):
 		var id := FileAccess.get_file_as_string(target)
 		for case in cases():
@@ -38,15 +39,22 @@ static func open_case() -> CaseFile:
 
 
 static func remember(id: String) -> void:
-	AutoSave.store(AutoSave.folder + FILE, id.to_utf8_buffer())
+	AutoSave.store(EndingRecord.path(FILE, GamePreferences.edition), id.to_utf8_buffer())
 
 
 ## The only place that decides whether a case is available.
 static func can_open(case: CaseFile) -> bool:
-	if case.id == FREE_ID:
-		return true
+	return access_for(case.id) != "locked"
+
+
+## Store access is shared by the two story editions.
+static func access_for(case_id: String) -> String:
+	if case_id == FREE_ID:
+		return "free"
 	_load()
-	return PACK_ID in _owned or str(PRODUCTS.get(case.id, "")) in _owned
+	if PACK_ID in _owned:
+		return "pack"
+	return "single" if str(PRODUCTS.get(case_id, "")) in _owned else "locked"
 
 
 static func product_of(case: CaseFile) -> String:
@@ -65,24 +73,24 @@ static func product_ids() -> PackedStringArray:
 static func progress(case: CaseFile, saved: Dictionary) -> Dictionary:
 	var seen := EndingRecord.seen_in(case).size()
 	if seen > 0:
-		return {"text": "결말 %d/%d" % [seen, case.ending_ids().size()], "share": 1.0}
+		return {"text": GamePreferences.text("결말 %d/%d") % [seen, case.ending_ids().size()], "share": 1.0}
 	if saved.is_empty():
-		return {"text": "새 사건", "share": 0.0}
+		return {"text": GamePreferences.text("새 사건"), "share": 0.0}
 	var run: Dictionary = saved.get("run", {})
 	if run.get("choice_offered", false):
-		return {"text": "밤의 마지막 답", "share": 0.9}
+		return {"text": GamePreferences.text("밤의 마지막 답"), "share": 0.9}
 	var steps: Array = case.inquiry.get("night", {}).get("steps", [])
 	if not steps.is_empty() and (run.get("inquiry_moment", "") == "night" or run.get("inquiry_solved", {}).has("night")):
 		var done: int = steps.size() if run["inquiry_solved"].has("night") else int(run["inquiry_step"])
-		return {"text": "밤의 추리 %d/%d" % [done, steps.size()], "share": 0.25 + 0.6 * done / steps.size()}
-	return {"text": "폰을 살펴보는 중", "share": 0.15 if run.get("call_handled", false) else 0.05}
+		return {"text": GamePreferences.text("밤의 추리 %d/%d") % [done, steps.size()], "share": 0.25 + 0.6 * done / steps.size()}
+	return {"text": GamePreferences.text("폰을 살펴보는 중"), "share": 0.15 if run.get("call_handled", false) else 0.05}
 
 
 static func price_label(case: CaseFile) -> String:
 	if case.id == FREE_ID:
-		return "무료"
+		return GamePreferences.ui("lobby.caseFreeBadge")
 	if can_open(case):
-		return "구매함"
+		return GamePreferences.ui("store.purchased")
 	return CaseStore.price_of(product_of(case))
 
 

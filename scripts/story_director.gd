@@ -54,9 +54,9 @@ func unlocked() -> void:
 
 
 ## photo is an index into the case's received photos.
-func message(tid: String, text: String, photo := -1) -> void:
+func message(tid: String, text: String, photo := -1, line_id := "") -> void:
 	os.show_typing(tid, false)
-	run.deliver(tid, text, StoryClock.clock_text(), photo)
+	run.deliver(tid, text, StoryClock.clock_text(), photo, "", line_id)
 	var thread := run.thread_by_id(tid)
 	if thread.is_empty():
 		return
@@ -123,6 +123,8 @@ func progressed() -> void:
 
 
 func thread_seen(tid: String) -> void:
+	if os.is_reading(tid):
+		run.remember_record("talk:" + tid)
 	for entry in run.thread_by_id(tid)["messages"]:
 		if entry.has("record"):
 			pocket_seen(entry["record"])
@@ -136,6 +138,7 @@ func stepped_away() -> void:
 func call_finished(accepted: bool) -> void:
 	if run.call_handled:
 		return
+	run.first_call_beats = run.last_call_beats.duplicate()
 	run.track_once("call_done", "accepted" if accepted else "declined")
 	var follow := run.call_followup(accepted)
 	later(4.0, _follow_up.bind(follow["thread"], follow["text"]))
@@ -147,6 +150,7 @@ func _follow_up(tid: String, text: String) -> void:
 
 
 func photo_seen(pid: String) -> void:
+	run.remember_record(pid)
 	if pid == CaseFile.current.morning_photo_id:
 		run.morning_photo_seen = true
 	for photo in run.deleted_library():
@@ -159,20 +163,24 @@ func photo_seen(pid: String) -> void:
 
 
 func place_seen(place_id: String) -> void:
+	run.remember_record("place:" + place_id)
 	run.place_read[place_id] = true
 	run.mark_place(place_id)
 
 
 ## An installed app, or the call list, that can be sent as a record from now on.
 func pocket_seen(kind: String) -> void:
+	if not run.pocket_read.has(kind) and not CaseFile.current.pocket_entry(kind).is_empty():
+		os.sound.haptic("hap_tap_soft")
 	run.pocket_read[kind] = true
+	run.remember_record(kind if kind.contains(":") else "app:" + kind)
 
 
 ## The player switched the light of their own room from the camera.
 func room_light(on: bool) -> void:
 	run.room_dark = not on
 	os.sound.play("switch", -3.0)
-	Input.vibrate_handheld(15)
+	os.sound.haptic("hap_double_tick")
 	os.refresh_app("camera")
 	progressed()
 
@@ -182,8 +190,8 @@ func plugged_in() -> void:
 	pass
 
 
-func note_seen(_note_id: String) -> void:
-	pass
+func note_seen(note_id: String) -> void:
+	run.remember_record("note:" + note_id)
 
 
 func note_opened() -> void:
@@ -193,6 +201,7 @@ func note_opened() -> void:
 
 func mail_seen(mail: Dictionary) -> void:
 	run.read_mail[mail["id"]] = true
+	run.remember_record("mail:" + str(mail["id"]))
 	if mail["locked"]:
 		run.mail_opened = true
 	if mail["id"] == "morning":
@@ -208,6 +217,7 @@ func cloud_opened() -> void:
 
 func cloud_seen(file_id: String) -> void:
 	run.cloud_read[file_id] = true
+	run.remember_record("cloud:" + file_id)
 
 
 func evidence_sent(tid: String, item_id: String) -> void:
@@ -237,9 +247,9 @@ func evidence_sent(tid: String, item_id: String) -> void:
 
 func reply_sent(tid: String, reply: Dictionary) -> void:
 	run.track_once("reply_sent", tid)
-	run.send_reply(tid, reply["label"], StoryClock.clock_text())
+	run.send_reply(tid, reply["label"], StoryClock.clock_text(), reply)
 	if reply.has("deduce"):
-		run.hold_choices(tid)
+		run.hold_choices(tid, reply)
 	os.sound.play("sent", -9.0)
 	os.refresh_app("messages")
 	var answer := str(reply["answer"])
@@ -335,13 +345,9 @@ func _beat(step: int) -> void:
 		"typing":
 			os.show_typing(beat[2], beat[3])
 		"hear":
-			os.sound.play(beat[2], beat[4])
-			os.hear(beat[3])
-			if beat[2] == "knock":
-				for i in 3:
-					after(i * 0.52, func() -> void: Input.vibrate_handheld(70))
-			elif beat[5] > 0:
-				Input.vibrate_handheld(beat[5])
+			var case := CaseFile.current
+			var authored := GamePreferences.language == "ko" or (case is AddresseeCase and case.edition_id == "jp")
+			os.sound_cue(beat[2], beat[3] if authored else "", beat[4])
 		"voice":
 			os.hear(beat[2], 1.6 + beat[2].length() * 0.09)
 		"clock":
@@ -355,7 +361,7 @@ func _beat(step: int) -> void:
 			os.refresh_app("messages")
 			return
 		"dial":
-			run.log_call(beat[2], "발신")
+			run.log_call(beat[2], "outgoing")
 			os.phone_call.closed.connect(_next_beat, CONNECT_ONE_SHOT)
 			os.phone_call.speak_to(beat[2], beat[3])
 			return
@@ -363,7 +369,7 @@ func _beat(step: int) -> void:
 			os.ring(beat[2], func(_accepted: bool) -> void: pass)
 		"missed":
 			os.phone_call.give_up()
-			run.log_call(beat[2], "부재중")
+			run.log_call(beat[2], "missed")
 			os.home.refresh()
 		"hands":
 			run.hands = beat[2]
@@ -482,7 +488,7 @@ func name_given(name: String) -> void:
 		return
 	run.name_asked = ""
 	run.told_name = name != ""
-	EndingRecord.keep_plate(name)
+	EndingRecord.keep_plate(name, CaseFile.current.edition_id)
 	var asked: Array = run.scene_beats(run.scene)[run.scene_step]
 	run.send_reply(tid, name if name != "" else asked[3], StoryClock.clock_text())
 	os.sound.play("sent", -9.0)
@@ -605,32 +611,34 @@ func _try_call() -> void:
 	if not os.can_ring():
 		later(2.0, _try_call)
 		return
-	place_call(CaseFile.current.caller, CaseFile.current.call_lines, call_finished)
+	place_call(CaseFile.current.caller, CaseFile.current.call_lines, call_finished, CaseFile.current.caller_id)
 
 
 ## They did not take the player's call, and write instead.
-func call_unanswered(who: String) -> void:
-	var answer := run.dial_answer(who, "")
-	if not answer.has("text") or run.dialed.has(who + answer["text"]) or run.scene != "":
+func call_unanswered(person_id: String) -> void:
+	var answer := run.dial_answer(person_id, "no_answer")
+	var reply_id: String = answer.get("reply_id", "")
+	if reply_id.is_empty() or run.dialed.has(reply_id) or run.scene != "":
 		return
-	run.dialed[who + answer["text"]] = true
+	run.dialed[reply_id] = true
 	type_message(answer["thread"], answer["text"])
 
 
 ## Nothing may depend on the call being heard: whoever was refused or cut off writes the part that matters.
 ## Rings now. done(accepted) runs once the call is over, so check os.can_ring() first.
-func place_call(who: String, lines: Array, done: Callable) -> void:
+func place_call(who: String, lines: Array, done: Callable, person_id := "") -> void:
 	os.ring(who, func(accepted: bool) -> void:
-		run.log_call(who, "수신" if accepted else "부재중")
+		run.log_call(who, "incoming" if accepted else "missed", person_id)
 		os.home.refresh()
 		os.refresh_app("phone")
 		if accepted:
 			os.phone_call.closed.connect(func() -> void:
-				run.heard.append_array(os.phone_call.said)
-				run.call_cut = os.phone_call.said.filter(func(line: String) -> bool: return line in lines).size() < lines.size()
+				run.last_call_beats = os.phone_call.heard_beats.duplicate()
+				run.call_cut = run.last_call_beats.size() < lines.size()
 				done.call(true), CONNECT_ONE_SHOT)
 			os.phone_call.talk(lines)
 		else:
+			run.last_call_beats.clear()
 			run.call_cut = false
 			done.call(false))
 
@@ -677,15 +685,19 @@ func _show_card(kind: String) -> void:
 
 
 func _show_ending(ending_id: String) -> void:
-	EndingRecord.add(ending_id)
+	EndingRecord.add(ending_id, CaseFile.current.edition_id)
+	Analytics.ending_seen(CaseFile.current, ending_id, run.morning)
 	var card := CaseFile.current.ending(ending_id)
+	var moment := "morning" if run.morning else "night"
+	if ending_id != CaseFile.current.continues and run.checkpoints.has(moment):
+		card["rewind"] = moment
 	card["body"] = run.card_body(ending_id, card["body"]) + run.closing_note(ending_id)
 	var note := run.deduction_note()
 	var tally := "결말 %d/%d" % [EndingRecord.seen_in(CaseFile.current).size(), CaseFile.current.ending_ids().size()]
 	card["note"] = tally if note == "" else note + " · " + tally
 	if CaseFile.current.people.any(func(person: Dictionary) -> bool: return person.get("tally", false) and person["needs"] == ending_id):
 		var found := run.records_found()
-		EndingRecord.keep_tally(CaseFile.current.id, run.total_misses(), found[0], found[1])
+		EndingRecord.keep_tally(CaseFile.current.id, run.total_misses(), found[0], found[1], CaseFile.current.edition_id)
 	var plated: bool = CaseFile.current.plate.get("ending", "") == ending_id
 	if EndingRecord.letter_waiting(CaseFile.current) and not plated:
 		if ending_id != CaseFile.current.continues:

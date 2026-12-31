@@ -8,7 +8,7 @@ var _guide_pan: Pan
 
 
 func build() -> void:
-	var made := list_page("설정", "", Ui.PAPER)
+	var made := list_page(GamePreferences.ui("apps.phoneSettings.title"), "", Ui.PAPER)
 	_pan = made["pan"]
 	push(made["page"])
 	refresh()
@@ -41,40 +41,42 @@ func refresh() -> void:
 	Ui.label(profile, CaseFile.current.account, Rect2(86, 44, 220, 22), 13, Ui.GRAY)
 	Ui.symbol(profile, "forward", Rect2(Ui.W - 62, 36, 16, 16), Color("c4c4c8"))
 	var y := group(content, 262, [
-		{"icon": "wifi", "tint": Ui.BLUE, "title": "Wi-Fi", "value": CaseFile.current.wifi.get("value", CaseFile.current.wifi["name"]) if os.status.wifi_on else "끔", "action": _wifi},
+		{"icon": "wifi", "tint": Ui.BLUE, "title": "Wi-Fi", "value": CaseFile.current.wifi.get("value", CaseFile.current.wifi["name"]) if os.status.wifi_on else GamePreferences.ui("apps.phoneSettings.disabled"), "action": _wifi},
 		{"icon": "bluetooth", "tint": Ui.BLUE, "title": "Bluetooth", "toggle": os.bluetooth_on, "change": func(on: bool) -> bool:
 			os.bluetooth_on = on
 			return true},
 	])
 	y = group(content, y, [
-		{"icon": "bell_off", "tint": Ui.RED, "title": "알림", "value": "배너", "action": _notifications},
-		{"icon": "speaker", "tint": Color("ff2d55"), "title": "사운드 및 햅틱", "value": "무음" if os.sound.silent else "켬", "action": _sound},
-		{"icon": "moon", "tint": Color("5856d6"), "title": "집중 모드", "value": "끔", "action": _focus},
+		{"icon": "bell_off", "tint": Ui.RED, "title": GamePreferences.ui("apps.phoneSettings.rows.notifications"), "value": GamePreferences.ui("apps.phoneSettings.banner"), "action": _notifications},
+		{"icon": "speaker", "tint": Color("ff2d55"), "title": GamePreferences.ui("apps.phoneSettings.sound"), "value": GamePreferences.ui("apps.phoneSettings.silent") if os.sound.silent else GamePreferences.ui("apps.phoneSettings.enabled"), "action": _sound},
+		{"icon": "moon", "tint": Color("5856d6"), "title": GamePreferences.ui("apps.phoneSettings.focus"), "value": GamePreferences.ui("apps.phoneSettings.disabled"), "action": _focus},
 	])
 	y = group(content, y, [
-		{"icon": "sun", "tint": Ui.BLUE, "title": "디스플레이 및 밝기", "action": _display},
-	] + ([{"icon": "clock", "tint": Ui.BLUE, "title": "화면 켜짐 기록", "action": _screen_wake}] if os.run is TaxiRun else []) + ([] if CaseFile.current.wall_notes.is_empty() else [{"icon": "sun", "tint": Color("30b0c7"), "title": "배경화면", "action": _walls}]) + [
-		{"icon": "speaker", "tint": Color("ff2d55"), "title": "무음 모드", "toggle": os.sound.silent, "change": func(_on: bool) -> bool:
+		{"icon": "sun", "tint": Ui.BLUE, "title": GamePreferences.ui("apps.phoneSettings.display"), "action": _display},
+	] + ([{"icon": "clock", "tint": Ui.BLUE, "title": GamePreferences.ui("apps.phoneSettings.screenWake"), "action": _screen_wake}] if os.run is TaxiRun else []) + ([] if CaseFile.current.wall_notes.is_empty() else [{"icon": "sun", "tint": Color("30b0c7"), "title": GamePreferences.ui("apps.phoneSettings.wallpaper"), "action": _walls}]) + [
+		{"icon": "speaker", "tint": Color("ff2d55"), "title": GamePreferences.ui("apps.phoneSettings.silentMode"), "toggle": os.sound.silent, "change": func(_on: bool) -> bool:
 			os.toggle_silent()
 			return true},
-		{"icon": "battery", "tint": Ui.GREEN, "title": "배터리", "value": "%d%%" % StoryClock.battery, "action": _battery},
+		{"icon": "battery", "tint": Ui.GREEN, "title": GamePreferences.ui("apps.phoneSettings.battery"), "value": "%d%%" % StoryClock.battery, "action": _battery},
 	])
 	y = group(content, y, [
-		{"icon": "location", "tint": Ui.BLUE, "title": "위치 서비스", "value": "켬" if CaseFile.current.location["on"] else "끔", "action": _location},
-	] + ([{"icon": "phone", "tint": Ui.RED, "title": "차단한 연락처", "action": func() -> void: os.open_app("phone", {"page": "blocked"})}] if os.director is RoomStory else []) + [
-		{"icon": "heart", "tint": Ui.RED, "title": "의료 정보", "action": _medical},
-		{"icon": "info", "tint": Color("8e8e93"), "title": "일반", "action": _general},
-		{"icon": "info", "tint": Color("8e8e93"), "title": "이 휴대폰에 관하여", "action": _about},
+		{"icon": "location", "tint": Ui.BLUE, "title": GamePreferences.ui("apps.phoneSettings.rows.location_services"), "value": GamePreferences.ui("apps.phoneSettings.enabled") if CaseFile.current.location["on"] else GamePreferences.ui("apps.phoneSettings.disabled"), "action": _location},
+	] + ([{"icon": "phone", "tint": Ui.RED, "title": GamePreferences.ui("apps.phoneSettings.rows.blocked_numbers"),
+		"value": str(os.run.blocked_contacts().size()), "action": func() -> void: os.open_app("phone", {"page": "blocked"})}]
+		if os.director is RoomStory or not os.run.blocked_contacts().is_empty() else []) + [
+		{"icon": "heart", "tint": Ui.RED, "title": GamePreferences.ui("passcode.medicalIdButton"), "action": _medical},
+		{"icon": "info", "tint": Color("8e8e93"), "title": GamePreferences.ui("apps.phoneSettings.general"), "action": _general},
+		{"icon": "info", "tint": Color("8e8e93"), "title": GamePreferences.ui("apps.phoneSettings.about"), "action": _about},
 	])
 	y = group(content, y, [
-		{"icon": "info", "tint": Ui.BLUE, "title": "조작 방법", "action": _guide},
+		{"icon": "info", "tint": Ui.BLUE, "title": GamePreferences.ui("common.help"), "action": _guide},
 	])
 	_pan.set_extent(maxf(y + 50.0, Ui.H + 1.0))
 
 
 func _screen_wake() -> void:
 	os.director.pocket_seen("phone:wake")
-	var made := list_page("화면 켜짐 기록", "설정", Ui.PAPER)
+	var made := list_page(GamePreferences.ui("apps.phoneSettings.screenWake"), GamePreferences.ui("apps.phoneSettings.title"), Ui.PAPER)
 	var content: Control = made["pan"].content
 	var rows: Array = []
 	for entry: Dictionary in TaxiCase.SCREEN_WAKE:
@@ -94,19 +96,19 @@ func _go_to_cabin() -> void:
 
 
 func _walls() -> void:
-	var made := list_page("배경화면", "설정", Ui.PAPER)
+	var made := list_page(GamePreferences.ui("apps.phoneSettings.wallpaper"), GamePreferences.ui("apps.phoneSettings.title"), Ui.PAPER)
 	var names := [CaseFile.current.wallpaper, CaseFile.current.home_wallpaper]
 	for i in 2:
 		var x := 28.0 + i * 174.0
 		PhotoScene.make(made["pan"].content, names[i], Rect2(x, 166, 160, 346)).radius = 20.0
-		for line: Array in [["잠금 화면" if i == 0 else "홈 화면", 524, 13, Ui.GRAY], [CaseFile.current.wall_notes[i][0], 546, 16, Ui.INK], [CaseFile.current.wall_notes[i][1], 570, 13, Ui.GRAY]]:
+		for line: Array in [[GamePreferences.ui("apps.phoneSettings.lockScreen") if i == 0 else GamePreferences.ui("apps.phoneSettings.homeScreen"), 524, 13, Ui.GRAY], [CaseFile.current.wall_notes[i][0], 546, 16, Ui.INK], [CaseFile.current.wall_notes[i][1], 570, 13, Ui.GRAY]]:
 			Ui.label(made["pan"].content, line[0], Rect2(x, line[1], 160, 22), line[2], line[3], 600 if line[2] == 16 else 400, HORIZONTAL_ALIGNMENT_CENTER)
 	made["pan"].set_extent(Ui.H + 1.0)
 	push(made["page"])
 
 
 func _wifi() -> void:
-	var made := list_page("Wi-Fi", "설정", Ui.PAPER)
+	var made := list_page("Wi-Fi", GamePreferences.ui("apps.phoneSettings.title"), Ui.PAPER)
 	var content: Control = made["pan"].content
 	var y := group(content, 160, [{"title": "Wi-Fi", "toggle": os.status.wifi_on, "change": func(on: bool) -> bool:
 		os.status.wifi_on = on
@@ -118,35 +120,39 @@ func _wifi() -> void:
 
 
 func _battery() -> void:
-	var made := list_page("배터리", "설정", Ui.PAPER)
+	var made := list_page(GamePreferences.ui("apps.phoneSettings.battery"), GamePreferences.ui("apps.phoneSettings.title"), Ui.PAPER)
 	var content: Control = made["pan"].content
 	var y := group(content, 160, [
-		{"title": "배터리 잔량", "value": "%d%%" % StoryClock.battery},
-		{"title": "저전력 모드", "toggle": os.status.low_power, "change": func(on: bool) -> bool:
+		{"title": GamePreferences.ui("apps.phoneSettings.batteryLevel"), "value": "%d%%" % StoryClock.battery},
+		{"title": GamePreferences.ui("apps.phoneSettings.lowPower"), "toggle": os.status.low_power, "change": func(on: bool) -> bool:
 			os.status.low_power = on
 			os.status.queue_redraw()
 			return true},
 	])
 	var fed := StoryClock.charging()
-	group(content, y, [{"title": "충전 상태" if fed else "마지막 충전", "value": "충전 중" if fed else CaseFile.current.charged}], "" if fed else "이 휴대폰은 충전 중이 아닙니다.")
+	group(content, y, [{"title": GamePreferences.ui("apps.phoneSettings.chargeState") if fed else GamePreferences.ui("apps.phoneSettings.lastCharge"), "value": GamePreferences.ui("apps.phoneSettings.charging") if fed else CaseFile.current.charged}], "" if fed else GamePreferences.ui("apps.phoneSettings.notCharging"))
 	made["pan"].set_extent(Ui.H + 1.0)
 	push(made["page"])
 
 
 func _location() -> void:
-	var made := list_page("위치 서비스", "설정", Ui.PAPER)
+	var made := list_page(GamePreferences.ui("apps.phoneSettings.rows.location_services"), GamePreferences.ui("apps.phoneSettings.title"), Ui.PAPER)
 	var rows: Array = CaseFile.current.location["rows"].duplicate(true)
+	for row: Dictionary in rows:
+		if row.get("id", "") == "location_sharing":
+			row["title"] = GamePreferences.ui("apps.phoneSettings.rows.location_sharing")
+			if os.run.get("share_off"):
+				row["value"] = GamePreferences.ui("common.off")
+			elif GamePreferences.language == "ja":
+				row["value"] = GamePreferences.ui("common.on")
 	if os.run.get("share_off"):
-		for row: Dictionary in rows:
-			if row["title"] == "나의 위치 공유":
-				row["value"] = "꺼짐"
-		rows = rows.filter(func(row: Dictionary) -> bool: return not str(row["title"]).begins_with("공유"))
+		rows = rows.filter(func(row: Dictionary) -> bool: return not row.get("requires_sharing", false))
 	rows[0].merge({"toggle": CaseFile.current.location["on"], "change": func(_on: bool) -> bool:
 		os.sound.play("error", -14.0)
-		os.alert.present("변경할 수 없음", "화면 시간 암호로 잠겨 있습니다.", [["확인", Callable()]])
+		os.alert.present(GamePreferences.ui("apps.phoneSettings.lockedTitle"), GamePreferences.ui("apps.phoneSettings.screenTimeLock"), [[GamePreferences.ui("common.confirm"), Callable()]])
 		return false})
 	if os.director is RoomStory:
-		rows.append({"title": "기기 찾기", "action": _room_devices})
+		rows.append({"title": GamePreferences.ui("apps.phoneSettings.findDevice"), "action": _room_devices})
 	group(made["pan"].content, 160, rows, CaseFile.current.location["footer"])
 	made["pan"].set_extent(Ui.H + 1.0)
 	push(made["page"])
@@ -154,110 +160,110 @@ func _location() -> void:
 
 func _room_devices() -> void:
 	var story := os.director as RoomStory
-	var rows: Array = [{"title": "이 휴대전화"}]
+	var rows: Array = [{"title": GamePreferences.ui("apps.phoneSettings.thisDevice")}]
 	if story.run.linked_phone_rung:
-		rows.append({"title": "새 기기", "value": "로그아웃됨"})
+		rows.append({"title": GamePreferences.ui("apps.phoneSettings.newDevice"), "value": GamePreferences.ui("apps.phoneSettings.signedOut")})
 	else:
-		rows.append({"title": "새 기기"})
-		rows.append({"title": "소리 울리기", "action": func() -> void:
+		rows.append({"title": GamePreferences.ui("apps.phoneSettings.newDevice")})
+		rows.append({"title": GamePreferences.ui("apps.phoneSettings.ringDevice"), "action": func() -> void:
 			story.ring_linked_phone()
 			if story.run.linked_phone_rung:
 				pop()
 				_room_devices()})
-	_plain("기기 찾기", rows)
+	_plain(GamePreferences.ui("apps.phoneSettings.findDevice"), rows)
 
 func _medical() -> void:
 	var node := page(Ui.PAPER)
-	back_button(node, "설정")
-	Ui.label(node, "의료 정보", Rect2(100, 58, Ui.W - 200, 32), 17, Ui.INK, 600, HORIZONTAL_ALIGNMENT_CENTER)
+	back_button(node, GamePreferences.ui("apps.phoneSettings.title"))
+	Ui.label(node, GamePreferences.ui("passcode.medicalIdButton"), Rect2(100, 58, Ui.W - 200, 32), 17, Ui.INK, 600, HORIZONTAL_ALIGNMENT_CENTER)
 	MedicalCard.build(node, 112)
 	push(node)
 
 
 func _about() -> void:
-	var made := list_page("정보", "설정", Ui.PAPER)
+	var made := list_page(GamePreferences.ui("apps.phoneSettings.info"), GamePreferences.ui("apps.phoneSettings.title"), Ui.PAPER)
 	group(made["pan"].content, 160, [
-		{"title": "이름", "value": CaseFile.current.device_name if CaseFile.current.device_name != "" else "%s의 휴대폰" % CaseFile.current.owner},
-		{"title": "모델명", "value": "모델 15"},
-		{"title": "사진", "value": "%d" % os.run.library().size()},
-		{"title": "저장 공간", "value": CaseFile.current.storage},
-		{"title": "시스템", "value": "18.2"},
+		{"title": GamePreferences.ui("apps.phoneSettings.name"), "value": CaseFile.current.device_name if CaseFile.current.device_name != "" else "%s의 휴대폰" % CaseFile.current.owner},
+		{"title": GamePreferences.ui("apps.phoneSettings.model"), "value": GamePreferences.ui("apps.phoneSettings.modelNumber")},
+		{"title": GamePreferences.ui("apps.names.photos"), "value": "%d" % os.run.library().size()},
+		{"title": GamePreferences.ui("apps.phoneSettings.storage"), "value": CaseFile.current.storage},
+		{"title": GamePreferences.ui("apps.phoneSettings.system"), "value": "18.2"},
 	])
 	made["pan"].set_extent(Ui.H + 1.0)
 	push(made["page"])
 
 
 func _profile() -> void:
-	var made := list_page(CaseFile.current.owner, "설정", Ui.PAPER)
+	var made := list_page(CaseFile.current.owner, GamePreferences.ui("apps.phoneSettings.title"), Ui.PAPER)
 	var content: Control = made["pan"].content
 	Ui.avatar(content, CaseFile.current.owner_short, Vector2(Ui.W * 0.5, 196), 84)
 	Ui.label(content, CaseFile.current.owner, Rect2(20, 250, Ui.W - 40, 32), 24, Ui.INK, 700, HORIZONTAL_ALIGNMENT_CENTER)
 	var rows := [
-		{"title": "나이", "value": CaseFile.current.age},
-		{"title": "생일", "value": CaseFile.current.birthday},
-		{"title": "계정", "value": CaseFile.current.account.get_slice(" · ", 0)},
-		{"title": "클라우드", "value": "켬"},
+		{"title": GamePreferences.ui("apps.phoneSettings.age"), "value": CaseFile.current.age},
+		{"title": GamePreferences.ui("apps.phoneSettings.birthday"), "value": CaseFile.current.birthday},
+		{"title": GamePreferences.ui("apps.phoneSettings.account"), "value": CaseFile.current.account.get_slice(" · ", 0)},
+		{"title": GamePreferences.ui("apps.names.cloud"), "value": GamePreferences.ui("apps.phoneSettings.enabled")},
 	]
 	if CaseFile.current.other_devices != "":
-		rows.append({"title": "연결된 다른 기기", "action": func() -> void:
+		rows.append({"title": GamePreferences.ui("apps.phoneSettings.linkedDevices"), "action": func() -> void:
 			os.sound.play("error", -14.0)
-			os.alert.present("얼굴 인식이 일치하지 않습니다", CaseFile.current.other_devices, [["확인", Callable()]])})
-	group(content, 302, rows, "이 계정의 사진과 메모는 이 휴대폰에 저장되어 있습니다.")
+			os.alert.present(GamePreferences.ui("apps.phoneSettings.faceMismatch"), CaseFile.current.other_devices, [[GamePreferences.ui("common.confirm"), Callable()]])})
+	group(content, 302, rows, GamePreferences.ui("apps.phoneSettings.accountStorage"))
 	made["pan"].set_extent(Ui.H + 1.0)
 	push(made["page"])
 
 
 func _notifications() -> void:
-	_plain("알림", [
-		{"title": "알림 허용", "value": "켬"},
-		{"title": "미리보기", "value": CaseFile.current.previews},
-		{"title": "메시지", "value": "배너"},
-		{"title": "전화", "value": "배너"},
-		{"title": "잠금 화면", "value": "끔"},
-	], "알림은 이 휴대폰에 저장된 앱에서만 옵니다.")
+	_plain(GamePreferences.ui("apps.phoneSettings.rows.notifications"), [
+		{"title": GamePreferences.ui("apps.phoneSettings.allowNotices"), "value": GamePreferences.ui("apps.phoneSettings.enabled")},
+		{"title": GamePreferences.ui("common.preview"), "value": CaseFile.current.previews},
+		{"title": GamePreferences.ui("apps.names.messages"), "value": GamePreferences.ui("apps.phoneSettings.banner")},
+		{"title": GamePreferences.ui("apps.names.phone"), "value": GamePreferences.ui("apps.phoneSettings.banner")},
+		{"title": GamePreferences.ui("apps.phoneSettings.lockScreen"), "value": GamePreferences.ui("apps.phoneSettings.disabled")},
+	], GamePreferences.ui("apps.phoneSettings.noticeOrigin"))
 
 
 func _focus() -> void:
-	_plain("집중 모드", [
-		{"title": "방해금지 모드", "value": "끔"},
-		{"title": "수면", "value": "끔"},
-		{"title": "업무", "value": "끔"},
-	], "집중 모드가 켜져 있지 않습니다.")
+	_plain(GamePreferences.ui("apps.phoneSettings.focus"), [
+		{"title": GamePreferences.ui("apps.phoneSettings.doNotDisturb"), "value": GamePreferences.ui("apps.phoneSettings.disabled")},
+		{"title": GamePreferences.ui("apps.phoneSettings.sleep"), "value": GamePreferences.ui("apps.phoneSettings.disabled")},
+		{"title": GamePreferences.ui("apps.phoneSettings.work"), "value": GamePreferences.ui("apps.phoneSettings.disabled")},
+	], GamePreferences.ui("apps.phoneSettings.focusOff"))
 
 
 func _sound() -> void:
-	_plain("사운드 및 햅틱", [
-		{"title": "벨소리", "value": "기본"},
-		{"title": "문자 수신음", "value": "기본"},
-		{"title": "음량", "value": "%d%%" % int(os.sound.volume * 100.0)},
-		{"title": "무음 모드", "value": "켬" if os.sound.silent else "끔"},
-	], "무음은 설정 목록의 스위치나 본체 왼쪽 버튼으로 바꿉니다.")
+	_plain(GamePreferences.ui("apps.phoneSettings.sound"), [
+		{"title": GamePreferences.ui("apps.phoneSettings.ringtone"), "value": GamePreferences.ui("apps.phoneSettings.standard")},
+		{"title": GamePreferences.ui("apps.phoneSettings.messageTone"), "value": GamePreferences.ui("apps.phoneSettings.standard")},
+		{"title": GamePreferences.ui("apps.phoneSettings.volume"), "value": "%d%%" % int(os.sound.volume * 100.0)},
+		{"title": GamePreferences.ui("apps.phoneSettings.silentMode"), "value": GamePreferences.ui("apps.phoneSettings.enabled") if os.sound.silent else GamePreferences.ui("apps.phoneSettings.disabled")},
+	], GamePreferences.ui("apps.phoneSettings.silentSwitch"))
 
 
 func _display() -> void:
-	_plain("디스플레이 및 밝기", [
-		{"title": "밝기", "value": "72%"},
-		{"title": "자동 잠금", "value": CaseFile.current.auto_lock},
-		{"title": "텍스트 크기", "value": "기본"},
-		{"title": "화면 스타일", "value": "라이트"},
-		{"title": "배경화면", "value": "사진"},
-		{"title": "True Tone", "value": "켬"},
+	_plain(GamePreferences.ui("apps.phoneSettings.display"), [
+		{"title": GamePreferences.ui("apps.phoneSettings.brightness"), "value": "72%"},
+		{"title": GamePreferences.ui("apps.phoneSettings.autoLock"), "value": CaseFile.current.auto_lock},
+		{"title": GamePreferences.ui("apps.phoneSettings.textSize"), "value": GamePreferences.ui("apps.phoneSettings.standard")},
+		{"title": GamePreferences.ui("apps.phoneSettings.appearance"), "value": GamePreferences.ui("apps.phoneSettings.light")},
+		{"title": GamePreferences.ui("apps.phoneSettings.wallpaper"), "value": GamePreferences.ui("apps.names.photos")},
+		{"title": "True Tone", "value": GamePreferences.ui("apps.phoneSettings.enabled")},
 	])
 
 
 func _general() -> void:
-	_plain("일반", [
-		{"title": "정보", "action": _about},
-		{"title": "셀룰러", "value": "LTE"},
-		{"title": "날짜 및 시간", "value": "자동"},
+	_plain(GamePreferences.ui("apps.phoneSettings.general"), [
+		{"title": GamePreferences.ui("apps.phoneSettings.info"), "action": _about},
+		{"title": GamePreferences.ui("apps.phoneSettings.cellular"), "value": "LTE"},
+		{"title": GamePreferences.ui("apps.phoneSettings.dateTime"), "value": GamePreferences.ui("apps.phoneSettings.automatic")},
 		{"title": "언어 및 지역", "value": "한국어"},
 		{"title": "키보드", "value": "한국어"},
-		{"title": "배경화면", "value": "사진"},
+		{"title": GamePreferences.ui("apps.phoneSettings.wallpaper"), "value": GamePreferences.ui("apps.names.photos")},
 	])
 
 
 func _guide() -> void:
-	var made := list_page("조작 방법", "설정", Ui.PAPER)
+	var made := list_page(GamePreferences.ui("common.help"), GamePreferences.ui("apps.phoneSettings.title"), Ui.PAPER)
 	_guide_pan = made["pan"]
 	var content: Control = made["pan"].content
 	var text := Ui.para(content, GUIDE, Vector2(24, 160), Ui.W - 48, 16, Ui.INK, 400, HORIZONTAL_ALIGNMENT_LEFT, 6)
@@ -266,7 +272,7 @@ func _guide() -> void:
 
 
 func _plain(title: String, rows: Array, footer := "") -> void:
-	var made := list_page(title, "설정", Ui.PAPER)
+	var made := list_page(title, GamePreferences.ui("apps.phoneSettings.title"), Ui.PAPER)
 	var y := group(made["pan"].content, 160, rows, footer)
 	made["pan"].set_extent(maxf(y + 40.0, Ui.H + 1.0))
 	push(made["page"])

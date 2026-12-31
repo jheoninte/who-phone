@@ -175,6 +175,7 @@ func _switch_off(pause := 0.0) -> void:
 	slide.parallel().tween_property(words, "modulate:a", 0.0, 0.3)
 	slide.tween_callback(func() -> void:
 		(get_parent() as PhoneShell).sound.play("lock", -6.0)
-		Input.vibrate_handheld(60))
-	slide.tween_property(black, "modulate:a", 1.0, 0.7)
-	slide.parallel().tween_property(veil, "modulate:a", 0.0, 0.7)
+		GamePreferences.vibrate(60))
+	var fade := 1.1 if GamePreferences.reduced_motion else 0.7
+	slide.tween_property(black, "modulate:a", 1.0, fade)
+	slide.parallel().tween_property(veil, "modulate:a", 0.0, fade)

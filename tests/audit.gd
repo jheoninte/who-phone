@@ -28,8 +28,8 @@ func _ready() -> void:
 						if found.is_empty():
 							continue
 						var r: Dictionary = found[0]
-						run.send_reply(tid, label, "1:00")
-						run.hold_choices(tid)
+						run.send_reply(tid, label, "1:00", r)
+						run.hold_choices(tid, r)
 						if path.any(func(p): return p[1] == r["answer"]): bad += 1
 						path.append([label, r["answer"]])
 						seen[label] = r["answer"]

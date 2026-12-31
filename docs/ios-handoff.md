@@ -93,9 +93,12 @@
 
    ```bash
    TEAM_ID=팀ID tools/ios/build.sh              # 내보내기, 아카이브, 확인
+   TEAM_ID=팀ID tools/ios/build.sh --release     # 한·일 출시 검증 통과 후 로컬 아카이브
    TEAM_ID=팀ID tools/ios/build.sh --validate   # 애플 검증까지
    TEAM_ID=팀ID tools/ios/build.sh --upload     # 검증하고 TestFlight에 올리기
    ```
+
+   iOS 분석용 플리스트와 Mac 빌드 준비는 [플레이 분석 인계](analytics.md)에 있습니다.
 
    같은 커밋으로 만든 아카이브가 있으면 `--validate`와 `--upload`는 그것을 씁니다. 다른 커밋의 아카이브가 있으면 멈춥니다. 스크립트는 번들 ID, 버전, AdMob 앱 ID, 추적 안내 문구, SKAdNetwork 50개, 두 플러그인, 서명을 확인합니다. 업로드 설정은 `tools/ios/ExportOptions.plist`에 있습니다.
 
@@ -137,15 +140,15 @@ StoreKit 2를 쓰는 [godot_ios_plugin_iap](https://github.com/hrk4649/godot_ios
 - 디버그 빌드는 언제나 테스트 광고를 씁니다. 실제 ID가 든 TestFlight 빌드에서는 자기 광고를 누르지 않습니다. AdMob 계정이 제한될 수 있습니다.
 - 추적 허용(ATT) 팝업은 AD를 처음 누를 때, 동의 화면 다음에 나옵니다. 답하기 전에는 보상형 광고를 받지 않습니다. 플러그인에 이 기능이 없어 `addons/admob_ios/tracking.patch`로 더했습니다. 플러그인을 빌드하기 전에 `git apply`로 넣습니다. 팝업의 문구는 `export.gd`의 `TRACKING`입니다.
 - 같은 패치에 실제 충전 상태를 읽는 `get_charging`과 기록 카드를 공유하는 `share_image`를 2026-12-30에 더했습니다. 빌드 10에서 맥 컴파일을 확인했습니다. 실제 아이폰에서 충전기를 꽂았을 때, 카드 공유와 "이미지 저장"을 확인합니다.
-- 메일과 뉴스 목록의 광고(2026-12-30)는 AdMob 네이티브 광고입니다. 플러그인의 네이티브 오버레이는 자리를 옮길 수는 있지만 목록의 위아래 막대에서 잘리지 않고 모양도 정해져 있어, `addons/admob_ios/native_cell.patch`로 새 싱글턴 `PoingGodotAdMobNativeCell`을 더했습니다. `tracking.patch` 다음에 `git apply`로 넣습니다. 이 패치 없이 만든 플러그인으로도 게임은 돌아가고, 목록 광고만 없습니다.
-  - 1·3편에만 노출됩니다. 3편에서는 메일 세 번째 행 뒤, 뉴스 주요 탭의 세 번째 기사 뒤에 각각 한 칸이 있습니다. 광고가 준비되지 않았거나 동의 상태가 요청을 허용하지 않으면 광고 칸을 만들지 않습니다.
-  - 광고 유닛 하나를 메일과 뉴스가 같이 씁니다. 2026-12-30에 AdMob에 만든 `list_native_ios`이고, ID는 `project.godot`의 `ios/native_unit`에 있습니다. 비어 있으면 출시용 빌드에는 목록 광고가 없고, 디버그 빌드는 Google 테스트 유닛을 씁니다.
-  - 추적 허용 팝업을 띄우지 않습니다. 동의가 필요 없는 상태일 때만 폰 잠금을 풀거나 앱을 열 때 광고 SDK를 시작하고 미리 받습니다. 추적을 허용하기 전에는 iOS가 광고 식별자를 주지 않습니다.
+- 1~5편의 메일, 뉴스, 음악 목록은 AdMob 네이티브 광고를 사용합니다. `addons/admob_ios/native_cell.patch`의 `PoingGodotAdMobNativeCell`이 스크롤에 맞춰 광고의 위치와 잘리는 영역을 조절합니다. `tracking.patch` 다음에 적용합니다. 일본어 광고 표기까지 포함하려면 Mac에서 `tools/ios/build_plugins.sh admob`로 플러그인을 다시 빌드한 뒤 내보냅니다.
+  - 앱마다 한 칸을 둡니다. 메일은 세 번째 편지 뒤에 배치하며 받은편지함이 짧으면 마지막 편지 아래에 둡니다. 뉴스는 주요 탭이나 기본 기사 목록에, 음악은 재생목록 아래에 표시합니다. 동의 상태가 허용하고 광고가 준비된 경우에만 목록에 자리를 만들며, 읽는 중에 광고가 도착하면 목록을 다시 열 때 반영합니다.
+  - 세 앱이 `list_native_ios` 유닛을 공유합니다. ID는 `project.godot`의 `ios/native_unit`에 있습니다. 비어 있으면 출시용 빌드에는 목록 광고가 없고, 디버그 빌드는 Google 테스트 유닛을 씁니다.
+  - 목록 광고는 추적 허용 팝업을 띄우지 않습니다. 동의 상태가 광고 요청을 허용하면 폰 잠금 해제나 앱 진입 때 메일과 뉴스 광고를 미리 받습니다. 음악 광고는 음악 앱을 열 때 요청합니다. 추적을 허용하기 전에는 iOS가 광고 식별자를 주지 않습니다.
   - 정책 때문에 지키는 것: "광고" 표시, 가려지지 않는 AdChoices(오른쪽 위 여백), 배경은 눌리지 않음, 영상 광고의 최소 크기 120pt, 게임 화면이 광고를 덮지 않음. 근거: https://support.google.com/admob/answer/6329638, https://developers.google.com/admob/ios/native/advanced
   - 2026-12-30에 `2479c9d`의 두 패치로 맥에서 release와 debug를 오류 없이 컴파일했습니다. 실제 아이폰 확인이 남아 있습니다. 볼 것: 광고 위에서 손가락을 밀어도 목록이 움직이는지, 스크롤할 때 광고가 어긋나지 않는지, 메일을 열고 닫을 때와 알림이 내려올 때 광고가 남지 않는지. 광고 화면은 Godot의 `GDTView`를 이름으로 찾아 그 안에 넣습니다. Godot 4.8의 `drivers/apple_embedded/godot_view_apple_embedded.h`에 그 클래스가 있습니다. 못 찾으면 루트 화면에 넣습니다.
 - 유럽 등 동의가 필요한 지역의 선택 화면은 AdMob의 "개인정보 보호 및 메시지"에서 이 앱에 맞춰 게시해야 나옵니다. 아직 게시하지 않았습니다. 이 게임의 처리방침 주소가 먼저 있어야 합니다.
 
-`ads` 플레이 경로가 가짜 응답으로 동의, 시청, 중간에 닫기, 광고 없음, 응답 없음을 확인합니다.
+`ads`는 보상형 광고의 동의와 응답을 확인합니다. `list_ads`, `lost_ads`, `room_ads`, `dorm_ads`, `taxi_ads`는 가짜 브리지로 목록 광고의 로딩, 배치와 화면 전환을 확인합니다.
 
 ## App Store Connect에 넣은 것
 

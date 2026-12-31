@@ -1,0 +1,580 @@
+{
+  "caseId": "taxi",
+  "deviceVisual": {"screenCrackPreset": "corner_hairline_bl"},
+  "browser": [
+    {
+      "id": "br-1207-screen",
+      "date_parts": {"year": 2026, "month": 12, "day": 7, "weekday_id": "mon"},
+      "minutes": 1398,
+      "query": "스마트폰 모서리 액정 금 수리비",
+      "snippet": "터치가 정상이어도 액정 패널 일체형 교체 시 19만 원대 비용이 발생합니다."
+    }
+  ],
+  "lifestyleApps": {
+    "fleamarket": {
+      "appName": "중고마켓",
+      "defaultTab": "listings",
+      "currencyCode": "KRW",
+      "toasts": {
+        "writeDisabled": "로그인을 갱신한 뒤 글을 올릴 수 있습니다.",
+        "chatDisabled": "종료되었거나 현재 메시지를 보낼 수 없는 거래입니다.",
+        "editDisabled": "현재 게시글을 수정할 수 없습니다."
+      },
+      "profile": {
+        "nickname": "지안",
+        "regionLabel": "마포구 망원동",
+        "trustBadgeLabel": "매너온도 38.6℃",
+        "trustSubLabel": "재거래 희망률 100% · 응답 평균 15분",
+        "reviews": [
+          {
+            "id": "rv-1",
+            "date_parts": {
+              "year": 2026,
+              "month": 12,
+              "day": 16,
+              "weekday_id": "wed"
+            },
+            "text": "급하게 부탁드렸는데도 친절하게 맞춰 주셨어요. 잘 쓰겠습니다."
+          },
+          {
+            "id": "rv-2",
+            "date_parts": {
+              "year": 2026,
+              "month": 12,
+              "day": 14,
+              "weekday_id": "mon"
+            },
+            "text": "물품 상태가 설명과 똑같아요. 현장에서 바로 잘 쓰고 있습니다!"
+          },
+          {
+            "id": "rv-3",
+            "date_parts": {
+              "year": 2026,
+              "month": 11,
+              "day": 28,
+              "weekday_id": "sat"
+            },
+            "text": "시간 약속을 잘 지켜요. 거래 감사합니다."
+          }
+        ]
+      },
+      "listings": [
+        {
+          "id": "fm-camera",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 16,
+            "weekday_id": "wed"
+          },
+          "minutes": 1028,
+          "title": "필름 카메라 (바디+렌즈 일괄)",
+          "price": 450000,
+          "priceHistory": [
+            620000,
+            540000,
+            450000
+          ],
+          "bumpLabel": "끌올 2회 · 가격 내림",
+          "deliveryMethod": "망원역 직거래",
+          "status": "sold",
+          "statusLabel": "거래완료",
+          "tile": [
+            "letter",
+            "카",
+            "#334155"
+          ],
+          "stats": {
+            "views": 184,
+            "likes": 19,
+            "chats": 7
+          },
+          "description": "작동 이상 없고 표준 렌즈와 스트랩 같이 드려요. 박스는 없습니다.\n급전이라 조금 내렸습니다. 오늘 저녁에 바로 가져가실 분 우선이에요.",
+          "evidence": {
+            "evidenceId": "fleamarket:camera",
+            "shareLabel": "중고마켓 · 카메라 급처 판매 내역",
+            "unlockOnView": true,
+            "replies": {
+              "sister": "그 카메라까지 팔았어요? 몇 번을 고쳐 가며 쓰던 건데… 저한테는 아무 말도 안 했어요.",
+              "unknown": "제가 올린 거 맞아요. 가져간 분한테 잘 써 달라고 했어요."
+            }
+          },
+          "condition": "사용감 있음",
+          "image": "market_camera_kr"
+        },
+        {
+          "id": "fm-led",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 16,
+            "weekday_id": "wed"
+          },
+          "minutes": 915,
+          "title": "소형 휴대용 LED 조명 (충전식)",
+          "price": 38000,
+          "deliveryMethod": "망원동 직거래",
+          "status": "sold",
+          "statusLabel": "거래완료",
+          "tile": [
+            "letter",
+            "빛",
+            "#996822"
+          ],
+          "stats": {
+            "views": 73,
+            "likes": 8,
+            "chats": 2
+          },
+          "description": "보조용으로 들고 다니던 소형 조명입니다. 충전 케이블 같이 드려요.",
+          "condition": "상태 좋음",
+          "image": "market_led"
+        },
+        {
+          "id": "fm-tripod",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 14,
+            "weekday_id": "mon"
+          },
+          "minutes": 1215,
+          "title": "조명용 라이트 스탠드 2개 세트",
+          "price": 68000,
+          "deliveryMethod": "망원동 직거래",
+          "status": "sold",
+          "statusLabel": "거래완료",
+          "tile": [
+            "letter",
+            "대",
+            "#52657c"
+          ],
+          "stats": {
+            "views": 61,
+            "likes": 5,
+            "chats": 3
+          },
+          "description": "예비로 두던 스탠드 2개 일괄입니다. 보관 가방에 생활 기스 조금 있어요.",
+          "condition": "가방 겉면에 마모 있음",
+          "image": "market_stands"
+        },
+        {
+          "id": "fm-coat",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 5,
+            "weekday_id": "sat"
+          },
+          "minutes": 850,
+          "title": "겨울 울 코트 (그레이 · M)",
+          "price": 52000,
+          "deliveryMethod": "망원동 직거래 / 택배",
+          "status": "active",
+          "statusLabel": "판매중",
+          "tile": [
+            "letter",
+            "옷",
+            "#706c80"
+          ],
+          "stats": {
+            "views": 112,
+            "likes": 14,
+            "chats": 4
+          },
+          "description": "작년 겨울에 세 번 정도만 입었고 드라이 완료해 뒀습니다. 평소엔 방수 파카만 입고 다녀서 입을 일이 없어 내놓습니다.",
+          "condition": "세탁 완료 · 보풀 거의 없음",
+          "shippingCost": "구매자 부담",
+          "dispatchTime": "입금 후 2일 이내",
+          "image": "market_coat"
+        },
+        {
+          "id": "fm-pouch",
+          "date_parts": {
+            "year": 2026,
+            "month": 11,
+            "day": 28,
+            "weekday_id": "sat"
+          },
+          "minutes": 970,
+          "title": "무대 작업용 공구 파우치 (미사용)",
+          "price": 19000,
+          "deliveryMethod": "택배 거래",
+          "status": "sold",
+          "statusLabel": "거래완료",
+          "tile": [
+            "letter",
+            "공",
+            "#536b60"
+          ],
+          "stats": {
+            "views": 47,
+            "likes": 4,
+            "chats": 1
+          },
+          "description": "예비로 사 두고 한 번도 쓰지 않은 새 제품입니다.",
+          "condition": "미사용",
+          "shippingCost": "구매자 부담",
+          "dispatchTime": "입금 후 2일 이내",
+          "image": "market_pouch"
+        }
+      ],
+      "chats": [
+        {
+          "id": "fmc-camera",
+          "listingId": "fm-camera",
+          "partnerName": "망원필름",
+          "partnerRegion": "망원동",
+          "statusLabel": "거래완료",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 16,
+            "weekday_id": "wed"
+          },
+          "messages": [
+            {
+              "sender": "partner",
+              "minutes": 1062,
+              "text": "안녕하세요, 카메라 40에 가능할까요? 지금 바로 갑니다."
+            },
+            {
+              "sender": "me",
+              "minutes": 1065,
+              "text": "죄송해요, 렌즈 포함이고 54에서 이미 내린 거라 40은 어렵습니다…"
+            },
+            {
+              "sender": "partner",
+              "minutes": 1068,
+              "text": "박스도 없고 바디에 사용감도 있던데요. 43까지 생각했습니다. 어려우시면 다른 매물 볼게요."
+            },
+            {
+              "sender": "me",
+              "minutes": 1072,
+              "text": "…45에 맞춰 드릴게요. 오늘 저녁 안에 이체해 주실 수 있으면 바로 가져가셔도 됩니다."
+            },
+            {
+              "sender": "partner",
+              "minutes": 1075,
+              "text": "네, 저녁 6시쯤 망원역 2번 출구로 갈게요."
+            },
+            {
+              "sender": "partner",
+              "minutes": 1095,
+              "text": "작동 확인했어요. 잘 쓰겠습니다. 감사합니다!"
+            },
+            {
+              "sender": "me",
+              "minutes": 1096,
+              "text": "잘 쓰세요."
+            },
+            {
+              "sender": "system",
+              "minutes": 1097,
+              "text": "거래가 완료되었습니다."
+            }
+          ]
+        },
+        {
+          "id": "fmc-coat",
+          "listingId": "fm-coat",
+          "partnerName": "솜사탕99",
+          "partnerRegion": "망원동",
+          "statusLabel": "판매중",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 17,
+            "weekday_id": "thu"
+          },
+          "messages": [
+            {
+              "sender": "partner",
+              "minutes": 1040,
+              "text": "안녕하세요! 총장이랑 어깨 단면 cm 알려주실 수 있나요? 보풀 심한가요? 직거래 시간 조율되나요?"
+            },
+            {
+              "sender": "me",
+              "minutes": 1046,
+              "text": "안녕하세요! 총장 106, 어깨 44cm입니다. 작년 겨울에 세 번 정도만 입어서 보풀 거의 없고 드라이 완료해 뒀어요. 저녁 시간대 망원역 근처 가능합니다 :)",
+              "readByPartner": true
+            }
+          ]
+        },
+        {
+          "id": "fmc-tripod",
+          "listingId": "fm-tripod",
+          "partnerName": "조명쟁이",
+          "partnerRegion": "서교동",
+          "statusLabel": "거래완료",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 14,
+            "weekday_id": "mon"
+          },
+          "messages": [
+            {
+              "sender": "partner",
+              "minutes": 1218,
+              "text": "스탠드 잘 받았습니다! 혹시 소극장 쪽 일하세요? 상태가 완전 현장용이네요 ㅎㅎ"
+            },
+            {
+              "sender": "me",
+              "minutes": 1228,
+              "text": "네, 맞아요. 잘 쓰셨으면 좋겠습니다."
+            },
+            {
+              "sender": "partner",
+              "minutes": 1229,
+              "text": "요즘 연말 공연 많으실 텐데 장비 줄이시나 봐요?"
+            },
+            {
+              "sender": "me",
+              "minutes": 1234,
+              "text": "네, 그냥 이번 달에 조금 정리할 일이 있어서요. 조심히 들어가세요."
+            }
+          ]
+        }
+      ],
+      "wishlist": [
+        {
+          "id": "wl-books",
+          "title": "7세 그림책 5권 세트 (깨끗해요)",
+          "price": 8000,
+          "status": "sold",
+          "statusLabel": "판매완료",
+          "region": "서교동",
+          "tile": [
+            "letter",
+            "책",
+            "#816856"
+          ],
+          "condition": "읽은 흔적 조금",
+          "deliveryMethod": "서교동 직거래",
+          "description": "그림책 다섯 권 같이 드려요. 안쪽에 이름 쓰거나 찢어진 곳은 없어요.",
+          "image": "market_books"
+        },
+        {
+          "id": "wl-gloves",
+          "title": "어린이 방수 방한장갑 7세용 (새상품)",
+          "price": 12000,
+          "status": "active",
+          "statusLabel": "판매중",
+          "region": "망원동",
+          "tile": [
+            "letter",
+            "손",
+            "#597578"
+          ],
+          "condition": "미사용",
+          "deliveryMethod": "망원동 직거래",
+          "description": "선물 받았는데 사이즈가 작아요. 안감 있는 방한 장갑이고 택은 달려 있어요.",
+          "image": "market_gloves"
+        },
+        {
+          "id": "wl-lamp",
+          "title": "무선 달 모양 LED 무드등 (건전지식)",
+          "price": 15000,
+          "status": "active",
+          "statusLabel": "판매중",
+          "region": "연남동",
+          "tile": [
+            "letter",
+            "달",
+            "#a07144"
+          ],
+          "condition": "작동 확인",
+          "deliveryMethod": "연남동 직거래",
+          "description": "건전지로 켜지는 작은 달 조명이에요. 침대 옆에 두고 썼어요. 건전지는 따로 준비해 주세요.",
+          "image": "market_moon"
+        }
+      ],
+      "recentSearches": [
+        "무선 무드등",
+        "어린이 겨울 장갑 7세",
+        "무대 조명 배터리"
+      ]
+    },
+    "parcel": {
+      "appName": "택배",
+      "defaultTab": "shipments",
+      "toasts": {
+        "addTracking": "네트워크 연결을 확인해 주세요.",
+        "editAddress": "배송지 편집은 로그인 갱신 후 가능합니다."
+      },
+      "addresses": [
+        {
+          "id": "c5_paddr_1",
+          "label": "집",
+          "detail": "마포구 망원동"
+        },
+        {
+          "id": "c5_paddr_2",
+          "label": "극장",
+          "detail": "서대문구 연희동 소극장"
+        }
+      ],
+      "shipments": [
+        {
+          "id": "c5_prc_3",
+          "itemName": "달 모양 전구 (건전지형)",
+          "courier": "한빛택배",
+          "trackingNumber": "6138-7719-8305",
+          "status": "delivered",
+          "statusLabel": "배송 완료",
+          "deliveredAt": "12월 21일 (월) 13:02",
+          "dropLocation": "문 앞 보관",
+          "deliveryNote": "문 앞에 두고 벨 누르지 마세요",
+          "courierNote": "문 앞 소화전 옆에 두었습니다.",
+          "timeline": [
+            {
+              "time": "12.21 13:02",
+              "location": "마포 망원",
+              "description": "배송 완료 (문 앞 보관)"
+            },
+            {
+              "time": "12.21 08:45",
+              "location": "마포 망원",
+              "description": "배달 출발"
+            },
+            {
+              "time": "12.20 03:15",
+              "location": "서울 서부 허브",
+              "description": "간선 하차"
+            },
+            {
+              "time": "12.19 11:30",
+              "location": "김포 물류센터",
+              "description": "상품 인수"
+            }
+          ]
+        },
+        {
+          "id": "c5_prc_2",
+          "itemName": "파란 조명 셀로판지 (2매) 외 1건",
+          "courier": "한빛택배",
+          "trackingNumber": "6138-6491-1925",
+          "status": "delivered",
+          "statusLabel": "배송 완료",
+          "deliveredAt": "12월 19일 (토) 15:12",
+          "dropLocation": "연희동 소극장 입구 보관",
+          "deliveryNote": "극장 문 앞 보관 부탁드립니다",
+          "timeline": [
+            {
+              "time": "12.19 15:12",
+              "location": "서대문 연희",
+              "description": "배송 완료 (입구 보관)"
+            },
+            {
+              "time": "12.19 09:10",
+              "location": "서대문 연희",
+              "description": "배달 출발"
+            },
+            {
+              "time": "12.18 18:20",
+              "location": "을지로 대리점",
+              "description": "상품 인수"
+            }
+          ]
+        },
+        {
+          "id": "c5_prc_1",
+          "itemName": "작업용 방한 장갑",
+          "courier": "한빛택배",
+          "trackingNumber": "6138-3195-8047",
+          "status": "delivered",
+          "statusLabel": "배송 완료",
+          "deliveredAt": "12월 10일 (목) 14:25",
+          "dropLocation": "문 앞 보관",
+          "timeline": [
+            {
+              "time": "12.10 14:25",
+              "location": "마포 망원",
+              "description": "배송 완료 (문 앞 보관)"
+            },
+            {
+              "time": "12.10 08:30",
+              "location": "마포 망원",
+              "description": "배달 출발"
+            }
+          ]
+        }
+      ]
+    },
+    "lightingTimer": {
+      "appName": "조명 타이머",
+      "defaultTab": "cues",
+      "toasts": {
+        "startConsole": "조명 콘솔과 연결되어 있지 않습니다.",
+        "editCue": "리허설 확정본은 콘솔 연결 후 수정할 수 있습니다."
+      },
+      "activeShow": {
+        "title": "「받는 사람 없음」 리허설",
+        "updatedDate": "2026.12.21",
+        "totalCues": 23,
+        "consoleStatus": "disconnected",
+        "summaryBadge": "23큐 · 마지막 암전 3초",
+        "note": "편지 스물세 통, 통마다 불 하나. 시계 대신 간격으로 맞출 것."
+      },
+      "cues": [
+        {
+          "cueNumber": "Q01",
+          "preview": "c28950",
+          "label": "첫 번째 편지 · 낡은 스탠드 단독 점등",
+          "intervalFromPrev": "+00:00",
+          "fadeSeconds": 2
+        },
+        {
+          "cueNumber": "Q02",
+          "preview": "bb8051",
+          "label": "두 번째 편지",
+          "intervalFromPrev": "+03:10",
+          "fadeSeconds": 1
+        },
+        {
+          "cueNumber": "Q03",
+          "preview": "8b6855",
+          "label": "세 번째 편지",
+          "intervalFromPrev": "+02:45",
+          "fadeSeconds": 1,
+          "collapsedNotice": "중간 18개 큐 (Q04 ~ Q21) 저장됨"
+        },
+        {
+          "cueNumber": "Q22",
+          "preview": "6e92c3",
+          "label": "스물두 번째 편지 (파란 셀로판)",
+          "intervalFromPrev": "+04:15",
+          "fadeSeconds": 2
+        },
+        {
+          "cueNumber": "Q23",
+          "preview": "11121a",
+          "label": "마지막 편지 · 전체 암전",
+          "intervalFromPrev": "+03:30",
+          "fadeSeconds": 3
+        }
+      ],
+      "rehearsalLogs": [
+        {
+          "id": "c5_lt_3",
+          "dateTime": "12월 21일 (월) 21:35",
+          "title": "「받는 사람 없음」 최종 리허설",
+          "detail": "23큐 전체 통과 · 마지막 암전 3초 확정"
+        },
+        {
+          "id": "c5_lt_2",
+          "dateTime": "12월 19일 (토) 21:05",
+          "title": "무대 셋업 · 조명 각도 점검",
+          "detail": "파란 셀로판 2장 장착 · 멀티탭 배선 완료"
+        },
+        {
+          "id": "c5_lt_1",
+          "dateTime": "12월 17일 (목) 22:18",
+          "title": "빈 무대 단독 스탠드 테스트",
+          "detail": "의자 1 · 노란 스탠드 광량 확인"
+        }
+      ]
+    }
+  }
+}

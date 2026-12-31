@@ -22,7 +22,7 @@ static func ready_for(case: CaseFile) -> bool:
 	var story := case.after()
 	if story.is_empty():
 		return false
-	var seen := EndingRecord.seen()
+	var seen := EndingRecord.seen(case.edition_id)
 	return story["needs"].all(func(id: String) -> bool: return seen.has(id))
 
 
@@ -32,12 +32,13 @@ static func waiting(case: CaseFile) -> bool:
 
 ## Which of the owner's answers was sent, or -1.
 static func answer_to(case: CaseFile) -> int:
-	return int(_kept().get(case.id, -1))
+	return int(_kept(case.edition_id).get(case.id, -1))
 
 
-static func _kept() -> Dictionary:
-	if FileAccess.file_exists(AutoSave.folder + FILE):
-		var bytes := FileAccess.get_file_as_bytes(AutoSave.folder + FILE)
+static func _kept(edition: String) -> Dictionary:
+	var file := EndingRecord.path(FILE, edition)
+	if FileAccess.file_exists(file):
+		var bytes := FileAccess.get_file_as_bytes(file)
 		var saved: Variant = bytes_to_var(bytes) if bytes.size() >= 8 else null
 		if saved is Dictionary:
 			return saved
@@ -45,9 +46,9 @@ static func _kept() -> Dictionary:
 
 
 static func _keep(case: CaseFile, picked: int) -> void:
-	var all := _kept()
+	var all := _kept(case.edition_id)
 	all[case.id] = picked
-	AutoSave.store(AutoSave.folder + FILE, var_to_bytes(all))
+	AutoSave.store(EndingRecord.path(FILE, case.edition_id), var_to_bytes(all))
 
 
 static func make(parent: Node, case: CaseFile, spot: Rect2, zoom: float) -> AfterScreen:
@@ -78,7 +79,8 @@ func _clock() -> void:
 
 func _open_list() -> void:
 	_fresh()
-	Ui.label(_board, "메시지", Rect2(18, 66, 240, 46), 32, Ui.INK, 700)
+	Ui.label(_board, _story.get("title", "메시지"), Rect2(18, 66, size.x - 140, 46),
+		19 if _story.has("title") else 32, Ui.INK, 700)
 	_button(_board, "사건 목록", Rect2(size.x - 118, 72, 100, 36), func() -> void: closed.emit(), Ui.BLUE, Color(Ui.BLUE, 0.1))
 	var picked := answer_to(_case)
 	var y := 128.0
@@ -180,7 +182,7 @@ func _say(text: String, mine: bool, moves: bool) -> void:
 	_y += extent.y + 8.0
 	_grow(_y + 16.0)
 	if moves:
-		Input.vibrate_handheld(20)
+		GamePreferences.vibrate(20)
 		node.modulate.a = 0.0
 		node.create_tween().tween_property(node, "modulate:a", 1.0, 0.2)
 

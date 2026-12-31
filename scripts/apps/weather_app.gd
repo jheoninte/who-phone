@@ -36,11 +36,11 @@ func opened(_what: Dictionary) -> void:
 		Ui.symbol(hours.content, icon_at((StoryClock.hour + i) % 24), Rect2(x + 15, 28, 26, 26))
 		Ui.label(hours.content, "%d°" % sky["hours"][i], Rect2(x, 58, 56, 26), 18, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)
 	hours.set_extent(14 * 58 + 16)
-	var names := StoryClock.WEEKDAYS
 	Ui.panel(base, Rect2(16, 414, Ui.W - 32, 46 * 6 + 8), Color(1, 1, 1, 0.13), 16)
 	for i in 6:
 		var y := 418.0 + i * 46
-		Ui.label(base, "오늘" if i == 0 else names[posmod(StoryClock.day - 27 + i, 7)], Rect2(32, y, 80, 46), 17, Color.WHITE, 600)
+		var date_key := "format.today" if i == 0 else "format.weekdaysShort." + StoryClock.weekday_id(StoryClock.day + i)
+		Ui.label(base, GamePreferences.ui(date_key), Rect2(32, y, 80, 46), 17, Color.WHITE, 600)
 		Ui.symbol(base, "sun" if i in sky["clear_days"] else "cloud", Rect2(120, y + 11, 24, 24), Color("ffd84d") if i in sky["clear_days"] else Color.WHITE)
 		Ui.label(base, "%d°" % sky["lows"][i], Rect2(180, y, 60, 46), 17, Color(1, 1, 1, 0.6), 500, HORIZONTAL_ALIGNMENT_RIGHT)
 		Ui.panel(base, Rect2(254, y + 21, 50, 4), Color("8fd0e8"), 2)

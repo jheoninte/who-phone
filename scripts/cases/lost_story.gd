@@ -27,8 +27,8 @@ func resume() -> void:
 		_queue_react(3.0)
 
 
-func message(tid: String, text: String, photo := -1) -> void:
-	super(tid, text, photo)
+func message(tid: String, text: String, photo := -1, line_id := "") -> void:
+	super(tid, text, photo, line_id)
 	if tid in LostLines.HIS:
 		run.last_voice = tid
 
@@ -61,6 +61,13 @@ func note_opened() -> void:
 	_queue_react(2.2)
 
 
+func pocket_seen(kind: String) -> void:
+	super(kind)
+	if kind == LostRun.MOBILE_TICKET:
+		run.fit_center()
+		os.refresh_app("messages")
+
+
 func mail_seen(mail: Dictionary) -> void:
 	super(mail)
 	run.fit_center()
@@ -76,6 +83,9 @@ func _after_answer(reply: Dictionary) -> void:
 		run.knows_inside = true
 	if reply.has("age"):
 		run.age_said[reply["age"]] = true
+		var thread := run.thread_by_id(reply["age"])
+		if not thread["messages"].is_empty():
+			thread["messages"].back()["line_id"] = "c2_line_false_kongi_age"
 	if reply.has("age_gone"):
 		run.age_gone[reply["age_gone"]] = true
 	if reply.has("gone"):
@@ -240,7 +250,7 @@ func _take_step() -> void:
 				_arrive()
 		Step.WRONG_CALL:
 			if os.can_ring():
-				place_call(LostCase.NEW, LostCase.WRONG_CALL, _wrong_call_over)
+				place_call(LostCase.NEW, LostCase.WRONG_CALL, _wrong_call_over, "new")
 		Step.INSIDE:
 			_next(3)
 			type_message("jaehyun", LostCase.INSIDE)
@@ -256,8 +266,7 @@ func _next(minutes: int) -> void:
 
 
 func _heard(caption: String, sound: String, gain: float) -> void:
-	os.sound.play(sound, gain)
-	os.hear(LostCase.HEARD[caption])
+	os.sound_cue(sound, LostCase.HEARD[caption] if GamePreferences.language == "ko" else "", gain)
 
 
 ## Something he writes himself, whose answer he then watches for.
@@ -288,7 +297,7 @@ func _notice_silence() -> void:
 			type_message("jaehyun", LostCase.LEFT_ON_READ)
 		_:
 			if os.can_ring():
-				place_call("서재현", LostCase.SECOND_CALL, _second_call_over)
+				place_call("서재현", LostCase.SECOND_CALL, _second_call_over, "jaehyun")
 
 
 func _second_call_over(accepted: bool) -> void:
@@ -317,7 +326,7 @@ func _arrive() -> void:
 	run.arrived = true
 	## What was said while he was still at the terminal is not said again to a man at the door.
 	var him := run.thread_by_id("jaehyun")
-	him["replies"] = him["replies"].filter(func(reply: Dictionary) -> bool: return not LostCase.TERMINAL_REPLIES.any(func(old: Dictionary) -> bool: return old["label"] == reply["label"]))
+	him["replies"] = him["replies"].filter(func(reply: Dictionary) -> bool: return not LostCase.TERMINAL_REPLIES.any(func(old: Dictionary) -> bool: return CaseRuntime.same_reply(old, reply)))
 	run.suggest("jaehyun", LostCase.HERE_REPLIES)
 	_press(LostCase.HERE)
 	later(2.4, message.bind("jaehyun", "", LostCase.EXIT_PHOTO))
@@ -326,7 +335,7 @@ func _arrive() -> void:
 
 func _wrong_call_over(accepted: bool) -> void:
 	_next(4)
-	run.heard_man = run.heard_words("남자 목소리")
+	run.heard_man = accepted and 2 in run.last_call_beats
 	later(4.0, message.bind("new", LostCase.WRONG_CALL_TAKEN if accepted else LostCase.WRONG_CALL_DECLINED))
 
 
@@ -342,7 +351,7 @@ func _someone_outside() -> void:
 func look_outside(on: bool) -> void:
 	run.outside_on = on
 	os.sound.play("switch", -6.0)
-	Input.vibrate_handheld(15)
+	GamePreferences.vibrate(15)
 	os.refresh_app("camera")
 	if not on:
 		_looked_away()
@@ -365,7 +374,7 @@ func _process(delta: float) -> void:
 		run.saw_outside = true
 	if before < 16.0 and run.outside_time >= 16.0:
 		run.met_eyes = true
-		Input.vibrate_handheld(120)
+		GamePreferences.vibrate(120)
 		os.refresh_app("camera")
 	if run.outside_done or run.outside_sent >= LostCase.OUTSIDE_LINES.size():
 		return
@@ -473,7 +482,7 @@ func _she_writes(line: int) -> void:
 		later(3.4, _she_writes.bind(line + 1))
 		return
 	run.her_texted = true
-	run.suggest("sister", [{"label": LostScenes.HER_CHOICE, "answer": " ".join(LostScenes.HER_ANSWER), "goes_on": true}])
+	run.suggest("sister", [{"choice_id": "c2_reply_opt_real_kongi_age", "label": LostScenes.HER_CHOICE, "answer": " ".join(LostScenes.HER_ANSWER), "goes_on": true}])
 	os.refresh_app("messages")
 
 
@@ -483,7 +492,7 @@ func _she_calls() -> void:
 		_she_writes(LostScenes.HER_TEXTS.size() if run.her_texted else 0)
 		return
 	os.ring(LostCase.HIDDEN, func(accepted: bool) -> void:
-		run.log_call(LostCase.HIDDEN, "수신" if accepted else "부재중")
+		run.log_call(LostCase.HIDDEN, "incoming" if accepted else "missed")
 		os.refresh_app("phone")
 		if not accepted:
 			run.her_misses += 1
@@ -495,7 +504,7 @@ func _she_calls() -> void:
 			return
 		os.phone_call.closed.connect(func() -> void:
 			## Hung up before the last thing between them was said, so it is said in writing.
-			if LostScenes.HER_ANSWER[0] in os.phone_call.said:
+			if LostScenes.HER_LINES.size() in os.phone_call.heard_beats:
 				_next_beat()
 			else:
 				run.her_misses = 2

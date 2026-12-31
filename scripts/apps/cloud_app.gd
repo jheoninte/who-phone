@@ -49,6 +49,7 @@ func _show(item: Dictionary) -> void:
 
 func _file_page(item: Dictionary) -> TouchArea:
 	var node := page(Color.WHITE)
+	node.set_meta("reading_record", true)
 	back_button(node, "클라우드")
 	var pan := Pan.make(node, Rect2(0, 98, Ui.W, Ui.H - 98))
 	Ui.label(pan.content, item["title"], Rect2(20, 10, Ui.W - 40, 40), 25, Ui.INK, 700)

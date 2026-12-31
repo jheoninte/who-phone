@@ -135,7 +135,7 @@ func _finish_slide() -> void:
 ## Scrolling page whose large title collapses into the bar, as in the stock apps.
 func list_page(title: String, back := "", color := Color.WHITE, accent := Ui.BLUE) -> Dictionary:
 	var node := page(color)
-	var pan := Pan.make(node, Rect2(0, 0, Ui.W, Ui.H))
+	var pan := Pan.make(node, Rect2(0, 0, Ui.W, OsThemeManager.NAV_TOP if os.three_button_nav else Ui.H))
 	Ui.label(pan.content, title, Rect2(18, 98, Ui.W - 36, 46), 31, Ui.INK, 700)
 	var bar := Ui.panel(node, Rect2(0, 0, Ui.W, BAR), Color(color, 0.96))
 	Ui.panel(bar, Rect2(0, BAR - 0.6, Ui.W, 0.6), Ui.LINE)

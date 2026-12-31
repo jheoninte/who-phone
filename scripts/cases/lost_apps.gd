@@ -4,7 +4,6 @@ extends RefCounted
 ## station she got off at: that is the last question of the night, and only the locked note and the map know it.
 
 const BANK := "온담은행"
-const LINE_7 := "#747f00"
 
 
 static func pockets() -> Dictionary:
@@ -14,7 +13,11 @@ static func pockets() -> Dictionary:
 			["12월 9일", "22:15부터 4분 동안 심박수 121 bpm, 같은 시각 걸음 0"],
 			["12월 5일~11일", "평균 수면 3시간 20분, 매일 새벽 네 시 전에 깼습니다"],
 		], "footer": "12월 11일 23:08부터 00:04까지 걸음 1,840. 그 뒤로 걸음 0.",
-			"chart": {"title": "12월 11일, 시간별 걸음", "mark": 23, "bars": [0, 0, 0, 22, 14, 0, 40, 610, 940, 120, 90, 160, 520, 210, 80, 130, 90, 240, 880, 310, 60, 34, 48, 1606]}},
+			"charts": [
+				{"title": "자정을 넘긴 걸음 · 12월 11~12일", "mark": 0, "labels": ["23:08–00:00", "00:00–00:04", "00:04 이후"], "bars": [1606, 234, 0], "unit": "보"},
+				{"title": "12월 9일 · 심박수와 움직임", "mark": 1, "labels": ["22:15 전", "22:15–22:19", "22:19 이후"], "bars": [null, 121, null], "unit": " bpm", "line": true, "sample_notes": ["", "같은 시간 걸음 0보"]},
+				{"title": "최근 7일 수면", "mark": 6, "labels": ["12/5", "12/6", "12/7", "12/8", "12/9", "12/10", "12/11"], "bars": [248, 218, 196, 235, 180, 153, 170], "unit": "분", "tint": "5552a2"},
+			]},
 		"calendar": {"title": "캘린더", "rows": [
 			["11월 19일", "오후 2시", "제목 없음\n메모: 없음"],
 			["12월 2일", "치과", "오전 10시 10분, 면목 바른치과\n메모: 10분 일찍"],
@@ -24,6 +27,7 @@ static func pockets() -> Dictionary:
 			["12월 15일", "치과 스케일링 체크", "오전 중에 전화하기"],
 		], "footer": "12월 12일, 언니 만나는 날.\n11월 19일 오후 2시, 제목 없는 일정이 하나 있습니다."},
 		"music": {"title": "음악", "now": "막차 시간표", "detail": "잠 못 드는 밤", "elapsed": "2:11", "length": "3:20",
+			"played_at": {"잠 못 드는 밤": "12월 11일 23:42", "산책길": "2024년 10월"},
 			"songs": {"창가 자리": "window_seat", "사포질 소리": "sandpaper", "막차 시간표": "last_bus", "라디오를 켜 둔 채로": "radio_left_on", "오후 세 시의 먼지": "dust_at_three"},
 			"covers": {"출근길": "lost_platform", "잠 못 드는 밤": "life_gy_window", "산책길": "gy_path"}, "rows": [
 				["출근길", "재생 목록 · 14곡", "창가 자리\n일곱 시 반\n환승 통로\n겨울 아침\n식은 커피"],
@@ -31,13 +35,15 @@ static func pockets() -> Dictionary:
 				["산책길", "재생 목록 · 11곡", "오후 세 시의 먼지\n작은 발소리\n가을 저녁\n공원 벤치\n집에 가는 길"],
 			], "footer": "마지막 재생은 12월 11일 23:42, 막차 시간표입니다.\n'산책길'은 2024년 10월 뒤로 재생한 적이 없습니다."},
 		"clock": {"title": "시계", "alarms": [
-			{"half": "오전", "time": "7:50", "name": "언니 전화", "when": "12월 12일", "on": true},
-			{"half": "오전", "time": "7:30", "name": "출근", "when": "월~금", "on": false},
-			{"half": "오후", "time": "7:30", "name": "콩이 산책", "when": "매일", "on": false},
-			{"half": "오후", "time": "11:05", "name": "나가기", "when": "12월 11일", "on": false},
+			{"half": "오전", "time": "7:50", "time_minutes": 470, "name": "언니 전화", "when": "12월 12일", "on": true},
+			{"half": "오전", "time": "7:30", "time_minutes": 450, "name": "출근", "when": "월~금", "on": false},
+			{"half": "오후", "time": "7:30", "time_minutes": 1170, "name": "콩이 산책", "when": "매일", "on": false},
+			{"half": "오후", "time": "9:00", "time_minutes": 1260, "name": "콩이 저녁 약", "when": "매일", "on": false},
+			{"half": "오후", "time": "11:05", "time_minutes": 1385, "name": "나가기", "when": "12월 11일", "on": false},
 		], "footer": "켜 둔 알람은 12월 12일 오전 7:50, 언니 전화입니다.\n마지막으로 끈 알람은 12월 11일 오후 11:05, 나가기입니다."},
-		"browser": {"title": "브라우저", "days": [
-			{"day": "12월 11일", "entries": [
+		"browser": {"title": "브라우저", "open_tabs": ["web:lasttrain", "web:share", "web:order"],
+			"bookmarks": ["web:sleep"], "draft_query": "막차 유실물 확인", "days": [
+			{"day": "12월 11일", "date_parts": {"month": 12, "day": 11}, "entries": [
 				{"id": "web:share", "time": "21:40", "title": "폰을 두고 나가면 위치가 어떻게 보이나요", "hits": [
 					["공유를 끄면 상대에게 알림이 갈 수 있습니다", "앱에 따라 '위치 공유가 해제되었습니다'라는 안내가 상대의 화면에 남습니다."],
 					["알리지 않고 끄는 방법이 있나요", "기기를 두고 움직이면 위치는 그 기기가 있는 곳으로 나옵니다."]]},
@@ -45,25 +51,25 @@ static func pockets() -> Dictionary:
 					["종점 역무실에서 보관하고, 확인한 뒤 돌려줍니다", "막차에서 나온 물건은 종점의 야간 근무자가 대장에 적습니다."],
 					["다음 날 찾으러 가도 되나요", "신분증이 필요합니다. 본인이 아니면 관계를 확인합니다."]]},
 			]},
-			{"day": "12월 10일", "entries": [
+			{"day": "12월 10일", "date_parts": {"month": 12, "day": 10}, "entries": [
 				{"id": "web:sokcho", "time": "22:50", "title": "속초 심야버스 예매", "hits": [
 					["출발 뒤에는 환불되지 않습니다", "심야 우등은 출발 10분 전까지 자리에 앉아 주세요."],
 					["혼자 가기 좋은 겨울 바다", "새벽에 내리면 문을 연 곳이 많지 않습니다."]]},
 			]},
-			{"day": "12월 9일", "entries": [
+			{"day": "12월 9일", "date_parts": {"month": 12, "day": 9}, "entries": [
 				{"id": "web:doorlock", "time": "22:40", "title": "도어락 번호 바꾸는 법", "hits": [
 					["바꾼 뒤에는 예전 번호를 모두 지우세요", "여러 번 틀리면 잠시 눌리지 않게 하는 기능도 켜 두는 편이 좋습니다."]]},
 			]},
-			{"day": "12월 8일", "entries": [
+			{"day": "12월 8일", "date_parts": {"month": 12, "day": 8}, "entries": [
 				{"id": "web:alarm", "time": "23:12", "title": "호신용 경보기 편의점 구매", "hits": [
 					["편의점에서도 살 수 있나요", "일부 매장에만 있습니다. 가방 바깥쪽에 다는 것이 좋습니다."],
 					["소리가 나면 사람들이 돌아볼까요", "큰길에서는 돌아봅니다. 골목에서는 불이 켜집니다."]]},
 			]},
-			{"day": "12월 6일", "entries": [
+			{"day": "12월 6일", "date_parts": {"month": 12, "day": 6}, "entries": [
 				{"id": "web:sleep", "time": "03:40", "title": "잠 설칠 때 두통", "hits": [
 					["잠이 모자라면 머리가 조이듯 아플 수 있습니다", "사흘 넘게 이어지면 병원에 가 보세요. 잠을 못 자는 까닭이 있다면 그것부터 살펴야 합니다."]]},
 			]},
-			{"day": "12월 5일", "entries": [
+			{"day": "12월 5일", "date_parts": {"month": 12, "day": 5}, "entries": [
 				{"id": "web:order", "time": "20:30", "title": "접근금지 어기면", "hits": [
 					["어긴 날짜와 시각을 적고, 문자와 사진을 남기세요", "한 번이라도 어기면 신고할 수 있습니다."],
 					["증거가 제 말뿐인데 괜찮을까요", "다른 사람이 함께 본 것이 있으면 더 도움이 됩니다."]]},
@@ -74,55 +80,61 @@ static func pockets() -> Dictionary:
 			{"id": "voice:porridge", "title": "새로운 녹음", "when": "12월 5일 19:39", "seconds": 11, "sound": "memo_call", "lines": [[0.8, "(두드리는 소리 두 번.)"], [4.2, "가영아."], [6.2, "불 켜져 있잖아."]]},
 			{"id": "voice:kongi", "title": "콩이", "when": "2024년 10월 12일 18:20", "seconds": 9, "sound": "memo_paws", "lines": [[0.3, "(작은 발소리.)"], [3.4, "(숨소리.)"], [6.0, "콩이야, 여기."]]},
 		]},
-		"feed": {"title": "피드", "name": "콩이네", "short": "콩이", "about": "콩이랑 걷는 길.\n요즘은 혼자 걷는다.", "posts": [
-			{"id": "post:path", "title": "산책길 게시물", "scene": "gy_path", "when": "2026-12-06 20:42", "text": "오랜만에 들른 산책길. 목걸이는 언니가 가지고 있다.", "comments": []},
-			{"id": "post:blanket", "title": "콩이 게시물의 댓글", "scene": "gy_blanket", "when": "2024-10-18 19:15", "text": "담요 한 장이면 어디든 자기 자리다. 저녁이면 그 끝에 턱을 얹고 잔다.", "comments": [["서재현", "강아지 귀엽네요. 몇 살이에요?", "2026-11-12 23:48"]]},
-			{"id": "post:first", "title": "9월 26일 게시물", "scene": "lost_kongi", "when": "2024-09-26 17:30", "text": "우리 집에 온 날이라 간식 하나 더. 산책하고 들어와서 바로 뻗었다.", "comments": [["문나영", "발 털 좀 깎아 줘야겠네. 주말에 갈게.", "2024-09-26 18:04"]]},
-		]},
 		"news": _news(),
 		"bank": {"title": "은행", "brand": BANK, "login": "문*영", "visited": "12월 10일 23:01", "text": "bank"},
-		"delivery": {"title": "배달", "address": "중랑구 중화동", "others": "요청사항: 문 앞에 두고 벨 누르지 마세요", "note": "주문 내역은 석 달 동안 보관됩니다.",
-			"days": [
-				{"day": "12월 10일 목요일", "entries": [
-					{"time": "19:48", "title": "김치찌개 끓는 집", "menu": "김치찌개 1", "state": "배달 완료", "tile": ["letter", "찌", "#d8654f"], "items": [["김치찌개 1", 9500], ["공깃밥", 1000], ["배달비", 2500]], "total": 13000, "to": "중랑구 중화동", "ask": "문 앞에 두고 벨 누르지 마세요.", "stars": 5, "review": "이사 가도 생각날 것 같아요.", "answer": "이사 가세요? 가시는 동네에도 배달되면 좋겠네요."},
-				]},
-				{"day": "12월 6일 일요일", "entries": [
-					{"time": "18:05", "title": "새날죽집", "menu": "야채죽 1", "state": "취소됨", "tile": ["letter", "죽", "#b9b2a4"], "items": [["야채죽 1", 9000], ["배달비", 2500]], "total": 11500, "to": "중랑구 중화동", "ask": "문 앞에 두고 벨 누르지 마세요.", "cancelled": "주문하신 분이 1분 뒤에 취소했습니다.\n조리 전이라 전액 환불되었습니다."},
-					{"time": "18:07", "title": "초록그릇", "menu": "닭가슴살 샐러드 1", "state": "배달 완료", "tile": ["letter", "샐", "#7fa88b"], "items": [["닭가슴살 샐러드 1", 10900], ["배달비", 2500]], "total": 13400, "to": "중랑구 중화동", "ask": "문 앞에 두고 벨 누르지 마세요. 가신 뒤에 문자 주세요."},
-				]},
-				{"day": "11월 27일 금요일", "entries": [
-					{"time": "20:14", "title": "골목떡볶이", "menu": "떡볶이 2, 순대 1", "state": "배달 완료", "tile": ["letter", "떡", "#e2641f"], "items": [["떡볶이 2", 11000], ["순대 1", 5000], ["배달비", 2500]], "total": 18500, "to": "중랑구 중화동", "ask": "수저 두 벌 주세요. 언니가 왔어요!", "stars": 5, "review": "언니가 순대만 골라 먹었어요. 다음엔 순대 2로 할게요."},
-				]},
-			], "footer": "최근 주문은 모두 문 앞에 두고 벨을 누르지 말라고 되어 있습니다."},
-		"home": {"title": "스마트홈", "home": "가영이네", "place": "중랑구 중화동", "mode": "외출 모드", "since": "12월 11일 23:08부터",
-			"things": [["현관문", "닫힘", "door"], ["원격 열기", "꺼짐", "remote"], ["알림 받는 사람", "가영, 나영 언니", "people"]],
-			"log": [["12월 11일 23:08", "문 닫힘. 외출 모드로 바뀜"], ["12월 9일 23:31", "현관 번호를 바꿈"], ["12월 9일 22:19", "번호를 여러 번 틀림"], ["12월 5일 21:40", "현관 번호를 바꿈"]],
-			"note": "알림으로 보낸 것만 모아 보여 줍니다.",
-			"told": {
-				"mode": ["외출 모드", "외출 모드는 현관에서 번호를 눌러야 꺼집니다."],
-				"door": ["현관문", "외출 중에 문이 열리면 알림 받는 사람 모두에게 바로 알려 드립니다."],
-				"remote": ["원격 열기", "원격 열기는 집 안에서만 켤 수 있습니다."],
-				"people": ["알림 받는 사람", "가영 (이 휴대폰)\n나영 언니"]},
-			"records": {"home:log": {"title": "현관 알림 기록", "record": "12월 11일 23:08 문 닫힘. 외출 모드로 바뀜\n12월 9일 23:31 현관 번호를 바꿈\n12월 9일 22:19 번호를 여러 번 틀림\n12월 5일 21:40 현관 번호를 바꿈"}}},
-		"transit": {"title": "교통", "charged": 24500, "last": "마지막 승차 · 12월 11일 23:21 중화역", "note": "내릴 때 찍지 않은 기록은 다음 날 정리됩니다.",
-			"ticket": {"title": "서울 → 속초", "sub": "12월 12일 토요일 00:40 출발", "state": "출발함", "lines": [["구간", "서울 → 속초"], ["출발", "12월 12일 토요일 00:40"], ["좌석", "17번, 1명"], ["예매", "12월 10일 23:02"], ["환불", "출발한 뒤라 환불되지 않습니다"]]},
-			"days": [
-				{"day": "12월 11일 금요일", "entries": [
-					{"from": "중화역", "to": "내린 기록 없음", "on": "23:21", "off": "", "line": "지하철 7호선", "color": LINE_7, "fare": 1550},
-					{"from": "을지로4가역", "to": "중화역", "on": "21:12", "off": "21:50", "line": "지하철 2호선 · 건대입구 환승 · 7호선", "color": "#2f9e58", "fare": 1550},
-					{"from": "중화역", "to": "을지로4가역", "on": "07:58", "off": "08:37", "line": "지하철 7호선 · 건대입구 환승 · 2호선", "color": LINE_7, "fare": 1550},
-				]},
-				{"day": "12월 10일 목요일", "entries": [
-					{"from": "을지로4가역", "to": "중화역", "on": "18:33", "off": "19:11", "line": "지하철 2호선 · 건대입구 환승 · 7호선", "color": "#2f9e58", "fare": 1550},
-					{"from": "중화역", "to": "을지로4가역", "on": "07:57", "off": "08:35", "line": "지하철 7호선 · 건대입구 환승 · 2호선", "color": LINE_7, "fare": 1550},
-				]},
-				{"day": "12월 9일 수요일", "empty": "이용 내역이 없습니다.", "entries": []},
-				{"day": "12월 8일 화요일", "entries": [
-					{"from": "을지로4가역", "to": "중화역", "on": "19:02", "off": "19:41", "line": "지하철 2호선 · 건대입구 환승 · 7호선", "color": "#2f9e58", "fare": 1550},
-					{"from": "중화역", "to": "을지로4가역", "on": "07:59", "off": "08:38", "line": "지하철 7호선 · 건대입구 환승 · 2호선", "color": LINE_7, "fare": 1550},
-				]},
-			]},
-	}
+	}.merged(lifestyle_pockets())
+
+
+## The Japanese pilot loads only the four apps. The main Japanese story is a separate dataset.
+static func lifestyle_pockets(edition_id := "kr", locale_id := "ko") -> Dictionary:
+	var path := "res://data/lifestyle/jp/lost.json" if edition_id == "jp" else "res://data/lifestyle/lost.json"
+	var apps: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))["lifestyleApps"]
+	for app: Dictionary in apps.values():
+		app["locale_id"] = locale_id
+	return {"feed": _feed(apps["feed"], locale_id), "delivery": apps["delivery"],
+		"home": home_pocket(apps["smarthome"], locale_id), "transit": _transit(apps["transit"], locale_id)}
+
+
+
+static func _feed(feed: Dictionary, locale_id: String) -> Dictionary:
+	for post: Dictionary in feed["posts"]:
+		post["when"] = LifeApp.display_dated_time(post)
+		post["comments"] = post["comments"].map(func(comment: Dictionary) -> Array:
+			return [comment["author"], comment["text"], LifeApp.display_dated_time(comment)])
+	feed["requests"] = feed["requests"].map(func(request: Dictionary) -> Array:
+		return [request["handle"], LifeApp.display_date(request["date_parts"], false, locale_id)])
+	feed["activity"] = feed["activity"].map(func(event: Dictionary) -> Array:
+		return [event["text"], LifeApp.display_date(event["date_parts"], false, locale_id)])
+	return feed
+
+
+static func home_pocket(home: Dictionary, locale_id: String) -> Dictionary:
+	var since_format := "%sから" if locale_id == "ja" else str(TranslationServer.translate("%s부터", "smart home mode start"))
+	home["since"] = since_format % LifeApp.display_date_time(home["modeSince"], false, locale_id)
+	home["log"] = home["logs"].map(func(event: Dictionary) -> Array:
+		var caption: String = event["title"]
+		var detail: String = event.get("detail", "")
+		if not detail.is_empty():
+			caption = "%s · %s" % [caption, detail]
+		return [LifeApp.display_date_time(event, false, locale_id), caption, event.get("severity", "normal")])
+	var evidence: Dictionary = home["logsEvidence"]
+	var lines := PackedStringArray()
+	for entry: Array in home["log"]:
+		lines.append("%s %s" % [entry[0], entry[1]])
+	home["records"] = {evidence["evidenceId"]: {"title": evidence["shareLabel"], "record": "\n".join(lines)}}
+	return home
+
+
+static func _transit(transit: Dictionary, locale_id: String) -> Dictionary:
+	transit["title"] = transit["appName"]
+	var records := {}
+	for ticket in transit.get("tickets", []):
+		var evidence: Dictionary = ticket.get("evidence", {})
+		if evidence.has("evidenceId"):
+			records[evidence["evidenceId"]] = {"title": evidence["shareLabel"],
+				"record": "%s → %s\n%s · %s\n%s" % [ticket["departure"], ticket["arrival"], LifeApp.display_date_time(ticket["departAt"], true, locale_id), ticket["seat"], ticket["statusLabel"]]}
+	transit["records"] = records
+	return transit
 
 
 ## The bank app stops at its login. What she paid is in the bank's own texts.
@@ -140,7 +152,7 @@ static func _news() -> Dictionary:
 	return {"title": "뉴스",
 		"luck": {"sign": "소띠", "year": "1997년생", "text": "두고 온 것이 너를 대신해 말한다. 서두르지 말고, 문이 닫히기 전에 내릴 것.", "extra": "행운의 색 남색 · 피할 것 익숙한 길"},
 		"luck_morning": {"sign": "소띠", "year": "1997년생", "text": "밤새 켜 둔 것이 있다면 헛되지 않다. 처음 보는 사람이 네 편이 된다.", "extra": "행운의 색 은색 · 피할 것 빈속"},
-		"draft": {"text": "번호를 세 번 바꿔서 왔어요. 다 같은 사람인데, 그걸 아는 사람이 저밖에 없어요.", "when": "12월 10일 01:24, 「접근금지 뒤 번호 바꿔 연락해도 처벌 대상」에 쓰다 멈춤"},
+		"draft": {"article": "news:order", "text": "번호를 세 번 바꿔서 왔어요. 다 같은 사람인데, 그걸 아는 사람이 저밖에 없어요.", "when": "12월 10일 01:24에 쓰다 멈춤"},
 		"articles": [
 			{"id": "news:cold", "rank": 2, "near": true, "short": "중랑구, 아침까지 영하권", "paper": "새벽통신", "section": "날씨", "title": "중랑구, 아침까지 영하권", "by": "날씨팀", "when": "12월 11일 22:10", "scene": "life_gy_coat", "caption": "현관에 걸린 겨울 외투. 자료 사진", "body": "12일 새벽 중랑구의 기온은 영하 4도까지 내려간다. 하늘은 맑지만 찬 바람이 불어 체감 온도는 영하 8도 안팎이 되겠다.\n\n새벽에 밖에 오래 서 있어야 한다면 목과 손을 따로 감싸는 것이 좋다."},
 			{"id": "news:order", "rank": 1, "saved": "12월 10일 01:20에 저장", "short": "번호 바꿔 연락해도 처벌 대상", "paper": "나루일보", "section": "사회", "title": "접근금지 뒤 번호 바꿔 연락해도 처벌 대상", "by": "도은결 기자", "when": "12월 9일 18:00", "talk": 512, "body": "접근금지 결정을 받은 사람이 번호를 바꾸거나 다른 사람인 척 연락해도 결정을 어긴 것으로 본다.\n\n최근에는 가족이나 기관을 사칭해 안부와 위치를 묻는 일이 늘고 있다. 받는 사람은 여러 명에게 연락을 받는다고 느끼지만, 보낸 사람은 하나인 경우가 많다.\n\n경찰은 “문자와 통화 기록을 지우지 말고, 다른 사람과 함께 확인해 두는 것이 수사에 큰 도움이 된다”고 말했다.", "mark": "받는 사람은 여러 명에게 연락을 받는다고 느끼지만, 보낸 사람은 하나인 경우가 많다.", "marked": "12월 10일 01:21에 밑줄", "poll": {"ask": "모르는 번호가 가족이라고 하면 어떻게 하시나요?", "options": [["전화를 끊고 다시 건다", 41], ["가족만 아는 것을 묻는다", 38], ["일단 믿는다", 21]], "after": ["다시 건다는 분은 2,310명입니다.", "가족만 아는 것을 묻는 분은 2,142명입니다.", "일단 믿는 분은 당신까지 1,184명입니다."]}, "comments": [

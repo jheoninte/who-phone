@@ -3,6 +3,8 @@ extends TouchArea
 
 enum Stage { COVER, PASSCODE, EMERGENCY, MEDICAL }
 
+signal woken
+
 var os: PhoneShell
 var stage := Stage.COVER
 var asleep := true
@@ -11,6 +13,8 @@ var pad: LockPad
 var _cover: Control
 var _wall: Control
 var _clock: Label
+var _minutes: Label
+var _pin_hint: Label
 var _date: Label
 var _hint: Label
 var _list: Control
@@ -41,6 +45,10 @@ func setup(shell: PhoneShell) -> void:
 	_dim.size = size
 	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dim)
+	if os.android_theme:
+		var seed := Color.from_string(CaseFile.current.device_visual.get("accentSeed", ""), OsThemeManager.PRIMARY)
+		Ui.gradient(self, Rect2(Vector2.ZERO, size), Color(seed.darkened(0.4), 0.93), Color(seed, 0.88))
+		move_child(_dim, -1)
 	_cover = Ui.layer(self)
 	_date = Ui.label(_cover, "", Rect2(0, 76, Ui.W, 30), 20, Color(1, 1, 1, 0.92), 600, HORIZONTAL_ALIGNMENT_CENTER)
 	_clock = Ui.label(_cover, "", Rect2(0, 92, Ui.W, 116), 88, Color(1, 1, 1, 0.94), 500, HORIZONTAL_ALIGNMENT_CENTER)
@@ -51,6 +59,10 @@ func setup(shell: PhoneShell) -> void:
 	_round_tool("camera", Ui.W - 46 - 52, func() -> void: ask_passcode({"app": "camera"}))
 	_hint = Ui.label(_cover, "위로 쓸어올려 열기", Rect2(0, 786, Ui.W, 24), 15, Color(1, 1, 1, 0.9), 500, HORIZONTAL_ALIGNMENT_CENTER)
 	_hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	if os.android_theme:
+		_hint.text = GamePreferences.ui("android.swipeToUnlock")
+		_minutes = Ui.label(_cover, "", Rect2(0, 300, Ui.W, 172), 150, OsThemeManager.CONTAINER, 500, HORIZONTAL_ALIGNMENT_CENTER)
+		_fingerprint(_tools, 676, func() -> void: ask_passcode({}))
 	_pass = Ui.layer(self)
 	_pass.visible = false
 	_padlock = Ui.blank(self, Rect2(Ui.W * 0.5 - 12, 46, 24, 26))
@@ -77,9 +89,37 @@ func refresh() -> void:
 		if asleep:
 			wake()
 			return
-		ask_passcode(notice))
+		ask_passcode(notice), OsThemeManager.TILE if os.android_theme else Color(0.17, 0.19, 0.27, 0.8))
 	_list.size.y = tall
 	_list.position.y = (728.0 if shy else 712.0) - tall
+	if os.android_theme:
+		_refresh_android_clock(shown.size() > 1, tall)
+
+
+func _refresh_android_clock(compact: bool, notice_height: float) -> void:
+	_date.text = OsThemeManager.at_a_glance()
+	_date.position = Vector2(28, 84)
+	_date.size.x = Ui.W - 56
+	_date.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if compact else HORIZONTAL_ALIGNMENT_CENTER
+	_clock.position = Vector2(28, 113) if compact else Vector2(0, 175)
+	_clock.add_theme_font_size_override("font_size", 53 if compact else 150)
+	_clock.size = Vector2(Ui.W - 56, 76) if compact else Vector2(Ui.W, 172)
+	_clock.text = StoryClock.clock_text() if compact else "%02d" % StoryClock.hour
+	_clock.add_theme_color_override("font_color", OsThemeManager.CONTAINER)
+	_minutes.text = "%02d" % StoryClock.minute
+	_minutes.visible = not compact
+	_list.position.y = maxf(196.0, 655.0 - notice_height)
+
+
+func _fingerprint(parent: Control, y: float, action: Callable) -> void:
+	var button := Ui.touch(parent, Rect2(Ui.W * 0.5 - 24, y, 48, 48), action)
+	Ui.panel(button, Rect2(0, 0, 48, 48), OsThemeManager.TILE, 24).show_behind_parent = true
+	button.draw.connect(func() -> void:
+		var tone := OsThemeManager.CONTAINER
+		for radius in [5.0, 9.0, 13.0]:
+			button.draw_arc(Vector2(24, 25), radius, PI * 0.87, TAU * 1.03, 24, tone, 1.3, true)
+		button.draw_arc(Vector2(24, 25), 2, 0.2, PI * 0.78, 10, tone, 1.3, true))
 
 
 func sleep() -> void:
@@ -89,16 +129,19 @@ func sleep() -> void:
 
 
 func wake() -> void:
+	var was_asleep := asleep
 	asleep = false
 	## The picture settles back while the light comes up, and the clock rises into place.
 	_wall.pivot_offset = size * 0.5
 	_wall.scale = Vector2.ONE * 1.09
 	create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).tween_property(_wall, "scale", Vector2.ONE, 0.9)
 	for part: Label in [_clock, _date]:
-		var home := 92.0 if part == _clock else 76.0
+		var home := part.position.y if os.android_theme else (92.0 if part == _clock else 76.0)
 		part.position.y = home + 12.0
 		create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).tween_property(part, "position:y", home, 0.6)
 	_animate_light(0.0, 1.0, 0.45)
+	if was_asleep:
+		woken.emit()
 
 
 func show_cover() -> void:
@@ -240,19 +283,26 @@ func _glide(from: float, to: float, done: Callable) -> void:
 
 func _build_pass() -> void:
 	Ui.clear(_pass)
-	Ui.blurred_wall(_pass, 0.5)
+	if os.android_theme:
+		Ui.panel(_pass, Rect2(Vector2.ZERO, size), OsThemeManager.DARK)
+	else:
+		Ui.blurred_wall(_pass, 0.5)
 	pad = LockPad.new()
 	_pass.add_child(pad)
-	pad.build("암호 입력", CaseFile.current.passcode, "암호가 틀렸습니다", true, os.sound)
+	pad.build(GamePreferences.ui("passcode.enterPasscode"), CaseFile.current.passcode, GamePreferences.ui("passcode.wrongDefault"), true, os.sound, 76.0, os.android_theme)
 	pad.decoys = CaseFile.current.decoys.get("lock", {})
 	pad.position.y = 150
 	pad.accepted.connect(os.unlock)
 	pad.rejected.connect(func(count: int) -> void:
 		Analytics.track("unlock_fail", CaseFile.current.id, str(count))
 		if count >= 2 and not pad.decoys.has(pad.last_try):
-			pad._title.text = "긴급에서 의료 정보를 볼 수 있습니다")
-	Ui.text_button(_pass, "긴급", Rect2(34, 752, 90, 40), Color.WHITE, _open_emergency, 17)
-	Ui.text_button(_pass, "취소", Rect2(Ui.W - 124, 752, 90, 40), Color.WHITE, back, 17)
+			pad._title.text = GamePreferences.ui("passcode.medicalIdHint"))
+	Ui.text_button(_pass, GamePreferences.ui("passcode.emergencyButton"), Rect2(34, 752, 90, 40), Color.WHITE, _open_emergency, 17)
+	Ui.text_button(_pass, GamePreferences.ui("common.cancel"), Rect2(Ui.W - 124, 752, 90, 40), Color.WHITE, back, 17)
+	if os.android_theme:
+		_fingerprint(_pass, 656, func() -> void: _pin_hint.show())
+		_pin_hint = Ui.label(_pass, GamePreferences.ui("passcode.pixelFingerprintHint"), Rect2(16, 709, Ui.W - 32, 27), 15, OsThemeManager.CONTAINER, 500, HORIZONTAL_ALIGNMENT_CENTER)
+		_pin_hint.hide()
 	os.passcode_ad(_pass, true, 64.0, CaseFile.current.passcode)
 
 
@@ -283,32 +333,34 @@ func _close_sheet(animated: bool) -> void:
 func _open_emergency() -> void:
 	stage = Stage.EMERGENCY
 	_open_sheet(Color("0b0b0d"))
-	Ui.label(_sheet, "긴급 통화", Rect2(0, 66, Ui.W, 34), 20, Color.WHITE, 600, HORIZONTAL_ALIGNMENT_CENTER)
+	var title := GamePreferences.ui("passcode.emergencyTitle")
+	var police := "110" if CaseFile.current.edition_id == "jp" else "112"
+	Ui.label(_sheet, title, Rect2(0, 66, Ui.W, 34), 20, Color.WHITE, 600, HORIZONTAL_ALIGNMENT_CENTER)
 	var line := Ui.label(_sheet, "", Rect2(20, 116, Ui.W - 40, 54), 36, Color.WHITE, 400, HORIZONTAL_ALIGNMENT_CENTER)
-	var note := Ui.para(_sheet, "112 또는 119", Vector2(40, 170), Ui.W - 80, 14, Color(1, 1, 1, 0.55), 400, HORIZONTAL_ALIGNMENT_CENTER)
+	var note := Ui.para(_sheet, GamePreferences.ui("passcode.emergencyNumbers", {"police": police}), Vector2(40, 170), Ui.W - 80, 14, Color(1, 1, 1, 0.55), 400, HORIZONTAL_ALIGNMENT_CENTER)
 	DialPad.build(_sheet, 206, true, func(digit: String) -> void:
 		os.sound.tone(digit)
 		if line.text.length() < 11:
 			line.text += digit)
 	var call_key := Ui.touch(_sheet, Rect2(Ui.W * 0.5 - 37, 590, 74, 74), func() -> void:
-		if line.text == "112" or line.text == "119":
-			os.call_out(line.text, "긴급 통화", "게임 속 전화라 실제로 걸리지 않습니다")
+		if line.text == police or line.text == "119":
+			os.call_out(line.text, title, GamePreferences.ui("passcode.emergencySimulation"))
 		elif line.text != "":
-			note.text = "긴급 번호만 걸 수 있습니다."
+			note.text = GamePreferences.ui("passcode.emergencyOnly")
 			line.text = "")
 	Ui.panel(call_key, Rect2(0, 0, 74, 74), Ui.GREEN, 37)
 	Ui.symbol(call_key, "phone", Rect2(20, 20, 34, 34))
 	var medical := Ui.touch(_sheet, Rect2(24, 742, 130, 44), _open_medical)
 	Ui.panel(medical, Rect2(0, 4, 130, 36), Color("c9302a"), 18)
 	Ui.symbol(medical, "heart", Rect2(16, 13, 18, 18))
-	Ui.label(medical, "의료 정보", Rect2(40, 4, 84, 36), 15, Color.WHITE, 600)
-	Ui.text_button(_sheet, "취소", Rect2(Ui.W - 110, 742, 90, 44), Color.WHITE, back)
+	Ui.label(medical, GamePreferences.ui("passcode.medicalIdButton"), Rect2(40, 4, 84, 36), 15, Color.WHITE, 600)
+	Ui.text_button(_sheet, GamePreferences.ui("common.cancel"), Rect2(Ui.W - 110, 742, 90, 44), Color.WHITE, back)
 
 
 func _open_medical() -> void:
 	stage = Stage.MEDICAL
 	_open_sheet(Ui.PAPER)
 	MedicalCard.build(_sheet, 112)
-	Ui.label(_sheet, "의료 정보", Rect2(90, 60, Ui.W - 180, 34), 17, Ui.INK, 600, HORIZONTAL_ALIGNMENT_CENTER)
-	Ui.text_button(_sheet, "완료", Rect2(Ui.W - 84, 58, 72, 38), Ui.BLUE, back, 17, 600)
+	Ui.label(_sheet, GamePreferences.ui("passcode.medicalIdButton"), Rect2(90, 60, Ui.W - 180, 34), 17, Ui.INK, 600, HORIZONTAL_ALIGNMENT_CENTER)
+	Ui.text_button(_sheet, GamePreferences.ui("common.done"), Rect2(Ui.W - 84, 58, 72, 38), Ui.BLUE, back, 17, 600)
 	os.run.saw_medical = true

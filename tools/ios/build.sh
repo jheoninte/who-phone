@@ -2,19 +2,21 @@
 # Makes the iPhone app from the current checkout. macOS with Xcode only.
 #
 #   tools/ios/build.sh              export, archive and check
+#   tools/ios/build.sh --release    run the release gate, then archive locally
 #   tools/ios/build.sh --validate   and ask Apple to validate it
 #   tools/ios/build.sh --upload     and validate it, then upload it to TestFlight
 #
 # TEAM_ID=...   the Apple team ID. Not needed when export_presets.cfg already has it on this Mac.
 #               Never commit it: this repository is public.
 # GODOT=...     the Godot 4.8 binary
+# FIREBASE_PLIST=...   private local iOS config, default ios/firebase/GoogleService-Info.plist
 #
 # Signing is automatic, with the Apple account that is signed in to Xcode. There is no key file.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 MODE=${1:-}
-case $MODE in ""|--validate|--upload) ;; *) sed -n '2,14p' "$0"; exit 2 ;; esac
+case $MODE in ""|--release|--validate|--upload) ;; *) sed -n '2,14p' "$0"; exit 2 ;; esac
 PRESETS=export_presets.cfg
 PLIST=/usr/libexec/PlistBuddy
 
@@ -26,12 +28,21 @@ fi
 [ -n "${GODOT:-}" ] || { echo "Set GODOT to the Godot 4.8 binary."; exit 1; }
 "$GODOT" --version | grep -q '^4\.8\.' || { echo "$GODOT is not Godot 4.8."; exit 1; }
 
+if [ -n "$MODE" ]; then
+	GODOT="$GODOT" bash tools/release_gate.sh
+fi
+
 value() { sed -n "s|^$1=\"\(.*\)\"|\1|p" $PRESETS | head -1; }
 TEAM_ID=${TEAM_ID:-$(value application/app_store_team_id)}
 [ -n "$TEAM_ID" ] || { echo "Set TEAM_ID to the Apple team ID."; exit 1; }
 VERSION=$(value application/short_version)
 BUILD=$(sed -n '/^name="iOS"/,$ s|^application/version="\(.*\)"|\1|p' $PRESETS | head -1)
 BUNDLE=$(value application/bundle_identifier)
+FIREBASE_PLIST=${FIREBASE_PLIST:-ios/firebase/GoogleService-Info.plist}
+if [ -n "$MODE" ] && [ ! -f "$FIREBASE_PLIST" ]; then
+	echo "Firebase config missing. Set FIREBASE_PLIST to this game's GoogleService-Info.plist."
+	exit 1
+fi
 for lib in ios/plugins/admob/poing-godot-admob-ads ios/plugins/ios-in-app-purchase/ios-in-app-purchase; do
 	[ -d "$lib.release.xcframework" ] || { echo "$lib is missing. Run tools/ios/build_plugins.sh."; exit 1; }
 done
@@ -63,6 +74,10 @@ sed -i '' "s|^application/app_store_team_id=.*|application/app_store_team_id=\"$
 grep -E 'ERROR|WARNING' "$dir/export.log" || true
 [ -d "$dir/who-phone.xcodeproj" ] || { echo "Godot made no Xcode project. See $dir/export.log."; exit 1; }
 
+if [ -f "$FIREBASE_PLIST" ]; then
+	ruby tools/ios/configure_firebase.rb "$dir/who-phone.xcodeproj" "$FIREBASE_PLIST" "$BUNDLE"
+fi
+
 echo "== archive"
 xcodebuild archive -project "$dir/who-phone.xcodeproj" -scheme who-phone -configuration Release \
 	-destination generic/platform=iOS -archivePath "$archive" -derivedDataPath build/dd-archive \
@@ -87,6 +102,15 @@ same SKAdNetwork "$($PLIST -c 'Print SKAdNetworkItems' "$info" | grep -c skadnet
 binary=$app/$($PLIST -c 'Print CFBundleExecutable' "$info")
 has "purchase plugin" "$(strings - "$binary" | grep -c IOSInAppPurchase || true)"
 has "ad plugin" "$(strings - "$binary" | grep -c PoingGodotAdMobNativeCell || true)"
+if [ -f "$FIREBASE_PLIST" ]; then
+	firebase_config="$app/GoogleService-Info.plist"
+	same "Firebase bundle" "$($PLIST -c 'Print BUNDLE_ID' "$firebase_config")" "$BUNDLE"
+	archived_id=$("$PLIST" -c 'Print GOOGLE_APP_ID' "$firebase_config")
+	local_id=$("$PLIST" -c 'Print GOOGLE_APP_ID' "$FIREBASE_PLIST")
+	[ "$archived_id" = "$local_id" ] || { echo "The archive has a different Firebase app configuration."; exit 1; }
+	has "Firebase SDK bridge" "$(strings - "$binary" | grep -c SusininFirebaseAnalytics || true)"
+	has "Godot Firebase bridge (rebuild AdMob plugin if missing)" "$(strings - "$binary" | grep -c firebase_log_event || true)"
+fi
 codesign --verify --deep --strict "$app" && echo "ok   signature"
 du -sh "$app"
 
@@ -95,7 +119,7 @@ send() { # method folder
 	sed -e "s|TEAM_ID|$TEAM_ID|" -e "s|METHOD|$1|" tools/ios/ExportOptions.plist > "$dir/$1.plist"
 	xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$dir/$1.plist" -exportPath "build/$2-$BUILD" -allowProvisioningUpdates
 }
-if [ -n "$MODE" ]; then
+if [ "$MODE" = --validate ] || [ "$MODE" = --upload ]; then
 	echo "== validate"
 	send validation validate
 fi

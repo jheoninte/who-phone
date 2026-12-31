@@ -29,7 +29,8 @@ func present(card: Dictionary, action_text: String, action: Callable, last := fa
 	show.tween_property(self, "modulate:a", 1.0, 1.1)
 	var title := Ui.label(_stack, card["title"], Rect2(32, 132, Ui.W - 64, 46), 32, Color.WHITE, 600)
 	_reveal(show, title)
-	var pan := Pan.make(_stack, Rect2(0, 198, Ui.W, 438))
+	var rewind := str(card.get("rewind", ""))
+	var pan := Pan.make(_stack, Rect2(0, 198, Ui.W, 438 if rewind.is_empty() else 386))
 	var y := 0.0
 	var paragraphs := str(card["body"]).split("\n\n")
 	for index in paragraphs.size():
@@ -40,12 +41,15 @@ func present(card: Dictionary, action_text: String, action: Callable, last := fa
 		_reveal(show, text)
 		y += text.size.y + 20.0
 	pan.set_extent(y + 12.0)
+	if not rewind.is_empty():
+		var label := GamePreferences.ui("ending.rewindMorningCta" if rewind == "morning" else "ending.rewindNightCta")
+		_reveal(show, Ui.text_button(_stack, label, Rect2(32, 590, Ui.W - 64, 46), RecordCard.BRASS, os.ask_rewind.bind(rewind), 16, 600))
 	if str(card.get("note", "")) != "":
 		_reveal(show, Ui.label(_stack, card["note"], Rect2(32, 644, Ui.W - 64, 22), 13, Color(1, 1, 1, 0.5)))
 	var go := Ui.fill_button(_stack, action_text, Rect2(32, 676, Ui.W - 64, 52), Color(1, 1, 1, 0.16), func() -> void: _dismiss(action))
 	_reveal(show, go)
 	if last:
-		var links := [["기록 카드", open_card], ["다른 결말 보기", open_record], ["사건 목록" if second == "" else second, os.put_down if second == "" else func() -> void: _dismiss(second_action)]]
+		var links := [[GamePreferences.ui("ending.recordCard"), open_card], [GamePreferences.ui("ending.openEndings"), open_record], [GamePreferences.ui("ending.caseListButton") if second == "" else second, os.put_down if second == "" else func() -> void: _dismiss(second_action)]]
 		var part := (Ui.W - 48) / links.size()
 		for i in links.size():
 			_reveal(show, Ui.text_button(_stack, links[i][0], Rect2(24 + i * part, 738, part, 44), Color(1, 1, 1, 0.7), links[i][1], 15))
@@ -62,12 +66,18 @@ func name_plate(plate: Dictionary, next_text: String, done: Callable) -> void:
 	var full := Vector2(806, 1075)
 	var at: Rect2 = plate["at"]
 	var middle := (at.get_center() - Vector2(0, 62)) * full.x / 876.0
+	if plate.has("photo_size"):
+		var source: Vector2 = plate["photo_size"]
+		full = source * 1.05
+		middle = (at.get_center() - Vector2(0, 22)) * full.x / source.x
 	var door := PhotoScene.make(frame, plate["scene"], Rect2(frame.size * 0.5 - middle, full))
-	var words := Ui.para(_stack, "302호 문패 아래에 붙을 작은 문패입니다.\n이름을 적어 주세요.", Vector2(32, 344), Ui.W - 64, 16, Color(0.86, 0.88, 0.93), 400, HORIZONTAL_ALIGNMENT_CENTER, 3)
+	var japanese := GamePreferences.language == "ja"
+	var prompt := GamePreferences.ui("keyboard.plateScenePrompt")
+	var words := Ui.para(_stack, prompt, Vector2(32, 344), Ui.W - 64, 16, Color(0.86, 0.88, 0.93), 400, HORIZONTAL_ALIGNMENT_CENTER, 3)
 	var field := LineEdit.new()
-	field.max_length = 8
-	field.text = EndingRecord.plate_name()
-	field.placeholder_text = "이름 또는 별명"
+	field.max_length = 10 if japanese else 8
+	field.text = EndingRecord.plate_name(CaseFile.current.edition_id)
+	field.placeholder_text = GamePreferences.ui("keyboard.doorplatePlaceholder")
 	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	field.context_menu_enabled = false
 	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -85,32 +95,32 @@ func name_plate(plate: Dictionary, next_text: String, done: Callable) -> void:
 		field.release_focus()
 		row.visible = false
 		Ui.clear(buttons)
-		var who := EndingRecord.plate_name()
-		words.text = "302호, %s." % who if who != "" else "이름 없는 문패도 그대로 붙어 있습니다."
+		var who := EndingRecord.plate_name(CaseFile.current.edition_id)
+		words.text = GamePreferences.ui("keyboard.plateBlank") if who.is_empty() else GamePreferences.ui("keyboard.plateNamed", {"name": who})
 		Ui.fill_button(buttons, next_text, Rect2(32, 676, Ui.W - 64, 52), Color(1, 1, 1, 0.16), func() -> void: _dismiss(done))
 	var carve := func(_typed := "") -> void:
 		var who := field.text.strip_edges()
 		if who == "":
 			return
-		EndingRecord.keep_plate(who)
+		EndingRecord.keep_plate(who, CaseFile.current.edition_id)
 		door.queue_redraw()
 		os.sound.play("lid", -8.0)
-		Input.vibrate_handheld(40)
+		GamePreferences.vibrate(40)
 		finish.call()
 	field.text_submitted.connect(carve)
 	## Someone who has already told 서윤 their name finds it on the plate.
-	if os.run.told_name and EndingRecord.plate_name() != "":
+	if os.run.told_name and EndingRecord.plate_name(CaseFile.current.edition_id) != "":
 		finish.call()
-		Ui.text_button(buttons, "이름 고치기", Rect2(64, 402, Ui.W - 128, 40), Color(1, 1, 1, 0.7), func() -> void:
+		Ui.text_button(buttons, GamePreferences.ui("keyboard.plateEdit"), Rect2(64, 402, Ui.W - 128, 40), Color(1, 1, 1, 0.7), func() -> void:
 			os.run.told_name = false
 			name_plate(plate, next_text, done), 16)
 		return
-	Ui.fill_button(buttons, "새기기", Rect2(64, 460, Ui.W - 128, 46), Ui.BLUE, carve)
-	Ui.text_button(buttons, "이름 없이 두기", Rect2(64, 516, Ui.W - 128, 40), Color(1, 1, 1, 0.7), func() -> void:
-		EndingRecord.keep_plate("")
+	Ui.fill_button(buttons, GamePreferences.ui("keyboard.plateCarve"), Rect2(64, 460, Ui.W - 128, 46), Ui.BLUE, carve)
+	Ui.text_button(buttons, GamePreferences.ui("keyboard.plateSkip"), Rect2(64, 516, Ui.W - 128, 40), Color(1, 1, 1, 0.7), func() -> void:
+		EndingRecord.keep_plate("", CaseFile.current.edition_id)
 		door.queue_redraw()
 		finish.call(), 16)
-	Ui.label(buttons, "이름은 이 기기에만 저장됩니다.", Rect2(32, 562, Ui.W - 64, 22), 13, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_CENTER)
+	Ui.label(buttons, GamePreferences.ui("keyboard.doorplateLocalNotice"), Rect2(32, 562, Ui.W - 64, 22), 13, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 ## The letter that comes after every ending, as a card of its own.
@@ -133,7 +143,7 @@ func _open_letter() -> void:
 	Ui.clear(_record)
 	_paper(_record)
 	Ui.fill_button(_record, CaseFile.current.epilogue["next"], Rect2(32, 700, Ui.W - 64, 50), Color(1, 1, 1, 0.16), os.director.on_to_the_next)
-	Ui.text_button(_record, "닫기", Rect2(32, 754, Ui.W - 64, 44), Color(1, 1, 1, 0.7), func() -> void:
+	Ui.text_button(_record, GamePreferences.ui("common.close"), Rect2(32, 754, Ui.W - 64, 44), Color(1, 1, 1, 0.7), func() -> void:
 		var over := _over_card
 		open_record()
 		_over_card = over, 16)
@@ -142,41 +152,51 @@ func _open_letter() -> void:
 
 func _paper(parent: Control) -> void:
 	var case := CaseFile.current
-	var said := case.letter(EndingRecord.plate_name())
+	var said := case.letter(EndingRecord.plate_name(CaseFile.current.edition_id))
 	EndingRecord.open_letter(case)
 	Ui.label(parent, said["title"], Rect2(28, 62, Ui.W - 56, 34), 24, Color.WHITE, 600)
-	Ui.label(parent, "보낸 사람 " + said["from"], Rect2(28, 96, Ui.W - 56, 22), 14, Color(1, 1, 1, 0.55))
+	Ui.label(parent, GamePreferences.ui("ending.sender", {"name": said["from"]}), Rect2(28, 96, Ui.W - 56, 22), 14, Color(1, 1, 1, 0.55))
 	var sheet := Ui.panel(parent, Rect2(20, 130, Ui.W - 40, 552), Color("f3eee3"), 6)
 	var pan := Pan.make(sheet, Rect2(0, 0, Ui.W - 40, 552))
 	pan.name = "Letter"
 	var y := 30.0
-	for part in str(said["body"]).replace("\r\n", "\n").split("\n\n"):
-		var after := part.begins_with("추신")
-		if after:
+	var paragraphs: Array = said.get("paragraphs", [])
+	if not said.has("paragraphs"):
+		var lines := str(said["body"]).replace("\r\n", "\n").split("\n\n")
+		for index in lines.size():
+			paragraphs.append({"text": lines[index], "kind": "ps" if index == said.get("postscript_at", -1) else ""})
+	for part: Dictionary in paragraphs:
+		if part.get("kind", "") == "ps":
 			Ui.panel(pan.content, Rect2(26, y + 4, 40, 1), Color(0.17, 0.16, 0.14, 0.35))
+			if part.get("show_label", true) and said.has("paragraphs"):
+				Ui.label(pan.content, GamePreferences.ui("ending.psPrefix"), Rect2(78, y - 6, 92, 22), 12, Color("2b2925"), 600)
 			y += 26.0
-		y += Ui.para(pan.content, part, Vector2(26, y), Ui.W - 92, 17, Color("2b2925"), 400, HORIZONTAL_ALIGNMENT_LEFT, 7).size.y + 20.0
+		y += Ui.para(pan.content, part["text"], Vector2(26, y), Ui.W - 92, 17, Color("2b2925"), 400, HORIZONTAL_ALIGNMENT_LEFT, 7).size.y + 20.0
 	pan.set_extent(y + 16.0)
 
 
 func open_record() -> void:
 	_over_card = visible
+	_build_record()
+
+
+func _build_record() -> void:
 	_stack.visible = false
 	Ui.clear(_record)
 	var ids := EndingRecord.seen_in(CaseFile.current)
-	Ui.label(_record, "결말 기록", Rect2(28, 72, Ui.W - 56, 46), 32, Color.WHITE, 600)
-	Ui.label(_record, "%d개 중 %d개를 봤습니다." % [CaseFile.current.ending_ids().size(), ids.size()], Rect2(28, 118, Ui.W - 56, 24), 15, Color(1, 1, 1, 0.6))
+	Ui.label(_record, GamePreferences.ui("ending.caseBoardButton"), Rect2(28, 72, Ui.W - 56, 46), 32, Color.WHITE, 600)
+	Ui.label(_record, GamePreferences.ui("ending.board.endingsSection", {"seen": ids.size(), "total": CaseFile.current.ending_ids().size()}), Rect2(28, 118, Ui.W - 56, 24), 15, Color(1, 1, 1, 0.6))
 	var letters := not CaseFile.current.letter("").is_empty()
-	_branch(150 if letters else 162, "그날 밤의 물음", "night", ids)
-	_branch(386 if letters else 420, "아침의 물음", "morning", ids)
+	_branch(150 if letters else 162, GamePreferences.ui("ending.board.nightRow"), "night", ids)
+	_branch(386 if letters else 420, GamePreferences.ui("ending.board.morningRow"), "morning", ids)
 	if letters:
 		_letter_row(626)
-	Ui.fill_button(_record, "닫기", Rect2(28, 692, Ui.W - 56, 48), Color(1, 1, 1, 0.16), _close_record)
-	var links := [["처음부터", os.ask_restart], ["사건 목록", os.put_down]]
+	Ui.fill_button(_record, GamePreferences.ui("common.close"), Rect2(28, 692, Ui.W - 56, 48), Color(1, 1, 1, 0.16), _close_record)
+	var links := [[GamePreferences.ui("common.restart"), os.ask_restart], [GamePreferences.ui("ending.caseListButton"), os.put_down]]
 	if PeopleCards.ready(CaseFile.current):
-		links.append(["인물 정리", _open_people])
+		links.append([GamePreferences.ui("ending.board.charactersSection"), _open_people])
 	if os.run.is_over():
-		links.append(["기록 카드", open_card])
+		links.append([GamePreferences.ui("ending.recordCard"), open_card])
 	var part := (Ui.W - 56) / links.size()
 	for i in links.size():
 		Ui.text_button(_record, links[i][0], Rect2(28 + i * part, 750, part, 44), Color(1, 1, 1, 0.6), links[i][1], 15)
@@ -204,9 +224,9 @@ func open_card() -> void:
 	var share := func() -> void:
 		var told: String = await RecordCard.share(self, os.run)
 		if told != "":
-			os.alert.present("기록 카드", told, [["확인", Callable()]])
-	Ui.fill_button(_record, "공유하기", Rect2(28, 680, Ui.W - 56, 50), Color(1, 1, 1, 0.16), share)
-	Ui.text_button(_record, "닫기", Rect2(28, 740, Ui.W - 56, 44), Color(1, 1, 1, 0.7), _close_record, 16)
+			os.alert.present(GamePreferences.ui("ending.recordCard"), told, [[GamePreferences.ui("common.confirm"), Callable()]])
+	Ui.fill_button(_record, GamePreferences.ui("common.share"), Rect2(28, 680, Ui.W - 56, 50), Color(1, 1, 1, 0.16), share)
+	Ui.text_button(_record, GamePreferences.ui("common.close"), Rect2(28, 740, Ui.W - 56, 44), Color(1, 1, 1, 0.7), _close_record, 16)
 	_show_record()
 
 
@@ -221,10 +241,10 @@ func _show_record() -> void:
 
 func _open_people() -> void:
 	Ui.clear(_record)
-	Ui.label(_record, "인물 정리", Rect2(24, 64, Ui.W - 48, 46), 30, Color.WHITE, 600)
+	Ui.label(_record, GamePreferences.ui("ending.board.charactersSection"), Rect2(24, 64, Ui.W - 48, 46), 30, Color.WHITE, 600)
 	PeopleCards.build(_record, CaseFile.current, Vector2(24, 120), Ui.W - 48, 1, 140.0, func(card: Control, text: String, spot: Rect2, _id: String) -> void:
 		Ui.fill_button(card, text, spot, Color(1, 1, 1, 0.12), os.put_down))
-	Ui.fill_button(_record, "닫기", Rect2(28, 742, Ui.W - 56, 48), Color(1, 1, 1, 0.16), func() -> void:
+	Ui.fill_button(_record, GamePreferences.ui("common.close"), Rect2(28, 742, Ui.W - 56, 48), Color(1, 1, 1, 0.16), func() -> void:
 		var over := _over_card
 		open_record()
 		_over_card = over)
@@ -236,8 +256,8 @@ func open_facts() -> void:
 	_over_card = visible
 	_stack.visible = false
 	Ui.clear(_record)
-	Ui.label(_record, "확인한 사실", Rect2(28, 72, Ui.W - 56, 46), 32, Color.WHITE, 600)
-	Ui.label(_record, "이 폰에서 직접 보고 들은 것만 적힙니다.", Rect2(28, 118, Ui.W - 56, 24), 15, Color(1, 1, 1, 0.6))
+	Ui.label(_record, GamePreferences.ui("controlCenter.tabFacts"), Rect2(28, 72, Ui.W - 56, 46), 32, Color.WHITE, 600)
+	Ui.label(_record, GamePreferences.ui("ending.factsNote"), Rect2(28, 118, Ui.W - 56, 24), 15, Color(1, 1, 1, 0.6))
 	var pan := Pan.make(_record, Rect2(0, 156, Ui.W, 560))
 	var y := 0.0
 	var who := ""
@@ -249,7 +269,7 @@ func open_facts() -> void:
 			y += 30.0
 		y += Ui.para(pan.content, fact[1], Vector2(28, y), Ui.W - 56, 16, Color(0.86, 0.88, 0.93), 400, HORIZONTAL_ALIGNMENT_LEFT, 3).size.y + 8.0
 	pan.set_extent(y + 20.0)
-	Ui.fill_button(_record, "닫기", Rect2(28, 742, Ui.W - 56, 48), Color(1, 1, 1, 0.16), _close_record)
+	Ui.fill_button(_record, GamePreferences.ui("common.close"), Rect2(28, 742, Ui.W - 56, 48), Color(1, 1, 1, 0.16), _close_record)
 	_show_record()
 
 
@@ -260,9 +280,9 @@ func _letter_row(y: float) -> void:
 	var row := Ui.touch(_record, Rect2(28, y, Ui.W - 56, 50), _open_letter if come else Callable(), TouchArea.Feedback.SHADE if come else TouchArea.Feedback.NONE)
 	row.shade_radius = 14.0
 	Ui.panel(row, Rect2(0, 0, Ui.W - 56, 50), Color(0.95, 0.93, 0.89, 0.16) if come else Color(1, 1, 1, 0.07), 14).show_behind_parent = true
-	Ui.label(row, case.letter("")["title"] if come else "아직 오지 않은 편지", Rect2(16, 0, 190, 50), 16, Color.WHITE if come else Color(1, 1, 1, 0.38), 500 if come else 400)
-	var side := "읽지 않음" if EndingRecord.letter_waiting(case) else "다시 읽기"
-	Ui.label(row, side if come else "결말을 모두 보면 도착", Rect2(170, 0, row.size.x - 186, 50), 13, RecordCard.BRASS if come else Color(1, 1, 1, 0.38), 400, HORIZONTAL_ALIGNMENT_RIGHT)
+	Ui.label(row, case.letter("")["title"] if come else GamePreferences.ui("ending.letterMissing"), Rect2(16, 0, 190, 50), 16, Color.WHITE if come else Color(1, 1, 1, 0.38), 500 if come else 400)
+	var side := GamePreferences.ui("ending.letterUnread") if EndingRecord.letter_waiting(case) else GamePreferences.ui("ending.letterReread")
+	Ui.label(row, side if come else GamePreferences.ui("ending.letterUnlock"), Rect2(170, 0, row.size.x - 186, 50), 13, RecordCard.BRASS if come else Color(1, 1, 1, 0.38), 400, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 ## Unseen endings give nothing away.
@@ -274,16 +294,29 @@ func _branch(y: float, title: String, moment: String, ids: PackedStringArray) ->
 		var ending_id := CaseFile.ending_of(replies[i])
 		var known := ids.has(ending_id)
 		var top := i * 46.0
-		Ui.label(card, CaseFile.current.ending(ending_id)["title"] if known else "아직 보지 못한 결말", Rect2(16, top, 190, 46), 16, Color.WHITE if known else Color(1, 1, 1, 0.38), 500 if known else 400)
+		var row := Ui.touch(card, Rect2(0, top, card.size.x, 46), _ending_summary.bind(ending_id) if known else Callable(),
+			TouchArea.Feedback.SHADE if known else TouchArea.Feedback.NONE)
+		Ui.label(row, CaseFile.current.ending(ending_id)["title"] if known else GamePreferences.ui("ending.unseen"), Rect2(16, 0, 190, 46), 16, Color.WHITE if known else Color(1, 1, 1, 0.38), 500 if known else 400)
 		if known:
-			Ui.label(card, replies[i]["label"], Rect2(120, top, card.size.x - 136, 46), 13, Color(1, 1, 1, 0.55), 400, HORIZONTAL_ALIGNMENT_RIGHT)
+			Ui.label(row, replies[i]["label"], Rect2(120, 0, card.size.x - 146, 46), 13, Color(1, 1, 1, 0.55), 400, HORIZONTAL_ALIGNMENT_RIGHT)
 		if i > 0:
 			Ui.panel(card, Rect2(16, top, card.size.x - 16, 0.7), Color(1, 1, 1, 0.1))
 	var low := y + 36.0 + card.size.y + 10.0
 	if os.run.checkpoints.has(moment) and EndingRecord.can_rewind():
-		Ui.fill_button(_record, "이 물음으로 돌아가기", Rect2(28, low, Ui.W - 56, 44), Ui.BLUE, os.ask_rewind.bind(moment))
+		Ui.fill_button(_record, GamePreferences.ui("ending.rewindQuestion"), Rect2(28, low, Ui.W - 56, 44), Ui.BLUE, os.ask_rewind.bind(moment))
 	else:
-		Ui.label(_record, "이번 진행에서는 아직 이 물음에 닿지 않았습니다.", Rect2(28, low, Ui.W - 56, 44), 14, Color(1, 1, 1, 0.5))
+		Ui.label(_record, GamePreferences.ui("ending.board.questionLocked"), Rect2(28, low, Ui.W - 56, 44), 14, Color(1, 1, 1, 0.5))
+
+
+func _ending_summary(id: String) -> void:
+	var ending := CaseFile.current.ending(id)
+	Ui.clear(_record)
+	var title := Ui.para(_record, ending["title"], Vector2(28, 91), Ui.W - 56, 28, Color.WHITE, 650)
+	var top := title.position.y + title.size.y + 26.0
+	var pan := Pan.make(_record, Rect2(0, top, Ui.W, 686.0 - top))
+	var body := Ui.para(pan.content, ending["body"], Vector2(28, 0), Ui.W - 56, 17, Color("dfe3ee"), 400, HORIZONTAL_ALIGNMENT_LEFT, 6)
+	pan.set_extent(maxf(body.size.y + 18.0, pan.size.y + 1.0))
+	Ui.fill_button(_record, GamePreferences.ui("ending.caseBoardButton"), Rect2(28, 704, Ui.W - 56, 46), Color(1, 1, 1, 0.16), _build_record)
 
 
 func _close_record() -> void:

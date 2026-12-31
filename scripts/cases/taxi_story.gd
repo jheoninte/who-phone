@@ -48,14 +48,14 @@ func _offer_driver_report() -> void:
 
 func _dial_driver_report() -> void:
 	os.paper.take_away()
-	run.log_call("119", "발신")
+	run.log_call("119", "outgoing")
 	os.phone_call.closed.connect(_driver_report_closed, CONNECT_ONE_SHOT)
 	os.phone_call.speak_to("119", ["네, 119입니다. 어디세요?", REPORT_WORDS,
 		"신고자분은 지금 현장에 계세요?", "(나) 아니요. 택시 안입니다.", "바로 보내겠습니다. 이 번호로 다시 연락드릴게요."])
 
 
 func _driver_report_closed() -> void:
-	if REPORT_WORDS not in os.phone_call.said:
+	if 1 not in os.phone_call.heard_beats:
 		later(1.0, _offer_driver_report)
 		return
 	run.report_made = true
@@ -67,7 +67,16 @@ func thread_seen(tid: String) -> void:
 	if tid == "ondam" and os.is_reading(tid):
 		run.bank_return_read = true
 	if tid == "sister" and os.is_reading(tid):
-		if run.thread_by_id(tid)["messages"].any(func(entry: Dictionary) -> bool: return entry["text"].contains("제 우산")):
+		if run.thread_by_id(tid)["messages"].any(func(entry: Dictionary) -> bool:
+			return entry.get("record", "") == "driver:first_call"):
+			pocket_seen("driver:first_call")
+
+
+func _follow_up(tid: String, text: String) -> void:
+	super(tid, text)
+	if tid == "sister" and (not run.call_accepted or run.call_cut):
+		run.thread_by_id(tid)["messages"].back()["record"] = "driver:first_call"
+		if os.is_reading(tid):
 			pocket_seen("driver:first_call")
 
 
@@ -92,20 +101,31 @@ func _offer_choice() -> void:
 
 
 func _ask_morning() -> void:
+	if is_coming(_final_choice_prompt) or is_coming(_open_final_choice) or run.morning_asked:
+		return
 	if StoryClock.total() < 23 * 1440 + 470:
 		StoryClock.skip_to([23, 7, 50])
 	message("detective", "하린 씨 책상에 ‘아침에 낼 것, 9월 22일 영상’이라고 적힌 쪽지가 있었습니다. 봉투는 없습니다. 그날 조수석에 있던 사람이 말해 주지 않으면 사고는 지금 적힌 이름 그대로 남습니다.")
+	later(5.0, _final_choice_prompt)
+
+
+func _final_choice_prompt() -> void:
 	os.hear("(지안) 기사님. 저 이제 어디로 가야 돼요?")
-	super()
+	later(4.2, _open_final_choice)
+
+
+func _open_final_choice() -> void:
+	super._ask_morning()
 
 
 func _own_beat(beat: Array) -> bool:
 	match beat[1]:
 		"taxi_engine_off":
 			run.engine_off = true
+			os.darken_screen_glass(4.0)
 			os.sound.stop_song()
-			os.sound.play("switch", -8.0)
-			os.hear("[시동과 와이퍼가 멈춘다. 빗소리만 남는다.]")
+			os.sound.set_air("taxi_roof_rain")
+			os.sound_cue("taxi_engine_off")
 		"taxi_reserved_message":
 			if not run.reservation_delivered:
 				run.reservation_delivered = true
@@ -125,8 +145,8 @@ func _own_beat(beat: Array) -> bool:
 			os.open_app("mail", {"mail": "insurance"})
 		"taxi_delete_voicemail":
 			run.voicemail_erased = true
-			run.pocket_read.erase("voicemail:night")
-			run.pocket_read.erase("voicemail:clear")
+			run.pocket_read.erase("c5_ev_voicemail_night")
+			run.pocket_read.erase("c5_ev_voicemail_clear")
 			os.open_app("voicemail")
 		"taxi_delete_chat":
 			run.restored_chat_erased = true
@@ -205,10 +225,11 @@ func photo_seen(pid: String) -> void:
 func note_opened() -> void:
 	super()
 	_refresh_questions()
+	_refresh_pickup_replies()
 
 
 func call_finished(accepted: bool) -> void:
-	if accepted and run.heard.any(func(line: String) -> bool: return line.contains("제 우산")):
+	if accepted and 2 in run.last_call_beats:
 		pocket_seen("driver:first_call")
 	super(accepted)
 	later(5.0, _watch)
@@ -276,7 +297,7 @@ func _take_step() -> void:
 			later(11.6, type_message.bind("unknown", TaxiCase.JIAN_LINES[2]))
 		Step.COME:
 			_next(4)
-			type_message("unknown", TaxiCase.HERE)
+			message("unknown", TaxiCase.HERE, -1, "c5_line_pickup_arrived")
 		Step.SILENCE:
 			_notice_silence()
 		Step.ARRIVE:
@@ -295,6 +316,8 @@ func _notice_silence() -> void:
 			place_call("010-****-9012", TaxiCase.SECOND_CALL, _second_call_over)
 		return
 	_next(5)
+	if run.thread_by_id("unknown")["messages"].any(func(entry: Dictionary) -> bool: return entry["from"] == "me"):
+		return
 	run.ignored += 1
 	type_message("unknown", TaxiCase.READ_NO_ANSWER)
 
@@ -310,8 +333,9 @@ func _second_call_over(accepted: bool) -> void:
 func _arrive() -> void:
 	run.step = Step.DONE
 	run.arrived = true
-	run.suggest("unknown", TaxiCase.HERE_REPLIES)
-	message("unknown", TaxiCase.HERE)
+	_refresh_pickup_replies()
+	if not run.thread_by_id("unknown")["messages"].any(func(entry: Dictionary) -> bool: return entry.get("line_id", "") == "c5_line_pickup_arrived"):
+		message("unknown", TaxiCase.HERE, -1, "c5_line_pickup_arrived")
 	var close := TaxiCase.SISTER_CLOSE if run.expose_truth else "기사님, 지금 어디세요? 망원 골목으로 오고 계시죠?"
 	later(1.6, message.bind("sister", close))
 
@@ -335,6 +359,18 @@ func _wait_in_the_morning(now: int) -> void:
 		type_message("unknown", TaxiCase.MORNING_PUSH)
 
 
+func _refresh_pickup_replies() -> void:
+	if not run.arrived or run.choice_offered or run.morning or run.ending_id != "":
+		return
+	var replies: Array = []
+	for i in TaxiCase.HERE_REPLIES.size():
+		var reply: Dictionary = TaxiCase.HERE_REPLIES[i]
+		if (i != 0 or run.note_opened) and not _said("unknown", reply["choice_id"]):
+			replies.append(reply)
+	run.suggest("unknown", replies)
+	os.refresh_app("messages")
+
+
 ## Contradiction questions appear only after the matching record has been opened.
 func _refresh_questions() -> void:
 	if run.choice_offered or run.morning or run.ending_id != "" or not run.call_handled:
@@ -344,35 +380,35 @@ func _refresh_questions() -> void:
 		return
 	var next: Array = []
 	var earned := [
-		{"label": "합정에서 내려 드렸는데요.", "answer": "네? 아… 내려서 망원까지 걸어왔어요. 제가 정신이 없어서요."},
-		{"label": "제 차에 우산은 없었어요.", "answer": "아, 우산은 안 가져왔나 봐요. 폰만 가져다 주세요."},
-		{"label": "제가 태운 분은 임지안 씨였어요.", "answer": "…그분 이름까지 보셨어요? 기사님. 지금은 제 말을 들어 주세요."},
-		{"label": "임도경 씨죠.", "answer": "번호까지 보셨구나. 저는 지안이 언니예요.", "expose": true},
+		{"choice_id": "c5_reply_opt_hapjeong_dropoff", "label": "합정에서 내려 드렸는데요.", "answer": "네? 아… 내려서 망원까지 걸어왔어요. 제가 정신이 없어서요."},
+		{"choice_id": "c5_reply_opt_no_umbrella", "label": "제 차에 우산은 없었어요.", "answer": "아, 우산은 안 가져왔나 봐요. 폰만 가져다 주세요."},
+		{"choice_id": "c5_reply_opt_passenger_jian", "label": "제가 태운 분은 임지안 씨였어요.", "answer": "…그분 이름까지 보셨어요? 기사님. 지금은 제 말을 들어 주세요."},
+		{"choice_id": "c5_reply_opt_identify_dokyeong", "label": "임도경 씨죠.", "answer": "번호까지 보셨구나. 저는 지안이 언니예요.", "expose": true},
 	]
 	for i in range(mini(earned.size(), run.driver_lines.size()) - 1, -1, -1):
-		if not _said("sister", earned[i]["label"]):
+		if not _said("sister", earned[i]["choice_id"]):
 			next.append(earned[i])
-	if next.size() < 3 and not _said("sister", TaxiCase.SAFE_REPLY["label"]):
+	if next.size() < 3 and not _said("sister", TaxiCase.SAFE_REPLY["choice_id"]):
 		next.append(TaxiCase.SAFE_REPLY.duplicate(true))
 	next = next.slice(0, 3)
-	if _same_labels(thread["replies"], next):
+	if _same_choices(thread["replies"], next):
 		return
 	thread["replies"] = next
 	os.refresh_app("messages")
 
 
-func _said(tid: String, label: String) -> bool:
+func _said(tid: String, choice_id: String) -> bool:
 	for entry in run.thread_by_id(tid)["messages"]:
-		if entry["from"] == "me" and str(entry.get("text", "")) == label:
+		if entry["from"] == "me" and entry.get("choice_id", "") == choice_id:
 			return true
 	return false
 
 
-func _same_labels(have: Array, want: Array) -> bool:
+func _same_choices(have: Array, want: Array) -> bool:
 	if have.size() != want.size():
 		return false
 	for i in have.size():
-		if str(have[i].get("label", "")) != str(want[i].get("label", "")):
+		if not CaseRuntime.same_reply(have[i], want[i]):
 			return false
 	return true
 

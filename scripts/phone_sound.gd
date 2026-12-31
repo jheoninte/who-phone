@@ -13,6 +13,7 @@ var volume := 0.75
 var silent := false
 
 var _bank := {}
+var _haptic_motion: Tween
 var _voices: Array[AudioStreamPlayer] = []
 var _looper: AudioStreamPlayer
 var _memo: AudioStreamPlayer
@@ -49,13 +50,30 @@ func _ready() -> void:
 
 ## Alert sounds respect the silent switch and buzz instead, like the real thing.
 func alert(sound: String) -> void:
-	Input.vibrate_handheld(180)
+	haptic("hap_tap_soft")
 	play("buzz" if silent else sound)
 
 
 func key(sound := "key") -> void:
-	Input.vibrate_handheld(8)
 	play(sound, -14.0)
+
+
+func haptic(preset: String, pulses := []) -> void:
+	if not GamePreferences.vibration:
+		return
+	var rhythm: Array = pulses if not pulses.is_empty() else SoundCues.PATTERNS.get(preset, [])
+	if rhythm.is_empty() or (preset == "hap_tap_soft" and _haptic_motion and _haptic_motion.is_running()):
+		return
+	stop_haptic()
+	_haptic_motion = create_tween()
+	for beat: Array in rhythm:
+		_haptic_motion.tween_callback(GamePreferences.vibrate.bind(beat[0], beat[2]))
+		_haptic_motion.tween_interval((beat[0] + beat[1]) / 1000.0)
+
+
+func stop_haptic() -> void:
+	if _haptic_motion:
+		_haptic_motion.kill()
 
 
 func play(sound: String, gain := -5.0) -> void:
@@ -212,6 +230,42 @@ func _build(sound: String) -> AudioStreamWAV:
 			return _looped(_render(9.0, func(t: float) -> float:
 				wind[0] += ((randf() - 0.5) - wind[0]) * 0.09
 				return wind[0] * (0.07 + 0.02 * sin(TAU * t / 9.0)), 11025))
+		"station_air", "hotel_air", "dorm_air":
+			var smoothed := [0.0, 0.0]
+			return _looped(_render(8.0, func(t: float) -> float:
+				var noise := randf() - 0.5
+				smoothed[0] = lerpf(smoothed[0], noise, 0.035)
+				smoothed[1] = lerpf(smoothed[1], noise, 0.25)
+				if sound == "station_air":
+					return smoothed[0] * 0.07 + sin(TAU * 72.0 * t) * 0.008
+				if sound == "hotel_air":
+					return smoothed[0] * 0.035 + sin(TAU * 120.0 * t) * 0.0035
+				return (noise - smoothed[1]) * 0.031 + smoothed[0] * (0.055 + sin(TAU * t / 8.0) * 0.025), 11025))
+		"taxi_cabin_air", "taxi_roof_rain":
+			var motor := sound == "taxi_cabin_air"
+			var air := [0.0]
+			return _looped(_render(8.0, func(t: float) -> float:
+				var noise := randf() - 0.5
+				air[0] += (noise - air[0]) * 0.10
+				var drops := maxf(0.0, absf(noise) - 0.46) * signf(noise) * 0.8
+				if not motor:
+					return air[0] * 0.027 + drops * 0.45
+				var wipe := pow(maxf(0.0, sin(TAU * t / 2.0)), 12.0)
+				return air[0] * (0.10 + wipe * 0.14) + drops * 0.35 + sin(TAU * 55.0 * t) * 0.013, 11025))
+		"room_elevator":
+			return _notes(1.4, [[0.0, 660.0], [0.14, 880.0], [0.38, 165.0], [0.66, 148.0], [0.95, 165.0]], 11.0)
+		"room_bell":
+			return _notes(1.25, [[0.0, 740.0], [0.16, 988.0], [0.33, 740.0]], 11.0)
+		"dorm_knock":
+			return _notes(0.9, [[0.0, 230.0], [0.0, 339.0], [0.38, 230.0], [0.38, 339.0]], 34.0)
+		"taxi_horn":
+			return _render(0.55, func(t: float) -> float:
+				return (sin(TAU * 350.0 * t) + sin(TAU * 440.0 * t) * 0.75) * 0.16 * minf(t * 70.0, 1.0) * clampf((0.55 - t) * 12.0, 0.0, 1.0))
+		"taxi_engine_start":
+			return _render(1.75, func(t: float) -> float:
+				var engine := sin(TAU * (34.0 + t * 12.0) * t) * 0.26 if t > 0.12 else 0.0
+				var radio := (randf() - 0.5) * 0.16 if t > 0.8 and t < 1.04 else 0.0
+				return (engine + radio) * minf(t * 11.0, 1.0) * clampf((1.75 - t) * 2.8, 0.0, 1.0))
 		"birds":
 			return _render(1.9, func(t: float) -> float:
 				var sum := 0.0
@@ -296,10 +350,11 @@ func _build(sound: String) -> AudioStreamWAV:
 		"steps_rush":
 			return _steps(9, 0.23, 0.25, 1.0)
 		## Three knocks, evenly, by someone who said there would be three.
-		"knock":
-			return _render(1.7, func(t: float) -> float:
+		"knock", "room_knock":
+			var count := 2 if sound == "room_knock" else 3
+			return _render(0.52 * count + 0.14, func(t: float) -> float:
 				var into := fmod(t, 0.52)
-				return (sin(TAU * 176.0 * into) * 0.7 + sin(TAU * 311.0 * into) * 0.3 + (randf() - 0.5) * 0.35) * exp(-into * 34.0) if t < 1.56 else 0.0)
+				return (sin(TAU * 176.0 * into) * 0.7 + sin(TAU * 311.0 * into) * 0.3 + (randf() - 0.5) * 0.35) * exp(-into * 34.0) if t < 0.52 * count else 0.0)
 		## The lock turns, then the heavy door comes away from its frame.
 		"door":
 			return _render(1.5, func(t: float) -> float:

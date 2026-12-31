@@ -8,6 +8,7 @@ class LevelSlider:
 	signal changed(value: float)
 	var value := 0.6
 	var icon: TextureRect
+	var horizontal := false
 
 	func _init() -> void:
 		super()
@@ -16,11 +17,20 @@ class LevelSlider:
 		clip_children = CanvasItem.CLIP_CHILDREN_DISABLED
 
 	func drag(_total: Vector2, step: Vector2) -> void:
-		value = clampf(value - step.y / size.y, 0.0, 1.0)
+		set_level(value + step.x / size.x if horizontal else value - step.y / size.y)
+
+
+	func set_level(new_value: float) -> void:
+		value = clampf(new_value, 0.0, 1.0)
 		queue_redraw()
 		changed.emit(value)
 
 	func _draw() -> void:
+		if horizontal:
+			draw_style_box(Ui.box(OsThemeManager.TILE, 22), Rect2(Vector2.ZERO, size))
+			var wide := maxf(size.x * value, size.y)
+			draw_style_box(Ui.box(OsThemeManager.ACTIVE, 22), Rect2(0, 0, wide, size.y))
+			return
 		draw_style_box(Ui.box(Color(1, 1, 1, 0.2), 24), Rect2(Vector2.ZERO, size))
 		var tall := size.y * value
 		if tall > 2.0:
@@ -59,9 +69,12 @@ func setup(shell: PhoneShell) -> void:
 	_notice_pan = Pan.make(_notice, Rect2(0, 54, Ui.W, Ui.H - 100))
 	_notice_date = Ui.label(_notice_pan.content, "", Rect2(0, 22, Ui.W, 30), 20, Color.WHITE, 600, HORIZONTAL_ALIGNMENT_CENTER)
 	_notice_clock = Ui.label(_notice_pan.content, "", Rect2(0, 38, Ui.W, 116), 88, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)
+	if os.android_theme:
+		Ui.panel(_notice, Rect2(Vector2.ZERO, size), OsThemeManager.DARK)
+		_notice.move_child(_notice_pan, -1)
 	_control = _sheet()
 	_control.clip_contents = false
-	_glass = Ui.frost(_control, Color(0.05, 0.06, 0.1, 0.66))
+	_glass = Ui.frost(_control, Color(OsThemeManager.DARK, 0.98) if os.android_theme else Color(0.05, 0.06, 0.1, 0.66))
 	_tiles = Ui.layer(_control)
 	_tiles.pivot_offset = Vector2(Ui.W * 0.5, 0)
 	_control.tapped.connect(close)
@@ -161,17 +174,20 @@ func _fill_notices() -> void:
 			child.queue_free()
 	var list := Ui.blank(_notice_pan.content, Rect2(12, 214, Ui.W - 24, 10))
 	if os.notices.is_empty():
-		Ui.label(_notice_pan.content, "새로운 알림 없음", Rect2(0, 230, Ui.W, 30), 17, Color(1, 1, 1, 0.65), 400, HORIZONTAL_ALIGNMENT_CENTER)
+		Ui.label(_notice_pan.content, GamePreferences.ui("controlCenter.noNotices"), Rect2(0, 230, Ui.W, 30), 17, Color(1, 1, 1, 0.65), 400, HORIZONTAL_ALIGNMENT_CENTER)
 	else:
-		Ui.label(_notice_pan.content, "알림 센터", Rect2(20, 176, 200, 30), 19, Color.WHITE, 700)
+		Ui.label(_notice_pan.content, GamePreferences.ui("controlCenter.noticeCenter"), Rect2(20, 176, 200, 30), 19, Color.WHITE, 700)
 	var tall := NoticeList.stack(list, os.notices, Ui.W - 24, func(notice: Dictionary) -> void:
 		close()
-		os.open_app(notice["app"], notice))
+		os.open_app(notice["app"], notice), OsThemeManager.TILE if os.android_theme else Color(0.17, 0.19, 0.27, 0.8))
 	_notice_pan.set_extent(230.0 + tall)
 
 
 func _fill_control() -> void:
 	Ui.clear(_tiles)
+	if os.android_theme:
+		_fill_android_control()
+		return
 	var power := Ui.touch(_tiles, Rect2(Ui.W - 62, 58, 40, 40), func() -> void: os.lock_device())
 	Ui.symbol(power, "power", Rect2(8, 8, 24, 24))
 	var cell := 73.0
@@ -184,11 +200,11 @@ func _fill_control() -> void:
 		os.status.queue_redraw())
 	_dot(Vector2(left + 84, top + 10), "bluetooth", Ui.BLUE, os.bluetooth_on, func(on: bool) -> void: os.bluetooth_on = on)
 	_dot(Vector2(left + 10, top + 84), "location", Color.GRAY, false, func(_on: bool) -> void:
-		os.status.announce("location", "위치 서비스 꺼짐"), true)
+		os.status.announce("location", GamePreferences.ui("controlCenter.locationOff")), true)
 	_dot(Vector2(left + 84, top + 84), "phone", Ui.GREEN, true, func(_on: bool) -> void:
-		os.status.announce("phone", "LTE 연결됨"), true)
+		os.status.announce("phone", GamePreferences.ui("controlCenter.lteOn")), true)
 	Ui.panel(_tiles, Rect2(left + step * 2, top, cell + step, cell + step), Color(1, 1, 1, 0.17), 30)
-	Ui.label(_tiles, "재생 중이 아님", Rect2(left + step * 2, top, cell + step, cell + step), 15, Color(1, 1, 1, 0.7), 500, HORIZONTAL_ALIGNMENT_CENTER)
+	Ui.label(_tiles, GamePreferences.ui("controlCenter.notPlaying"), Rect2(left + step * 2, top, cell + step, cell + step), 15, Color(1, 1, 1, 0.7), 500, HORIZONTAL_ALIGNMENT_CENTER)
 	var low := top + step * 2
 	_tile(Vector2(left, low), "bell_off", os.sound.silent, Ui.RED, os.toggle_silent)
 	_tile(Vector2(left + step, low), "torch", os.torch_on, Color("2b6cff"), os.toggle_torch)
@@ -196,6 +212,66 @@ func _fill_control() -> void:
 	_tile(Vector2(left + step, low + step), "keypad", false, Color.WHITE, func() -> void: _launch("calculator"))
 	_slider(Rect2(left + step * 2, low, cell, cell + step), "sun", os.brightness, func(value: float) -> void: os.set_brightness(value))
 	_slider(Rect2(left + step * 3, low, cell, cell + step), "speaker", os.sound.volume, func(value: float) -> void: os.sound.volume = value)
+
+
+func _fill_android_control() -> void:
+	Ui.label(_tiles, StoryClock.clock_text(), Rect2(22, 54, 200, 48), 34, OsThemeManager.CONTAINER, 600)
+	Ui.label(_tiles, OsThemeManager.at_a_glance(), Rect2(24, 102, 320, 32), 16, OsThemeManager.CONTAINER)
+	var power := Ui.touch(_tiles, Rect2(Ui.W - 66, 62, 44, 44), os.lock_device)
+	Ui.panel(power, Rect2(0, 0, 44, 44), OsThemeManager.TILE, 22)
+	Ui.symbol(power, "power", Rect2(11, 11, 22, 22))
+	_slider(Rect2(22, 155, 346, 44), "sun", os.brightness, os.set_brightness, true)
+	_slider(Rect2(22, 211, 346, 44), "speaker", os.sound.volume, func(value: float) -> void: os.sound.volume = value, true)
+	_capsule(0, "file", "controlCenter.tabFacts", false, func() -> void:
+		close_now()
+		if os.run.facts().is_empty():
+			os.alert.present(GamePreferences.ui("controlCenter.tabFacts"), GamePreferences.ui("controlCenter.noProof"), [[GamePreferences.ui("common.confirm"), Callable()]])
+		else:
+			os.ending.open_facts())
+	_capsule(1, "info", "controlCenter.tabHints", false, func() -> void:
+		close_now()
+		os._show_hint())
+	_capsule(2, "speaker", "android.sound", not os.sound.silent, func() -> bool: return not os.toggle_silent())
+	_capsule(3, "bell_off", "android.vibration", GamePreferences.vibration, func() -> bool:
+		GamePreferences.vibration = not GamePreferences.vibration
+		GamePreferences.save()
+		GamePreferences.vibrate(60)
+		return GamePreferences.vibration)
+	_capsule(4, "wifi", "android.wifi", os.status.wifi_on, func() -> bool:
+		os.status.wifi_on = not os.status.wifi_on
+		os.status.queue_redraw()
+		return os.status.wifi_on)
+	_capsule(5, "torch", "android.flashlight", os.torch_on, os.toggle_torch)
+	_capsule(6, "bluetooth", "android.bluetooth", os.bluetooth_on, func() -> bool:
+		os.bluetooth_on = not os.bluetooth_on
+		return os.bluetooth_on)
+	_capsule(7, "location", "android.location", false, func() -> void:
+		os.status.announce("location", GamePreferences.ui("controlCenter.locationOff")))
+	_capsule(8, "camera", "apps.names.camera", false, _launch.bind("camera"))
+	_capsule(9, "keypad", "android.calculator", false, _launch.bind("calculator"))
+	_capsule(10, "back", "ending.caseListButton", false, os.put_down)
+
+
+func _capsule(index: int, icon: String, key: String, active: bool, action: Callable) -> void:
+	var button := Ui.touch(_tiles, Rect2(22 + (index % 2) * 177, 279 + (index / 2) * 66, 169, 56))
+	button.shade_radius = 28
+	var face := Ui.panel(button, Rect2(Vector2.ZERO, button.size), OsThemeManager.TILE, 28)
+	face.show_behind_parent = true
+	var symbol := Ui.symbol(button, icon, Rect2(14, 17, 22, 22))
+	var label := Ui.label(button, GamePreferences.ui(key), Rect2(42, 3, 123, 50), 15, Color.WHITE, 600)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.max_lines_visible = 2
+	var paint := func(on: bool) -> void:
+		var ink := OsThemeManager.ON_PRIMARY if on else OsThemeManager.CONTAINER
+		face.add_theme_stylebox_override("panel", Ui.box(OsThemeManager.ACTIVE if on else OsThemeManager.TILE, 28))
+		symbol.modulate = ink
+		label.add_theme_color_override("font_color", ink)
+	paint.call(active)
+	button.tapped.connect(func() -> void:
+		os.sound.key()
+		var result: Variant = action.call()
+		if result is bool:
+			paint.call(result))
 
 
 func _launch(app_id: String) -> void:
@@ -229,12 +305,18 @@ func _tile(pos: Vector2, icon: String, on: bool, tint: Color, action: Callable) 
 			paint.call(result))
 
 
-func _slider(rect: Rect2, icon: String, value: float, change: Callable) -> void:
+func _slider(rect: Rect2, icon: String, value: float, change: Callable, horizontal := false) -> void:
 	var node := LevelSlider.new()
 	_tiles.add_child(node)
 	node.position = rect.position
 	node.size = rect.size
 	node.value = value
-	node.icon = Ui.symbol(node, icon, Rect2(rect.size.x * 0.5 - 14, rect.size.y - 46, 28, 28))
+	node.horizontal = horizontal
+	if horizontal:
+		node.claims = TouchArea.Claims.HORIZONTAL
+		node.icon = Ui.symbol(node, icon, Rect2(11, 11, 22, 22), OsThemeManager.ON_PRIMARY)
+		node.tapped_at.connect(func(at: Vector2) -> void: node.set_level(at.x / node.size.x))
+	else:
+		node.icon = Ui.symbol(node, icon, Rect2(rect.size.x * 0.5 - 14, rect.size.y - 46, 28, 28))
 	node.changed.connect(change)
 	node.queue_redraw()

@@ -41,19 +41,20 @@ var report_filed_again := false
 var final_roll_call := false
 
 
+var confession_delivered := false
 func call_followup(accepted: bool) -> Dictionary:
 	var response := super(accepted)
-	if accepted and call_cut and CaseFile.current.call_lines[2] in heard:
+	if accepted and call_cut and 2 in last_call_beats:
 		response["text"] = "새봄이가 이상한 문자를 보내서 생활관으로 가고 있어요. 문자로 할게요."
 	return response
 
 
 func facts() -> Array:
 	var found := super()
-	if confession_heard:
+	if confession_delivered or confession_heard:
 		found.append(["수아", "수아가 새봄 대신 점호를 올렸습니다."])
-	if solved("night"):
-		found.append(["알림 기록", "오류라고 뜬 알림의 시각에, 새봄은 옥상에 있었습니다."])
+	if watch_confirmed:
+		found.append(["옥상", "시계로 말을 건넨 뒤 옥상 문 너머에서 새봄의 노크가 들렸습니다."])
 	return found
 
 
@@ -63,13 +64,18 @@ func _morning_records() -> bool:
 
 func begin_morning(clock: String) -> void:
 	super(clock)
+	var watch_origins := {}
+	for source: Dictionary in CaseFile.current.morning_messages:
+		if source.has("watch_origin"):
+			watch_origins[source["line_id"]] = source["watch_origin"]
 	for entry: Dictionary in thread_by_id(DormCase.WATCH_THREAD)["messages"]:
-		if entry["time"] == "07:20" and entry["text"] != "시계 충전됨. 메시지를 입력할 수 있습니다.":
-			entry["watch_origin"] = "시계에서"
+		var id: String = entry.get("line_id", "")
+		if watch_origins.has(id):
+			entry["watch_origin"] = watch_origins[id]
 	var greeting := "처음에 어디냐고 물어서 좀 막막했어요. 걸음으로 어떻게 대답해요." if watch_followups.has("where") else "걸음으로 대답할 수 있게 물어봐 주셔서 다행이었어요."
 	suggest(DormCase.WATCH_THREAD, [
-		{"label": "네. 저예요.", "answer": greeting, "stays": true},
-		{"label": "몸은 괜찮아요?", "answer": "손가락이 아직 뻣뻣해요. 병실은 24도예요.", "stays": true},
+		{"choice_id": "c4_reply_opt_16", "label": "네. 저예요.", "answer": greeting, "stays": true},
+		{"choice_id": "c4_reply_opt_17", "label": "몸은 괜찮아요?", "answer": "손가락이 아직 뻣뻣해요. 병실은 24도예요.", "stays": true},
 	])
 
 

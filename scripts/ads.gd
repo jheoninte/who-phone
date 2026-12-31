@@ -183,10 +183,11 @@ func _start_sdk() -> void:
 
 ## Gets an ad for each list before the player opens it. A row that arrives while the list is being read would push
 ## a mail out from under the finger, so a list takes in its ad only when it is drawn again.
-func warm_lists() -> void:
+func warm_lists(extra := "") -> void:
 	if _cells == null or list_unit() == "" or not _consent_checked or not _consent.can_request_ads():
 		return
-	for list: String in LISTS:
+	var lists := LISTS + ["music"] if extra == "music" else LISTS
+	for list: String in lists:
 		if list_ready(list) or _list_asked.get(list, false):
 			continue
 		if _list_refused.has(list) and Time.get_ticks_msec() - _list_refused[list] < RETRY_MSEC:

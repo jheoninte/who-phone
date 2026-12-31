@@ -6,7 +6,7 @@ extends LifeApp
 
 const NAVY := Color("1f3560")
 const DEEP := Color("131f3b")
-const CHECKS := ["앱 위변조 확인 중", "보안 프로그램 실행 중", "안전하게 연결하는 중"]
+const CHECKS := ["security1", "security2", "security3"]
 const TRIES := 5
 
 ## The ring around the face: turning while it looks, still and red when it does not know the face.
@@ -68,11 +68,11 @@ func _splash() -> void:
 	Ui.gradient(node, Rect2(0, 0, Ui.W, Ui.H), Color("2c4a82"), DEEP)
 	var mark := _mark(node, Vector2(Ui.W * 0.5, 340), 84.0, Color.WHITE, NAVY)
 	var name_line := Ui.label(node, str(_pocket["brand"]), Rect2(0, 398, Ui.W, 42), 30, Color.WHITE, 700, HORIZONTAL_ALIGNMENT_CENTER)
-	var slogan := Ui.label(node, "온전히, 담다", Rect2(0, 440, Ui.W, 26), 15, Color(1, 1, 1, 0.66), 400, HORIZONTAL_ALIGNMENT_CENTER)
+	var slogan := Ui.label(node, GamePreferences.ui("apps.bank.slogan"), Rect2(0, 440, Ui.W, 26), 15, Color(1, 1, 1, 0.66), 400, HORIZONTAL_ALIGNMENT_CENTER)
 	var line := Ui.panel(node, Rect2(Ui.W * 0.5 - 60, 700, 120, 3), Color(1, 1, 1, 0.18), 2)
 	var fill := Ui.panel(line, Rect2(0, 0, 0, 3), Color.WHITE, 2)
-	var check := Ui.label(node, CHECKS[0], Rect2(0, 714, Ui.W, 22), 13, Color(1, 1, 1, 0.7), 400, HORIZONTAL_ALIGNMENT_CENTER)
-	Ui.label(node, "버전 7.4.2", Rect2(0, 778, Ui.W, 20), 11, Color(1, 1, 1, 0.4), 400, HORIZONTAL_ALIGNMENT_CENTER)
+	var check := Ui.label(node, GamePreferences.ui("apps.bank." + CHECKS[0]), Rect2(0, 714, Ui.W, 22), 13, Color(1, 1, 1, 0.7), 400, HORIZONTAL_ALIGNMENT_CENTER)
+	Ui.label(node, GamePreferences.ui("apps.bank.version"), Rect2(0, 778, Ui.W, 20), 11, Color(1, 1, 1, 0.4), 400, HORIZONTAL_ALIGNMENT_CENTER)
 	mark.pivot_offset = mark.size * 0.5
 	mark.scale = Vector2.ONE * 0.7
 	for part: Control in [mark, name_line, slogan]:
@@ -83,7 +83,7 @@ func _splash() -> void:
 	show.parallel().tween_property(name_line, "modulate:a", 1.0, 0.3).set_delay(0.2)
 	show.parallel().tween_property(slogan, "modulate:a", 1.0, 0.3).set_delay(0.4)
 	for i in CHECKS.size():
-		show.tween_callback(func() -> void: check.text = CHECKS[i])
+		show.tween_callback(func() -> void: check.text = GamePreferences.ui("apps.bank." + CHECKS[i]))
 		show.tween_property(fill, "size:x", 120.0 * (i + 1) / CHECKS.size(), 0.45).set_trans(Tween.TRANS_SINE)
 	show.tween_callback(func() -> void: _intro = false)
 	show.tween_property(node, "modulate:a", 0.0, 0.25)
@@ -109,42 +109,42 @@ func _login() -> TouchArea:
 	var blocked := os.run.bank_tries >= TRIES
 	_mark(node, Vector2(38, 76), 32.0, NAVY, Color.WHITE)
 	Ui.label(node, str(_pocket["brand"]), Rect2(62, 60, 200, 32), 19, Ui.INK, 700)
-	Ui.para(node, "%s님,\n로그인해 주세요." % _pocket["login"], Vector2(24, 122), Ui.W - 48, 27, Ui.INK, 700, HORIZONTAL_ALIGNMENT_LEFT, 4)
-	Ui.label(node, "최근 접속 %s · 이 휴대폰" % _pocket["visited"], Rect2(24, 210, Ui.W - 48, 22), 14, Ui.GRAY)
+	Ui.para(node, GamePreferences.ui("apps.bank.loginGreeting", {"name": _pocket["login"]}), Vector2(24, 122), Ui.W - 48, 27, Ui.INK, 700, HORIZONTAL_ALIGNMENT_LEFT, 4)
+	Ui.label(node, GamePreferences.ui("apps.bank.recentLogin", {"stamp": _pocket["visited"]}), Rect2(24, 210, Ui.W - 48, 22), 14, Ui.GRAY)
 	var card := Ui.gradient(node, Rect2(20, 244, Ui.W - 40, 118), Color("2c4a82"), DEEP, 18)
-	Ui.label(card, "주거래 통장", Rect2(20, 16, 200, 22), 14, Color(1, 1, 1, 0.7), 600)
+	Ui.label(card, GamePreferences.ui("apps.bank.mainAccount"), Rect2(20, 16, 200, 22), 14, Color(1, 1, 1, 0.7), 600)
 	for i in 6:
 		Ui.panel(card, Rect2(20 + i * 20 + (10 if i > 2 else 0), 56, 12, 12), Color(1, 1, 1, 0.85), 6)
-	Ui.label(card, "원", Rect2(154, 48, 30, 28), 18, Color.WHITE, 600)
+	Ui.label(card, GamePreferences.ui("apps.bank.yenUnit" if _pocket.get("currencyCode") == "JPY" else "apps.bank.wonUnit"), Rect2(154, 48, 30, 28), 18, Color.WHITE, 600)
 	Ui.symbol(card, "lock", Rect2(card.size.x - 42, 16, 20, 20), Color(1, 1, 1, 0.7))
-	Ui.label(card, "잔액과 거래 내역은 로그인 후에 보입니다.", Rect2(20, 84, 310, 20), 12, Color(1, 1, 1, 0.55))
+	Ui.label(card, GamePreferences.ui("apps.bank.afterLogin"), Rect2(20, 84, 310, 20), 12, Color(1, 1, 1, 0.55))
 	if blocked:
 		var box := Ui.panel(node, Rect2(20, 384, Ui.W - 40, 118), Color("fdeeee"), 14)
-		Ui.label(box, "로그인이 잠겼습니다", Rect2(18, 16, 310, 24), 17, Color("c22f2f"), 700)
-		Ui.para(box, "간편비밀번호를 %d번 잘못 입력했습니다.\n신분증을 가지고 영업점에 방문해 주세요." % TRIES, Vector2(18, 48), box.size.x - 36, 14, Color("6b3a3a"), 400, HORIZONTAL_ALIGNMENT_LEFT, 2)
+		Ui.label(box, GamePreferences.ui("apps.bank.locked"), Rect2(18, 16, 310, 24), 17, Color("c22f2f"), 700)
+		Ui.para(box, GamePreferences.ui("apps.bank.pinLocked", {"count": TRIES}), Vector2(18, 48), box.size.x - 36, 14, Color("6b3a3a"), 400, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	else:
-		Ui.fill_button(node, "얼굴로 로그인", Rect2(20, 384, Ui.W - 40, 54), NAVY, _face)
-		Ui.fill_button(node, "간편비밀번호로 로그인", Rect2(20, 448, Ui.W - 40, 54), Color("eceff5"), _code, NAVY)
+		Ui.fill_button(node, GamePreferences.ui("apps.bank.faceLogin"), Rect2(20, 384, Ui.W - 40, 54), NAVY, _face)
+		Ui.fill_button(node, GamePreferences.ui("apps.bank.pinLogin"), Rect2(20, 448, Ui.W - 40, 54), Color("eceff5"), _code, NAVY)
 	var half := (Ui.W - 40) * 0.5
-	Ui.text_button(node, "공동인증서", Rect2(20, 514, half, 42), Ui.GRAY, func() -> void:
-		os.alert.present("공동인증서", "이 휴대폰에 저장된 인증서가 없습니다.", [["확인", Callable()]]), 14, 500)
-	Ui.text_button(node, "비밀번호 재설정", Rect2(20 + half, 514, half, 42), Ui.GRAY, func() -> void:
-		os.alert.present("본인 확인이 필요합니다", "신분증 촬영과 본인 얼굴 확인을 마쳐야 다시 설정할 수 있습니다.", [["확인", Callable()]]), 14, 500)
+	Ui.text_button(node, GamePreferences.ui("apps.bank.cert"), Rect2(20, 514, half, 42), Ui.GRAY, func() -> void:
+		os.alert.present(GamePreferences.ui("apps.bank.cert"), GamePreferences.ui("apps.bank.certMissing"), [[GamePreferences.ui("common.confirm"), Callable()]]), 14, 500)
+	Ui.text_button(node, GamePreferences.ui("apps.bank.reset"), Rect2(20 + half, 514, half, 42), Ui.GRAY, func() -> void:
+		os.alert.present(GamePreferences.ui("apps.bank.verify"), GamePreferences.ui("apps.bank.verifyNote"), [[GamePreferences.ui("common.confirm"), Callable()]]), 14, 500)
 	Ui.panel(node, Rect2(20 + half, 527, 1, 16), Ui.LINE)
 	var notice := Ui.touch(node, Rect2(20, 584, Ui.W - 40, 76), func() -> void: os.open_app("messages", {"thread": str(_pocket["text"])}), TouchArea.Feedback.SHADE)
 	notice.shade_radius = 14.0
 	Ui.panel(notice, Rect2(0, 0, Ui.W - 40, 76), Color("f4f5f8"), 14).show_behind_parent = true
-	Ui.label(notice, "입출금 알림 · 문자로 받는 중", Rect2(18, 14, 280, 24), 15, Ui.INK, 600)
-	Ui.label(notice, "23시부터 7시까지는 아침 7시에 모아서 보냅니다.", Rect2(18, 39, 300, 20), 13, Ui.GRAY)
+	Ui.label(notice, GamePreferences.ui("apps.bank.textAlerts"), Rect2(18, 14, 280, 24), 15, Ui.INK, 600)
+	Ui.label(notice, GamePreferences.ui("apps.bank.quietHours"), Rect2(18, 39, 300, 20), 13, Ui.GRAY)
 	Ui.symbol(notice, "forward", Rect2(Ui.W - 72, 30, 16, 16), Color("b4b8c2"))
-	Ui.para(node, "비밀번호나 인증 번호를 묻는 전화는 받지 마세요.\n%s은 먼저 묻지 않습니다." % _pocket["brand"], Vector2(24, 734), Ui.W - 48, 12, Color("a4a7b0"), 400, HORIZONTAL_ALIGNMENT_CENTER, 3)
+	Ui.para(node, GamePreferences.ui("apps.bank.callWarning", {"bank": _pocket["brand"]}), Vector2(24, 734), Ui.W - 48, 12, Color("a4a7b0"), 400, HORIZONTAL_ALIGNMENT_CENTER, 3)
 	return node
 
 
 ## The phone looks at whoever is holding it, and it is not her.
 func _face() -> void:
 	if _faces >= 2:
-		os.alert.present("얼굴 인증을 쓸 수 없습니다", "등록된 얼굴과 여러 번 달라서 멈췄습니다. 간편비밀번호를 입력하세요.", [["확인", _code]])
+		os.alert.present(GamePreferences.ui("apps.bank.faceUnavailable"), GamePreferences.ui("apps.bank.faceRetries"), [[GamePreferences.ui("common.confirm"), _code]])
 		return
 	var veil := TouchArea.new()
 	veil.feedback = TouchArea.Feedback.NONE
@@ -156,8 +156,8 @@ func _face() -> void:
 	sheet.add_child(ring)
 	ring.position = Vector2(Ui.W * 0.5 - 55, 44)
 	ring.size = Vector2(110, 110)
-	var head := Ui.label(sheet, "얼굴을 확인하고 있습니다", Rect2(0, 178, Ui.W, 28), 19, Ui.INK, 700, HORIZONTAL_ALIGNMENT_CENTER)
-	var sub := Ui.label(sheet, "화면을 똑바로 봐 주세요.", Rect2(0, 208, Ui.W, 24), 14, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
+	var head := Ui.label(sheet, GamePreferences.ui("apps.bank.faceChecking"), Rect2(0, 178, Ui.W, 28), 19, Ui.INK, 700, HORIZONTAL_ALIGNMENT_CENTER)
+	var sub := Ui.label(sheet, GamePreferences.ui("apps.bank.faceLook"), Rect2(0, 208, Ui.W, 24), 14, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
 	veil.modulate.a = 0.0
 	var show := veil.create_tween()
 	show.tween_property(veil, "modulate:a", 1.0, 0.2)
@@ -166,12 +166,12 @@ func _face() -> void:
 	show.tween_callback(func() -> void:
 		_faces += 1
 		ring.refused = true
-		head.text = "등록된 얼굴이 아닙니다"
-		sub.text = "%s님 본인만 로그인할 수 있습니다." % _pocket["login"]
+		head.text = GamePreferences.ui("apps.bank.faceWrong")
+		sub.text = GamePreferences.ui("apps.bank.ownerOnly", {"name": _pocket["login"]})
 		os.sound.play("error", -12.0)
-		Input.vibrate_handheld(120)
-		Ui.fill_button(sheet, "닫기", Rect2(20, 268, 110, 52), Color("eceff5"), veil.queue_free, NAVY)
-		Ui.fill_button(sheet, "간편비밀번호 입력", Rect2(140, 268, Ui.W - 160, 52), NAVY, func() -> void:
+		GamePreferences.vibrate(120)
+		Ui.fill_button(sheet, GamePreferences.ui("common.close"), Rect2(20, 268, 110, 52), Color("eceff5"), veil.queue_free, NAVY)
+		Ui.fill_button(sheet, GamePreferences.ui("apps.bank.enterPin"), Rect2(140, 268, Ui.W - 160, 52), NAVY, func() -> void:
 			veil.queue_free()
 			_code()))
 
@@ -181,9 +181,9 @@ func _code() -> void:
 	_digits = ""
 	_judging = false
 	var node := page(Color.WHITE)
-	back_button(node, "로그인", NAVY)
-	Ui.label(node, "간편비밀번호", Rect2(0, 164, Ui.W, 34), 24, Ui.INK, 700, HORIZONTAL_ALIGNMENT_CENTER)
-	Ui.label(node, "여섯 자리를 입력하세요.", Rect2(0, 200, Ui.W, 24), 15, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
+	back_button(node, GamePreferences.ui("apps.bank.login"), NAVY)
+	Ui.label(node, GamePreferences.ui("apps.bank.pinTitle"), Rect2(0, 164, Ui.W, 34), 24, Ui.INK, 700, HORIZONTAL_ALIGNMENT_CENTER)
+	Ui.label(node, GamePreferences.ui("apps.bank.pinDigits"), Rect2(0, 200, Ui.W, 24), 15, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
 	_dots = Ui.blank(node, Rect2(Ui.W * 0.5 - 85, 262, 170, 20))
 	_dots.draw.connect(func() -> void:
 		for i in 6:
@@ -193,24 +193,25 @@ func _code() -> void:
 	var pad := Ui.gradient(node, Rect2(0, 496, Ui.W, Ui.H - 496), Color("2c4a82"), DEEP)
 	var faces: Array = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
 	faces.shuffle()
-	faces.insert(9, "전체 삭제")
-	faces.append("지움")
+	faces.insert(9, "clear")
+	faces.append("backspace")
 	for i in faces.size():
 		var face: String = faces[i]
 		var spot := Rect2((i % 3) * Ui.W / 3.0, 10 + (i / 3) * 74.0, Ui.W / 3.0, 74)
 		var key := Ui.touch(pad, spot, _type.bind(face), TouchArea.Feedback.SHADE)
 		key.commits_on_press = true
 		key.shade_color = Color(1, 1, 1, 0.2)
-		if face == "지움":
+		if face == "backspace":
+			key.accessibility_name = GamePreferences.ui("apps.bank.keyActions.backspace")
 			Ui.symbol(key, "delete", Rect2(spot.size * 0.5 - Vector2(14, 14), Vector2(28, 28)))
 		else:
-			Ui.label(key, face, Rect2(Vector2.ZERO, spot.size), 26 if face.length() == 1 else 15, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)
+			Ui.label(key, GamePreferences.ui("apps.bank.keyActions.clear") if face == "clear" else face, Rect2(Vector2.ZERO, spot.size), 26 if face.length() == 1 else 15, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)
 	push(node)
 
 
 func _say() -> void:
 	var missed: int = os.run.bank_tries
-	_said.text = "" if missed == 0 else "비밀번호가 맞지 않습니다. (%d/%d)\n휴대폰 암호와 다른, 본인만 아는 번호입니다." % [missed, TRIES]
+	_said.text = "" if missed == 0 else GamePreferences.ui("apps.bank.badPin", {"count": missed, "total": TRIES})
 
 
 func _type(face: String) -> void:
@@ -218,9 +219,9 @@ func _type(face: String) -> void:
 		return
 	os.sound.key()
 	match face:
-		"전체 삭제":
+		"clear":
 			_digits = ""
-		"지움":
+		"backspace":
 			_digits = _digits.left(-1)
 		_:
 			_digits += face
@@ -235,11 +236,11 @@ func _refuse() -> void:
 		return
 	os.run.bank_tries += 1
 	os.sound.play("error", -12.0)
-	Input.vibrate_handheld(120)
+	GamePreferences.vibrate(120)
 	_digits = ""
 	_dots.queue_redraw()
 	if os.run.bank_tries >= TRIES:
-		os.alert.present("로그인이 잠겼습니다", "간편비밀번호를 %d번 잘못 입력했습니다.\n본인이 영업점에 방문해야 풀 수 있습니다." % TRIES, [["확인", func() -> void:
+		os.alert.present(GamePreferences.ui("apps.bank.locked"), GamePreferences.ui("apps.bank.pinVisit", {"count": TRIES}), [[GamePreferences.ui("common.confirm"), func() -> void:
 			var under := pages[0]
 			pages[0] = _login()
 			add_child(pages[0])

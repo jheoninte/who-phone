@@ -5,13 +5,14 @@ signal minute_changed(hour: int, minute: int)
 signal charging_changed(on: bool)
 
 const SECONDS_PER_MINUTE := 8.0
-const WEEKDAYS := ["일", "월", "화", "수", "목", "금", "토"]
+const WEEKDAY_IDS := ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
 
 var hour: int
 var minute: int
 var day: int
 var battery: int
 var running := false
+var reading_slowly := false
 ## The charger left with the phone is plugged in inside the story. A real one counts as well, see charging().
 var cable := false:
 	set(value):
@@ -28,6 +29,7 @@ var _accum := 0.0
 ## The autoload outlives a scene reload, so every case has to set its own start.
 func reset() -> void:
 	cable = false
+	reading_slowly = false
 	_set_to(CaseFile.current.clock)
 
 
@@ -57,7 +59,7 @@ func restore(saved: Dictionary, limit: Array = []) -> void:
 func _process(delta: float) -> void:
 	if not running:
 		return
-	_accum += delta
+	_accum += delta * (0.5 if reading_slowly else 1.0)
 	if _accum >= SECONDS_PER_MINUTE:
 		_accum = 0.0
 		advance()
@@ -141,6 +143,28 @@ func clock_text() -> String:
 	return "%d:%02d" % [hour, minute]
 
 
+func sort_minutes() -> int:
+	return day * 1440 + hour * 60 + minute
+
+
+## Authored event times and old saves store a fixed H:MM clock.
+static func authored_minutes(clock: String) -> int:
+	var colon := clock.find(":")
+	return int(clock.left(colon)) * 60 + int(clock.substr(colon + 1)) if colon > 0 else 0
+
+
+static func fill_sort_minutes(entry: Dictionary, opening_day: int) -> void:
+	if not entry.has("sort_minutes"):
+		entry["sort_minutes"] = int(entry.get("day", opening_day)) * 1440 + authored_minutes(str(entry.get("time", "")))
+
+
+static func fill_thread_times(threads: Array, opening_day: int) -> void:
+	for thread: Dictionary in threads:
+		fill_sort_minutes(thread, opening_day)
+		for message: Dictionary in thread["messages"]:
+			fill_sort_minutes(message, opening_day)
+
+
 func begin_morning() -> void:
 	var left := battery
 	_set_to(CaseFile.current.morning_clock)
@@ -158,7 +182,11 @@ func _set_to(start: Array) -> void:
 
 
 func date_text() -> String:
-	return "%s %s요일" % [date_of(day), weekday()]
+	return GamePreferences.ui("format.dateWithLongWeekday", {
+		"month": 12 if day > 0 else 11,
+		"day": day if day > 0 else day + 30,
+		"weekday_long": weekday(),
+	})
 
 
 ## Days count from 1 December 2026, so 0 is 30 November.
@@ -168,12 +196,16 @@ static func date_of(which: int) -> String:
 
 ## 27 December 2026 is a Sunday.
 func weekday() -> String:
-	return WEEKDAYS[posmod(day - 27, 7)]
+	return GamePreferences.ui("format.weekdaysLong." + weekday_id(day))
+
+
+static func weekday_id(which: int) -> String:
+	return WEEKDAY_IDS[posmod(which - 27, 7)]
 
 
 func day_name(other: int) -> String:
 	if other == day:
-		return "오늘"
+		return GamePreferences.ui("format.today")
 	if other == day - 1:
-		return "어제"
+		return GamePreferences.ui("format.yesterday")
 	return date_of(other)

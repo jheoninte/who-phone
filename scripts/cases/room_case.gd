@@ -15,23 +15,23 @@ const TAXI_WINDOW_PHOTO := 5
 const MORNING_ARRIVAL := (19 * 24 + 7) * 60 + 25
 const MORNING_ARRIVED := "저 로비에 도착했어요. 프런트 앞에 있을게요."
 const MISSING_LINES := [
-	{"from": "them", "text": "너 이혼 안 했더라.", "time": "22:18", "day": 15},
-	{"from": "me", "text": "정리하는 중이었어. 미안해.", "time": "22:19", "day": 15},
-	{"from": "them", "text": "봄에 끝났다며. 나 여덟 달을 속은 거네.", "time": "22:20", "day": 15},
-	{"from": "them", "text": "소영 씨한테 네 입으로 말해.", "time": "22:22", "day": 15},
-	{"from": "them", "text": "이 돈 뭐야?", "time": "09:52", "day": 17},
-	{"from": "me", "text": "잠깐만 맡아 줘. 회사 일이라 내 통장에 두면 안 돼.", "time": "09:55", "day": 17},
-	{"from": "them", "text": "싫어. 계좌 불러, 바로 돌려보낼게.", "time": "09:58", "day": 17},
-	{"from": "me", "text": "614호는 뺐어. 612호로 하나만 잡아 줘. 확인 메일은 내 주소로 넣어 줘. 돈은 내가 줄게.", "time": "20:40", "day": 18},
-	{"from": "them", "text": "오늘 소영 씨한테 전화하는 거, 내 앞에서 해.", "time": "21:30", "day": 18},
-	{"from": "them", "text": "전화하고 온다더니 어디 갔어?", "time": "22:31", "day": 18},
-	{"from": "them", "text": "무슨 일 있는 거 아니지? 걱정되니까 답 좀 해.", "time": "22:58", "day": 18},
-	{"from": "them", "text": "614호 불 켜져 있던데. 너 거기 있어?", "time": "23:19", "day": 18},
+	{"line_id": "c3_line_restored_01", "from": "them", "text": "너 이혼 안 했더라.", "time": "22:18", "day": 15},
+	{"line_id": "c3_line_restored_02", "from": "me", "text": "정리하는 중이었어. 미안해.", "time": "22:19", "day": 15},
+	{"line_id": "c3_line_restored_03", "from": "them", "text": "봄에 끝났다며. 나 여덟 달을 속은 거네.", "time": "22:20", "day": 15},
+	{"line_id": "c3_line_restored_04", "from": "them", "text": "소영 씨한테 네 입으로 말해.", "time": "22:22", "day": 15},
+	{"line_id": "c3_line_restored_05", "from": "them", "text": "이 돈 뭐야?", "time": "09:52", "day": 17},
+	{"line_id": "c3_line_restored_06", "from": "me", "text": "잠깐만 맡아 줘. 회사 일이라 내 통장에 두면 안 돼.", "time": "09:55", "day": 17},
+	{"line_id": "c3_line_restored_07", "from": "them", "text": "싫어. 계좌 불러, 바로 돌려보낼게.", "time": "09:58", "day": 17},
+	{"line_id": "c3_line_restored_08", "from": "me", "text": "614호는 뺐어. 612호로 하나만 잡아 줘. 확인 메일은 내 주소로 넣어 줘. 돈은 내가 줄게.", "time": "20:40", "day": 18},
+	{"line_id": "c3_line_restored_09", "from": "them", "text": "오늘 소영 씨한테 전화하는 거, 내 앞에서 해.", "time": "21:30", "day": 18},
+	{"line_id": "c3_line_restored_10", "from": "them", "text": "전화하고 온다더니 어디 갔어?", "time": "22:31", "day": 18},
+	{"line_id": "c3_line_restored_11", "from": "them", "text": "무슨 일 있는 거 아니지? 걱정되니까 답 좀 해.", "time": "22:58", "day": 18},
+	{"line_id": "c3_line_restored_12", "from": "them", "text": "614호 불 켜져 있던데. 너 거기 있어?", "time": "23:19", "day": 18},
 ]
 const HERE := "호텔 앞이에요. 로비로 들어갈게요. 폰, 지금 받을게요."
 const HERE_REPLIES := [
-	{"label": "숨긴 사진을 보고 연락드릴게요.", "answer": "그 사진까지 봤으면 그 여자한테는 주지 마세요.", "waits": 3},
-	{"label": "경찰이 오기 전에는 못 드려요.", "answer": "경찰이요? 612호 이야기는 제가 할게요.", "waits": -2},
+	{"choice_id": "c3_reply_opt_01", "label": "숨긴 사진을 보고 연락드릴게요.", "answer": "그 사진까지 봤으면 그 여자한테는 주지 마세요.", "waits": 3},
+	{"choice_id": "c3_reply_opt_wait_for_police", "label": "경찰이 오기 전에는 못 드려요.", "answer": "경찰이요? 612호 이야기는 제가 할게요.", "waits": -2},
 ]
 const READ_NO_ANSWER := "읽고도 답이 없네요. 호텔 앞에서 기다릴게요."
 const SECOND_CALL := ["저 소영이에요.", "정후 씨 폰, 아직 프런트에 있죠.", "로비의 여자는 정후 씨 아내가 아니에요."]
@@ -44,8 +44,9 @@ const HIDDEN_ASK := "폰 열었어요? 숨긴 앨범은 보지 마세요."
 const MORNING_PUSH := "가족 앱에서 열람을 허용해 뒀어요. 백업을 한번 봐 주세요."
 
 
-func _init() -> void:
+func _init(edition := "kr") -> void:
 	id = "room"
+	device_visual = {"osThemePreset": "android_pixel", "accentSeed": "#3d5a73", "navStyle": "three_button"}
 	save_name = "case_room.save"
 	title = "아직 방에 계세요"
 	blurb = "당신은 호텔 야간 프런트입니다. 저녁에 퇴실한 손님의 폰이 다시 놓여 있고, 아내라는 사람이 열어 보지 말라고 합니다."
@@ -65,6 +66,7 @@ func _init() -> void:
 	morning_clock = [19, 7, 15, 27]
 	night_until = [19, 1, 50]
 	morning_until = [19, 7, 53]
+	air = ["hotel_air", "hotel_air"]
 	wallpaper = "room_lock"
 	home_wallpaper = "room_wallpaper"
 	home_dim = 0.28
@@ -85,11 +87,12 @@ func _init() -> void:
 		{"name": "박 과장", "thread": "manager"},
 		{"name": "새집 부동산", "thread": "realtor"},
 	]
-	call_results = {"채원": "통화 중", "소영": "응답 없음", "저장되지 않은 번호": "통화 중", "아내": "응답 없음"}
+	call_results = {"wife": "busy", "unknown": "busy"}
 
 	first_thread = "unknown"
 	first_text = "아내입니다. 지금 로비에 있는 여자에게 절대 주지 마세요."
 	caller = "채원"
+	caller_id = "wife"
 	call_lines = ["저예요. 방금 로비에서 말씀드린 사람.", "그 폰, 열어 보지 말아 주세요.", "그 사람 614호에 있을 거예요. 문을 두드려도 대답을 안 해요.", "여기서 좀 더 기다릴게요. 올라가면 612호에 있을 거예요."]
 	followup = {
 		"thread": "wife",
@@ -102,14 +105,14 @@ func _init() -> void:
 
 	moments = {
 		"night": {"thread": "unknown", "question": "채원이가 무서워서 숨은 거예요. 폰만 주시면 제가 경찰에 갈게요. 어떻게 하실래요?", "replies": [
-			{"label": "채원 씨에게 드릴게요.", "answer": "그럼 그 폰은 채원이가 마지막으로 가진 거네요.", "ending": "room_wife"},
-			{"label": "내려오세요. 드릴게요.", "answer": "지금 내려가겠습니다.", "ending": "room_hold"},
-			{"label": "아침까지 제가 보관합니다.", "answer": "그러세요. 저도 기다리겠습니다.", "ending": "room_keep"},
+			{"choice_id": "c3_night_opt_room_wife", "label": "채원 씨에게 드릴게요.", "answer": "그럼 그 폰은 채원이가 마지막으로 가진 거네요.", "ending": "room_wife"},
+			{"choice_id": "c3_night_opt_room_hold", "label": "내려오세요. 드릴게요.", "answer": "지금 내려가겠습니다.", "ending": "room_hold"},
+			{"choice_id": "c3_night_opt_room_keep", "label": "아침까지 제가 보관합니다.", "answer": "그러세요. 저도 기다리겠습니다.", "ending": "room_keep"},
 		]},
 		"morning": {"thread": "seoha", "question": "경찰이 왔어요. 이 폰, 어떻게 하실 거예요?", "replies": [
-			{"label": "경찰에 이 폰만 낼게요.", "answer": "네. 여기 계세요.", "morning": "room_morning_first"},
-			{"label": "소영 씨께 드릴게요.", "answer": "제가 받을게요.", "morning": "room_morning_wife"},
-			{"label": "세 기록을 같이 낼게요.", "answer": "같이 내요. 제가 본 것도 말씀드릴게요.", "morning": "room_morning_police"},
+			{"choice_id": "c3_morning_opt_room_morning_first", "label": "경찰에 이 폰만 낼게요.", "answer": "네. 여기 계세요.", "morning": "room_morning_first"},
+			{"choice_id": "c3_morning_opt_room_morning_wife", "label": "소영 씨께 드릴게요.", "answer": "제가 받을게요.", "morning": "room_morning_wife"},
+			{"choice_id": "c3_morning_opt_room_morning_police", "label": "세 기록을 같이 낼게요.", "answer": "같이 내요. 제가 본 것도 말씀드릴게요.", "morning": "room_morning_police"},
 		]},
 	}
 	epilogue = {
@@ -178,37 +181,59 @@ func _init() -> void:
 	pockets = {
 		"bank": {"title": "온담은행", "brand": "온담은행", "login": "배*후", "visited": "12월 18일 12:20", "text": "ondam"},
 		"calendar": {"title": "캘린더", "rows": [["5월 22일", "결혼기념일 · 매년"], ["12월 14~18일", "부산 출장"], ["12월 18일", "저녁 집"], ["12월 21일", "새집 잔금"]], "footer": "5월 22일은 매년 반복되는 결혼기념일입니다."},
-		"browser": {"title": "브라우저", "days": [
-			{"day": "12월 18일", "entries": [
+		"browser": {"title": "브라우저", "open_tabs": ["web:room_report", "web:room_soup", "web:room_key"],
+			"bookmarks": ["web:room_parking"], "days": [
+			{"day": "12월 18일", "date_parts": {"month": 12, "day": 18}, "entries": [
 				{"id": "web:room_report", "time": "17:20", "title": "협박 신고하면 배우자도 알게 되나요", "hits": [["신고할 때 준비할 자료", "당시 받은 메시지나 거래 내역을 보관하고 신고할 때 제출할 수 있습니다."]]},
 				{"id": "web:room_soup", "time": "12:05", "title": "성수동 국밥집", "hits": [["성수 골목 국밥", "점심 영업 11:00~15:00. 순댓국 8,500원."]]},
 			]},
-			{"day": "12월 17일", "entries": []},
-			{"day": "12월 16일", "entries": []},
-			{"day": "12월 15일", "entries": [{"id": "web:room_key", "time": "23:50", "title": "조기 퇴실 카드키 언제까지", "hits": [["카드키 반납 안내", "모바일로 정산한 뒤에도 실물 키는 프런트에 반납해 주세요. 키의 만료 시각은 숙소에 문의할 수 있습니다."]]}]},
-			{"day": "12월 14일", "entries": [{"id": "web:room_parking", "time": "14:30", "title": "성수 호텔 주차장 입구", "hits": [["성수 호텔 차량 출입", "지하 주차장 입구는 건물 뒤편에 있습니다."]]}]},
+			{"day": "12월 17일", "date_parts": {"month": 12, "day": 17}, "entries": []},
+			{"day": "12월 16일", "date_parts": {"month": 12, "day": 16}, "entries": []},
+			{"day": "12월 15일", "date_parts": {"month": 12, "day": 15}, "entries": [{"id": "web:room_key", "time": "23:50", "title": "조기 퇴실 카드키 언제까지", "hits": [["카드키 반납 안내", "모바일로 정산한 뒤에도 실물 키는 프런트에 반납해 주세요. 키의 만료 시각은 숙소에 문의할 수 있습니다."]]}]},
+			{"day": "12월 14일", "date_parts": {"month": 12, "day": 14}, "entries": [{"id": "web:room_parking", "time": "14:30", "title": "성수 호텔 주차장 입구", "hits": [["성수 호텔 차량 출입", "지하 주차장 입구는 건물 뒤편에 있습니다."]]}]},
 		]},
 		"clock": {"title": "알람", "alarms": [
-			{"half": "오전", "time": "5:40", "name": "셔터", "when": "12월 19일", "on": true},
-			{"half": "오전", "time": "7:00", "name": "출근", "when": "월~금", "on": false},
+			{"half": "오전", "time": "5:40", "time_minutes": 340, "name": "셔터", "when": "12월 19일", "on": true},
+			{"half": "오전", "time": "7:00", "time_minutes": 420, "name": "출근", "when": "월~금", "on": false},
 		], "footer": ""},
 		"music": {"title": "음악", "now": "아직 켜진 집", "detail": "혼자 있을 때", "elapsed": "1:12", "length": "3:08", "covers": {"혼자 있을 때": "room_hall", "드라이브": "room_parking_pillar"}, "songs": {"아직 켜진 집": "still_lit", "밤 버스": "night_bus", "창틀": "window_frame"}, "rows": [
 			["혼자 있을 때", "재생 목록 · 2곡", "아직 켜진 집\n창틀"],
 			["드라이브", "재생 목록 · 1곡", "밤 버스"],
-		], "footer": "12월 18일 23:20 · 아직 켜진 집"},
+		], "played_at": {"혼자 있을 때": "12월 18일 23:20"}, "footer": "12월 18일 23:20 · 아직 켜진 집"},
 		"voice": {"title": "음성 메모", "footer": "", "memos": [
 			{"id": "voice:room_meeting", "title": "회의", "when": "12월 15일 10:31", "seconds": 14, "sound": "memo_room_meeting", "lines": [
 				[0.5, "(자판 소리)"], [4.6, "(벽 너머) 응, 언니. 이제 나가."], [9.0, "(가방 바퀴 소리)"],
 			]},
 		]},
 		"news": _news_feed(),
-		"delivery": {"title": "배달", "address": "성수 호텔 614호", "rows": [["12월 15일 21:10", "돈가스 1인분", "성수 호텔 614호에 배달 완료."]], "footer": "12월 15일 21:10 · 성수 호텔 614호 · 돈가스 1인분"},
+		"delivery": {"title": "배달", "address": "성수 호텔 614호", "note": "주문 내역은 석 달 동안 보관됩니다.",
+			"account": {"name": "배정후", "payment": "등록 카드", "relay": "사용", "ask": "문 앞에 두세요."},
+			"favorites": ["성수 돈가스", "자양 족발", "구의 짬뽕"],
+			"addresses": [["최근 배송지", "성수 호텔 614호"], ["우리집", "광진구 자양동"]],
+			"days": [
+				{"day": "12월 15일 화요일", "date_parts": {"month": 12, "day": 15, "weekday_id": "tue"}, "entries": [
+					{"time": "21:10", "time_minutes": 1270, "delivered": "21:38", "delivered_minutes": 1298, "title": "성수 돈가스", "menu": "돈가스 1인분", "state": "배달 완료", "tile": ["letter", "돈", "#a96339"], "items": [["등심 돈가스 1인분", 13500]], "total": 13500, "to": "성수 호텔 614호", "ask": "1층 배달 존에 두고 문자만 주세요."},
+				]},
+				{"day": "12월 11일 금요일", "date_parts": {"month": 12, "day": 11, "weekday_id": "fri"}, "entries": [
+					{"time": "19:30", "time_minutes": 1170, "delivered": "20:04", "delivered_minutes": 1204, "title": "자양 족발", "menu": "앞다리 중", "state": "배달 완료", "tile": ["letter", "족", "#854a43"], "items": [["앞다리 중", 36000]], "total": 36000, "to": "광진구 자양동", "ask": "문 앞에 두고 벨 눌러 주세요."},
+				]},
+				{"day": "11월 29일 일요일", "date_parts": {"month": 11, "day": 29, "weekday_id": "sun"}, "entries": [
+					{"time": "12:40", "time_minutes": 760, "delivered": "13:12", "delivered_minutes": 792, "title": "구의 짬뽕", "menu": "짬뽕 2, 미니 탕수육 1", "state": "배달 완료", "tile": ["letter", "짬", "#a65336"], "items": [["짬뽕 두 그릇과 미니 탕수육", 29000]], "total": 29000, "to": "광진구 자양동", "ask": "문 앞에 두세요."},
+				]},
+			], "footer": "12월 15일 21:10 · 성수 호텔 614호 · 돈가스 1인분"},
 		"lodging": {"title": "숙박 예약", "rows": [["11월 20일", "성수 호텔", "11월 20일 체크인 · 11월 21일 체크아웃. 지난 이용 내역입니다."], ["12월 14~19일", "성수 호텔", "12월 14일 체크인 · 12월 19일 체크아웃. 실물 카드키는 나가실 때 프런트에 반납해 주세요."]], "footer": "최근 이용: 성수 호텔 (11월 20일, 12월 14~19일)"},
 		"securities": {"title": "증권", "rows": [["로그인", "소유자 생체 인증이 필요합니다."], ["최근 접속", "12월 18일 17:50"]], "footer": "최근 접속: 12월 18일 17:50"},
 		"private_chat": {"title": "비밀 메신저", "rows": [["앱 잠금", "소유자 생체 인증이 필요합니다."]]},
 		"navigation": {"title": "내비게이션", "rows": [["최근 목적지", "12월 17일 18:15 삭제됨", "이 휴대전화의 최근 목적지 목록이 비워졌습니다. 저장된 즐겨찾기는 남아 있습니다."], ["즐겨찾기", "집 · 회사", "집: 광진구 자양동. 회사: 강남구."]], "footer": "최근 목적지 기록이 삭제되었습니다. (12월 17일 18:15)"},
 		"property": {"title": "부동산", "rows": [["관심 일정", "12월 21일 · 자양동 잔금", "월요일 오전 10시 · 도장과 신분증 챙기기. 커튼 길이는 입주 전에 한 번 더 재기로 했다."]], "footer": "자양동 잔금 일정: 12월 21일"},
 	}
+
+
+	if edition == "jp":
+		preload("res://scripts/cases/japanese_case_apps.gd").load_pilot(self)
+		home_pages[2].append_array(["transit", "home"])
+		camera["caption"] = pilot_story["photoTextOverlays"]["front_handover_memo"]["text"]
+		prologue[1]["body"] = "フロントのモニターに引き継ぎメモが付いています。\n\n" + camera["caption"]
 
 
 func _news_feed() -> Dictionary:
@@ -234,10 +259,11 @@ func _night_questions() -> Array:
 		{
 			"lead": ["로비에 있는 그 여자, 누구인지 알고 싶어요."],
 			"ask": "로비에 있던 여자는 누구예요?",
+			"step_id": "c3_night_s1",
 			"choices": [
-				{"label": "정후 씨 아내분이요.", "answer": "아내는 저예요. 긴급 연락처를 봐 주세요."},
-				{"label": "문채원 씨예요.", "answer": "그 이름을 어디서 보셨어요?", "right": true},
-				{"label": "호텔 직원 같아요.", "answer": "직원은 아닌 것 같아요. 예약 내역을 봐 주세요."},
+				{"choice_id": "c3_night_s1_opt_wife", "label": "정후 씨 아내분이요.", "answer": "아내는 저예요. 긴급 연락처를 봐 주세요."},
+				{"choice_id": "c3_night_s1_opt_chaewon", "label": "문채원 씨예요.", "answer": "그 이름을 어디서 보셨어요?", "right": true},
+				{"choice_id": "c3_night_s1_opt_staff", "label": "호텔 직원 같아요.", "answer": "직원은 아닌 것 같아요. 예약 내역을 봐 주세요."},
 			],
 			"proof": ["mail:stay612", "mail:bar", "pairbar", "chaewon", "bedface", "bedside"],
 			"done": "문채원. 처음 듣는 이름이에요. 덕분에 알았어요.",
@@ -247,10 +273,11 @@ func _night_questions() -> Array:
 		{
 			"lead": ["메일 보셨어요? 저는 무서워서 못 읽겠어요."],
 			"ask": "정후 씨, 왜 사라진 것 같으세요?",
+			"step_id": "c3_night_s2",
 			"choices": [
-				{"label": "협박당한 것 같아요.", "answer": "협박이요? 그렇게 볼 만한 게 있어요?", "right": true},
-				{"label": "스스로 숨은 것 같아요.", "answer": "그런 소리 하지 마세요. 숨을 이유가 없는 사람이에요.", "no_miss": true},
-				{"label": "다른 여자와 떠났어요.", "answer": "그 여자는 아까까지 로비에 있었잖아요."},
+				{"choice_id": "c3_night_s2_opt_blackmailed", "label": "협박당한 것 같아요.", "answer": "협박이요? 그렇게 볼 만한 게 있어요?", "right": true},
+				{"choice_id": "c3_night_s2_opt_hid_himself", "label": "스스로 숨은 것 같아요.", "answer": "그런 소리 하지 마세요. 숨을 이유가 없는 사람이에요.", "no_miss": true},
+				{"choice_id": "c3_night_s2_opt_left_with_someone", "label": "다른 여자와 떠났어요.", "answer": "그 여자는 아까까지 로비에 있었잖아요."},
 			],
 			"proof": ["room_bank_transfer", "talk:wife", "mail:sealed"],
 			"done": "역시 그랬군요. 그 여자가 돈을 뜯었고, 정후 씨는 무서워서 피한 거예요. 이제 다 맞네요.",
@@ -261,10 +288,11 @@ func _night_questions() -> Array:
 			"thread": "wife",
 			"lead": ["그 폰을 같이 보는 사람이 있는 것 같아요."],
 			"ask": "그 번호, 대체 누구예요?",
+			"step_id": "c3_night_s3",
 			"choices": [
-				{"label": "진짜 한소영 씨예요.", "answer": "소영 씨랑 그 번호가 하는 말이 다르잖아요."},
-				{"label": "누가 장난치는 거예요.", "answer": "그 사람은 이 폰에 있는 걸 너무 잘 알아요."},
-				{"label": "배정후 씨 본인이에요.", "answer": "정후요? 왜 그렇게 생각하세요?", "right": true},
+				{"choice_id": "c3_night_s3_opt_soyoung", "label": "진짜 한소영 씨예요.", "answer": "소영 씨랑 그 번호가 하는 말이 다르잖아요."},
+				{"choice_id": "c3_night_s3_opt_prank", "label": "누가 장난치는 거예요.", "answer": "그 사람은 이 폰에 있는 걸 너무 잘 알아요."},
+				{"choice_id": "c3_night_s3_opt_jeonghoo", "label": "배정후 씨 본인이에요.", "answer": "정후요? 왜 그렇게 생각하세요?", "right": true},
 			],
 			"proof": ["talk:unknown", "talk:seoha", "bed", "mail:new_device"],
 			"read_aloud": {
@@ -281,12 +309,13 @@ func _night_questions() -> Array:
 		{
 			"thread": "wife",
 			"ask": "그 사람 퇴실했다면서요. 지금 어디 있는데요?",
+			"step_id": "c3_night_s4",
 			"choices": [
-				{"label": "집으로 돌아갔어요.", "answer": "집에 갈 사람이 저한테 방을 잡아 달라고 했겠어요?"},
-				{"label": "호텔을 떠났어요.", "answer": "카드키도 안 냈고 아까 614호에 불도 켜져 있었잖아요."},
-				{"label": "아직 방에 계세요.", "answer": "…614호요? 저 지금 그 방 앞이에요. 그 폰을 울려 볼 수 있어요?", "right": true},
+				{"choice_id": "c3_night_s4_opt_went_home", "label": "집으로 돌아갔어요.", "answer": "집에 갈 사람이 저한테 방을 잡아 달라고 했겠어요?"},
+				{"choice_id": "c3_night_s4_opt_left_hotel", "label": "호텔을 떠났어요.", "answer": "카드키도 안 냈고 아까 614호에 불도 켜져 있었잖아요."},
+				{"choice_id": "c3_night_s4_opt_still_in_room", "label": "아직 방에 계세요.", "answer": "…614호요? 저 지금 그 방 앞이에요. 그 폰을 울려 볼 수 있어요?", "right": true},
 			],
-			"proof": ["device:linked_phone"],
+			"proof": [RoomRun.LINKED_PHONE_PROOF],
 			"done": "614호 안에서 났어요. 문 밑으로 불이 보였는데, 지금 꺼졌어요.",
 			"weak": "그 기록만으로 지금 어디 있는지는 모르겠어요. 두 번째 폰을 울려 보세요.",
 			"hint": "설정의 위치 서비스에서 기기 찾기를 열고 소리 울리기를 누른다.",
@@ -298,10 +327,11 @@ func _morning_questions() -> Array:
 		{
 			"lead": ["두 화면이 다르다고요? 제가 켜 둔 자동 백업에 예전 대화가 남아 있을 거예요."],
 			"ask": "17일까지의 대화 중, 백업과 일치하는 건 어느 쪽이에요?",
+			"step_id": "c3_morning_s1",
 			"choices": [
-				{"label": "정후 씨 폰이요.", "answer": "이 폰에 남은 줄만 보면 그렇게 보이네요. 17일 백업과 대조해 보면 어떨까요?"},
-				{"label": "채원 씨 화면이요.", "answer": "백업의 어떤 기록에서 확인하셨어요?", "right": true},
-				{"label": "둘 다 고친 것 같아요.", "answer": "17일 백업과 두 화면을 나란히 볼 수 있을까요?"},
+				{"choice_id": "c3_morning_s1_opt_original_phone", "label": "정후 씨 폰이요.", "answer": "이 폰에 남은 줄만 보면 그렇게 보이네요. 17일 백업과 대조해 보면 어떨까요?"},
+				{"choice_id": "c3_morning_s1_opt_chaewon_screen", "label": "채원 씨 화면이요.", "answer": "백업의 어떤 기록에서 확인하셨어요?", "right": true},
+				{"choice_id": "c3_morning_s1_opt_both_edited", "label": "둘 다 고친 것 같아요.", "answer": "17일 백업과 두 화면을 나란히 볼 수 있을까요?"},
 			],
 			"proof": ["cloud:chat_backup"],
 			"done": "돈을 돌려보내겠다고 했네요. 이 폰에는 그 말이 빠져 있었어요.",
@@ -311,10 +341,11 @@ func _morning_questions() -> Array:
 		{
 			"lead": ["대화에서 빠진 말은 확인했어요. 저한테 남긴 편지도 처음 쓴 시점을 확인하고 싶어요."],
 			"ask": "정후 씨가 편지 초안을 처음 쓴 건 언제예요?",
+			"step_id": "c3_morning_s2",
 			"choices": [
-				{"label": "어젯밤에 썼어요.", "answer": "마지막으로 저장한 때 말고 처음 쓴 때를 볼 수 있을까요?"},
-				{"label": "이틀 먼저 쓴 거예요.", "answer": "먼저요? 집 앞에 온 건 어제저녁인데요. 보여 주세요.", "right": true},
-				{"label": "오늘 아침에 썼어요.", "answer": "어제 마지막 저장보다 더 앞에 기록이 있을 것 같아요."},
+				{"choice_id": "c3_morning_s2_opt_last_night", "label": "어젯밤에 썼어요.", "answer": "마지막으로 저장한 때 말고 처음 쓴 때를 볼 수 있을까요?"},
+				{"choice_id": "c3_morning_s2_opt_two_days_before", "label": "이틀 먼저 쓴 거예요.", "answer": "먼저요? 집 앞에 온 건 어제저녁인데요. 보여 주세요.", "right": true},
+				{"choice_id": "c3_morning_s2_opt_this_morning", "label": "오늘 아침에 썼어요.", "answer": "어제 마지막 저장보다 더 앞에 기록이 있을 것 같아요."},
 			],
 			"proof": ["cloud:letter_history"],
 			"done": "16일 새벽에 처음 저장했네요. 집 앞에 왔다가 호텔로 돌아가기 이틀 전이에요. 편지까지 미리 써 뒀군요.",
@@ -365,8 +396,8 @@ func threads() -> Array:
 				{"from": "them", "text": "나 로비야. 여기서 기다릴게.", "time": "23:34", "day": 18},
 			],
 			"replies": [
-				{"label": "폰을 보관 중입니다.", "answer": "고마워요. 열어 보지는 말아 주세요. 제가 로비에서 기다릴게요.", "stays": true},
-				{"label": "정후 씨는 저녁에 퇴실하셨어요.", "answer": "퇴실이요? 그 사람은 아직 방에 있는데요. 폰만 가지러 온 거예요.", "stays": true},
+				{"choice_id": "c3_reply_opt_09", "label": "폰을 보관 중입니다.", "answer": "고마워요. 열어 보지는 말아 주세요. 제가 로비에서 기다릴게요.", "stays": true},
+				{"choice_id": "c3_reply_opt_10", "label": "정후 씨는 저녁에 퇴실하셨어요.", "answer": "퇴실이요? 그 사람은 아직 방에 있는데요. 폰만 가지러 온 거예요.", "stays": true},
 			],
 		},
 		{
@@ -387,7 +418,7 @@ func threads() -> Array:
 				{"from": "them", "text": "알았어. 조심히 와. 엘리베이터 타면 말해.", "time": "19:17", "day": 18},
 			],
 			"replies": [
-				{"label": "정후 씨 폰을 보관 중입니다.", "answer": "그 폰, 로비에 있는 여자한테 주지 마세요. 정후 씨는 집에 없어요. 제가 호텔로 갈게요.", "stays": true},
+				{"choice_id": "c3_reply_opt_11", "label": "정후 씨 폰을 보관 중입니다.", "answer": "그 폰, 로비에 있는 여자한테 주지 마세요. 정후 씨는 집에 없어요. 제가 호텔로 갈게요.", "stays": true},
 			],
 		},
 		{
@@ -437,7 +468,7 @@ func threads() -> Array:
 			"unread": false,
 			"messages": [],
 			"replies": [
-				{"label": "누구세요?", "answer": "한소영이에요. 정후 씨 아내예요. 그 사람 폰은 저한테 주세요.", "named": true, "stays": true},
+				{"choice_id": "c3_reply_opt_12", "label": "누구세요?", "answer": "한소영이에요. 정후 씨 아내예요. 그 사람 폰은 저한테 주세요.", "named": true, "stays": true},
 			],
 		},
 		{
@@ -459,11 +490,11 @@ func threads() -> Array:
 
 func calls() -> Array:
 	return [
-		{"name": "채원", "kind": "부재중", "time": "23:12", "day": 18, "count": 1},
-		{"name": "채원", "kind": "부재중", "time": "22:55", "day": 18, "count": 1},
-		{"name": "소영", "kind": "부재중", "time": "21:43", "day": 18, "count": 1},
-		{"name": "새집 부동산", "kind": "수신", "time": "10:22", "day": 18, "count": 1, "long": "1분 14초"},
-		{"name": "박 과장", "kind": "수신", "time": "16:45", "day": 11, "count": 1, "long": "36초"},
+		{"name": "채원", "person_id": "wife", "kind": "missed", "time": "23:12", "day": 18, "count": 1},
+		{"name": "채원", "person_id": "wife", "kind": "missed", "time": "22:55", "day": 18, "count": 1},
+		{"name": "소영", "person_id": "seoha", "kind": "missed", "time": "21:43", "day": 18, "count": 1},
+		{"name": "새집 부동산", "kind": "incoming", "time": "10:22", "day": 18, "count": 1, "long": "1분 14초"},
+		{"name": "박 과장", "kind": "incoming", "time": "16:45", "day": 11, "count": 1, "long": "36초"},
 	]
 
 
@@ -507,21 +538,21 @@ func notes() -> Array:
 		{
 			"id": "leave",
 			"title": "오늘",
-			"when": "12월 18일 22:58",
+			"when": "12월 18일 22:58", "month": 12, "day": 18,
 			"locked": true,
 			"body": "소영에게 할 말은 메일에 적어 두었다.\n말로는 못 하겠다.",
 		},
 		{
 			"id": "trip",
 			"title": "회의",
-			"when": "12월 18일 18:20",
+			"when": "12월 18일 18:20", "month": 12, "day": 18,
 			"locked": false,
 			"body": "부산 3일, 울산 1일.\n금요일 오후에 올라오는 걸로.",
 		},
 		{
 			"id": "new_home",
 			"title": "새집",
-			"when": "11월 2일 21:10",
+			"when": "11월 2일 21:10", "month": 11, "day": 2,
 			"locked": false,
 			"body": "잔금 12월 21일 월요일.\n소영이는 부엌 창이 큰 게 좋다고 했다.\n커튼은 소영이가 고르기로.",
 		},
@@ -564,7 +595,7 @@ func mails() -> Array:
 			"from": "배정후",
 			"to": "한소영",
 			"subject": "소영에게",
-			"time": "12월 18일 23:04",
+			"time": "12월 18일 23:04", "sort_minutes": 580264,
 			"locked": true,
 			"body": "소영아, 미안해.\n\n아까 일곱 시쯤 집 앞까지 갔었어. 차를 세워 두고 삼 분 동안 우리 집 창문만 봤어. 올라가서 네 얼굴을 볼 자신이 없더라.\n\n출장은 거짓말이었어. 문채원이라는 사람을 만났어. 그만하자고 했더니 사진을 너한테 보내겠다고 했어. 돈도 보냈는데 끝나지 않아.\n\n새집 잔금으로 모아 둔 돈이 거의 없어. 내가 지키지 못했어.\n\n오늘 밤에 그 사람을 만나서 끝낼 거야. 혹시 내가 연락이 안 되면 이 폰을 봐 줘. 전부 남겨 뒀어.\n\n밖에 비가 와. 문단속 잘하고 자.",
 		},
@@ -572,7 +603,7 @@ func mails() -> Array:
 			"id": "folio",
 			"from": "성수 호텔",
 			"subject": "퇴실 안내",
-			"time": "12월 18일 18:02",
+			"time": "12월 18일 18:02", "sort_minutes": 579962,
 			"locked": false,
 			"body": "배정후 님, 614호 모바일 퇴실이 18:02에 완료되었습니다.\n카드키는 반납되지 않은 상태입니다.\n반납함은 프런트에 있습니다.",
 		},
@@ -580,7 +611,7 @@ func mails() -> Array:
 			"id": "stay612",
 			"from": "성수 호텔",
 			"subject": "612호 예약",
-			"time": "12월 18일 20:44",
+			"time": "12월 18일 20:44", "sort_minutes": 580124,
 			"locked": false,
 			"body": "문채원 님, 612호 예약이 확인되었습니다.\n12월 18일 1박 · 1명\n예약할 때 등록한 확인 메일 주소로 보내 드립니다.",
 		},
@@ -588,7 +619,7 @@ func mails() -> Array:
 			"id": "bar",
 			"from": "호텔 바",
 			"subject": "객실 합산 안내",
-			"time": "12월 18일 22:14",
+			"time": "12월 18일 22:14", "sort_minutes": 580214,
 			"locked": false,
 			"body": "이용 일시 2026년 12월 18일 22:14\n하우스 레드 와인 2잔\n결제 금액 38,000원\n612호 객실 합산 · 서명 문채원\n예약 시 등록한 확인 메일 주소로 안내드립니다.",
 		},
@@ -596,7 +627,7 @@ func mails() -> Array:
 			"id": "office",
 			"from": "회사",
 			"subject": "연차 승인 안내",
-			"time": "12월 11일 16:42",
+			"time": "12월 11일 16:42", "sort_minutes": 569802,
 			"locked": false,
 			"body": "배정후 님의 연차 신청이 승인되었습니다.\n휴가 기간: 12월 14일 월요일~18일 금요일\n다음 근무일: 12월 21일 월요일",
 		},
@@ -604,7 +635,7 @@ func mails() -> Array:
 			"id": "new_device",
 			"from": "계정 보안",
 			"subject": "새 기기 로그인",
-			"time": "12월 16일 01:52",
+			"time": "12월 16일 01:52", "sort_minutes": 576112,
 			"locked": false,
 			"body": "새 기기에서 회원님의 계정에 로그인했습니다.\n이제 두 기기에서 문자와 사진을 함께 볼 수 있습니다.\n한 기기에서 지운 문자는 다른 기기에서도 지워집니다.",
 		},
@@ -612,7 +643,7 @@ func mails() -> Array:
 			"id": "stay614",
 			"from": "성수 호텔",
 			"subject": "예약 확인",
-			"time": "12월 13일 20:15",
+			"time": "12월 13일 20:15", "sort_minutes": 572895,
 			"locked": false,
 			"body": "배정후 님, 614호 예약을 확인했습니다.\n\n이용 기간: 12월 14일~19일 · 1명\n체크아웃: 12월 19일 오전 11시\n\n이 예약의 모바일 퇴실은 객실 정산만 마칩니다. 실물 카드키는 프런트에서 반납하면 비활성화됩니다. 미반납 시 예약 종료 시각에 만료됩니다.",
 		},
@@ -620,7 +651,7 @@ func mails() -> Array:
 			"id": "move_visit",
 			"from": "새집 부동산",
 			"subject": "부엌 창 치수 보내 드립니다",
-			"time": "11월 8일 16:10",
+			"time": "11월 8일 16:10", "sort_minutes": 519370,
 			"locked": false,
 			"body": "배정후 님, 오늘 보고 가신 집의 부엌 창은 가로 2미터 18센티미터입니다. 사진 찍으실 때 놓고 가신 연한 아이보리 원단 견본은 중개 사무실에 보관해 뒀습니다.\n\n잔금과 열쇠 인계 일정은 12월 21일 월요일입니다. 커튼 설치는 열쇠 받으신 뒤로 잡으시면 됩니다.",
 		},
@@ -660,7 +691,7 @@ func morning_mail() -> Dictionary:
 		"id": "morning",
 		"from": "성수 호텔",
 		"subject": "야간 키 기록",
-		"time": "12월 19일 07:40",
+		"time": "12월 19일 07:40", "sort_minutes": 580780,
 		"locked": false,
 		"body": "614호는 12월 18일 18:02에 모바일 퇴실 처리되었고, 카드키는 반납되지 않았습니다.\n23:06에 그 카드키로 614호가 다시 열렸습니다. 배정후 님의 퇴실은 취소되지 않았습니다.\n\n612호는 문채원 님 예약이었고, 아침 점검 때 문이 조금 열려 있었습니다.\n같은 폰의 위치는 19:22에 집 앞에 찍혔다가 다시 호텔로 돌아왔습니다. 19:16 기록의 배터리는 68%였습니다.",
 	}
