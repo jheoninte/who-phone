@@ -28,6 +28,9 @@ func upto(what, f: Callable, s := 900.0) -> bool:
 	return true
 func inquiry(run, moment, proofs) -> bool:
 	for i in proofs.size():
+		if CaseFile.current.inquiry[moment]["steps"][i].has("tell"):
+			if not await upto("말해 주기", func(): return run.inquiry_telling and run.inquiry_step == i): return false
+			p.director.reply_sent(run.inquiry_thread(), run.thread_by_id(run.inquiry_thread())["replies"][0])
 		if not await upto("%s %d" % [moment, i], func(): return run.inquiry_moment == moment and run.inquiry_open and run.inquiry_step == i and run.thread_by_id(run.inquiry_thread())["replies"].any(func(r): return r.get("deduce", false))): return false
 		var tid = run.inquiry_thread()
 		if proofs[i].begins_with("cam"):

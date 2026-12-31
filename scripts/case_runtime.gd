@@ -493,7 +493,10 @@ func open_step() -> void:
 
 ## Nothing else can be answered while they are reading this one.
 func hold_choices(tid: String) -> void:
-	inquiry_left = thread_by_id(tid)["replies"]
+	var said: String = thread_by_id(tid)["messages"].back()["text"]
+	var asked: Array = current_step().get("choices", []).filter(func(choice: Dictionary) -> bool: return choice["label"] == said)
+	## The same answer in other words goes with the one that was given.
+	inquiry_left = thread_by_id(tid)["replies"].filter(func(reply: Dictionary) -> bool: return asked.is_empty() or reply["answer"] != asked[0]["answer"])
 	thread_by_id(tid)["replies"] = []
 
 
