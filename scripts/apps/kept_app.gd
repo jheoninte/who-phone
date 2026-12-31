@@ -62,6 +62,8 @@ func _browser(pocket: Dictionary) -> void:
 		var rows: Array = []
 		for entry in day["entries"]:
 			rows.append({"title": entry["title"], "sub": entry["time"], "action": _web_page.bind(entry, day["day"])})
+		if rows.is_empty():
+			rows.append({"title": "이 날짜의 기록이 없습니다."})
 		y = group(content, y + 24.0, rows)
 	made["pan"].set_extent(maxf(y + 40.0, Ui.H + 1.0))
 	push(made["page"])

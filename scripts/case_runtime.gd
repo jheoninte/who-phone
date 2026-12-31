@@ -137,6 +137,8 @@ func fits(reply: Dictionary) -> bool:
 
 ## What the player can say in this conversation right now.
 func open_replies(tid: String) -> Array:
+	if thread_blocked(tid):
+		return []
 	return thread_by_id(tid).get("replies", []).filter(fits)
 
 
@@ -206,10 +208,12 @@ func suggest(tid: String, replies: Array) -> void:
 ## Records the player has opened and can send. Locked things stay out until they are opened.
 func evidence() -> Array:
 	var items := []
+	var photo_ids := {}
 	for photo in library():
 		if str(photo["id"]).begins_with("shot") or str(photo["id"]).begins_with("life_") or str(photo["id"]).begins_with("me_"):
 			continue
 		items.append(_photo_item(photo, "사진"))
+		photo_ids[photo["id"]] = true
 	var seen := {}
 	if CaseFile.current.camera.has("dark") or CaseFile.current.camera.has("records"):
 		for shot in captures:
@@ -225,12 +229,14 @@ func evidence() -> Array:
 		for entry in thread["messages"]:
 			if entry.has("photo") and not seen.has(entry["photo"]):
 				seen[entry["photo"]] = true
-				items.append(_photo_item(known[entry["photo"]], "받은 사진"))
+				var photo: Dictionary = known[entry["photo"]]
+				if not photo_ids.has(photo["id"]):
+					items.append(_photo_item(photo, "받은 사진"))
 	if deleted_unlocked:
-		for photo in CaseFile.current.deleted_photos():
+		for photo in deleted_library():
 			items.append(_photo_item(photo, "삭제된 사진"))
 	if hidden_unlocked:
-		for photo in CaseFile.current.hidden_photos():
+		for photo in hidden_library():
 			items.append(_photo_item(photo, "숨긴 사진"))
 	for note in CaseFile.current.notes():
 		if note["locked"] and not note_opened:
@@ -242,7 +248,7 @@ func evidence() -> Array:
 		if not read_mail.has(mail["id"]):
 			continue
 		items.append({"id": "mail:" + str(mail["id"]), "kind": "메일", "title": mail["subject"], "body": mail["body"], "from": mail["from"]})
-	for file in CaseFile.current.cloud_files():
+	for file in cloud_inventory():
 		if not cloud_read.has(file["id"]):
 			continue
 		if file["locked"] and not cloud_opened:
@@ -392,6 +398,25 @@ func library() -> Array:
 	return photos
 
 
+func hidden_library() -> Array:
+	return CaseFile.current.hidden_photos()
+
+
+func deleted_library() -> Array:
+	return CaseFile.current.deleted_photos()
+
+
+func cloud_inventory() -> Array:
+	return CaseFile.current.cloud_files()
+
+
+func blocked_contacts() -> Array:
+	return CaseFile.current.blocked
+
+
+func thread_blocked(_tid: String) -> bool:
+	return false
+
 func inbox() -> Array:
 	var mails := CaseFile.current.mails()
 	if morning:
@@ -444,7 +469,10 @@ func solved(moment: String) -> bool:
 
 
 func inquiry_thread() -> String:
-	return CaseFile.current.inquiry[inquiry_moment]["thread"] if inquiry_moment != "" else ""
+	if inquiry_moment == "":
+		return ""
+	var thread: String = CaseFile.current.inquiry[inquiry_moment]["thread"]
+	return str(current_step().get("thread", thread))
 
 
 func inquiry_steps() -> Array:
@@ -514,11 +542,16 @@ func judge(item_id: String) -> Dictionary:
 func close_step() -> bool:
 	inquiry_open = false
 	inquiry_proving = false
+	var previous := inquiry_thread()
 	inquiry_step += 1
 	if inquiry_step < inquiry_steps().size():
+		var next := inquiry_thread()
+		if next != previous:
+			thread_by_id(previous)["replies"] = inquiry_kept
+			inquiry_kept = thread_by_id(next)["replies"].duplicate(true)
 		return false
 	inquiry_solved[inquiry_moment] = true
-	thread_by_id(inquiry_thread())["replies"] = inquiry_kept
+	thread_by_id(previous)["replies"] = inquiry_kept
 	inquiry_kept = []
 	return true
 

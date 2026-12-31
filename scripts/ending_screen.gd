@@ -146,7 +146,7 @@ func _paper(parent: Control) -> void:
 	var pan := Pan.make(sheet, Rect2(0, 0, Ui.W - 40, 552))
 	pan.name = "Letter"
 	var y := 30.0
-	for part in str(said["body"]).split("\n\n"):
+	for part in str(said["body"]).replace("\r\n", "\n").split("\n\n"):
 		var after := part.begins_with("추신")
 		if after:
 			Ui.panel(pan.content, Rect2(26, y + 4, 40, 1), Color(0.17, 0.16, 0.14, 0.35))

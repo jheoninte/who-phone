@@ -20,9 +20,16 @@ func build() -> void:
 
 
 ## Opens at the newest photos, like a real library, so the night of the story is what the player sees first.
-func opened(_what: Dictionary) -> void:
+func opened(what: Dictionary) -> void:
 	refresh()
 	_grid.jump_to(_grid.limit())
+	if what.has("album"):
+		pop_all()
+		match what["album"]:
+			"hidden":
+				_open_hidden()
+			"deleted":
+				_open_deleted()
 
 
 func page_popped() -> void:
@@ -62,7 +69,7 @@ func refresh() -> void:
 	y += 50.0
 	Ui.label(content, "유틸리티", Rect2(18, y, 200, 30), 20, Ui.INK, 700)
 	var row_y := y + 34.0
-	if not CaseFile.current.hidden_photos().is_empty():
+	if not os.run.hidden_library().is_empty():
 		_album_row(content, row_y, "person", "숨긴 항목", not os.run.hidden_unlocked, _open_hidden)
 		row_y += 52.0
 	_album_row(content, row_y, "trash", "최근 삭제된 항목", not os.run.deleted_unlocked, _open_deleted)
@@ -90,20 +97,20 @@ func _tiles(parent: Control, top: float, photos: Array, columns := 3) -> float:
 
 func _open_hidden() -> void:
 	if os.run.hidden_unlocked:
-		push(_album_page("숨긴 항목", CaseFile.current.hidden_photos(), false))
+		push(_album_page("숨긴 항목", os.run.hidden_library(), false))
 		return
 	push(lock_page("숨긴 항목", _album_prompt(), _album_code(), "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "보관함", Ui.BLUE, func() -> void:
 		os.run.hidden_unlocked = true
-		replace_top(_album_page("숨긴 항목", CaseFile.current.hidden_photos(), false))))
+		replace_top(_album_page("숨긴 항목", os.run.hidden_library(), false))))
 
 
 func _open_deleted() -> void:
 	if os.run.deleted_unlocked:
-		push(_album_page("최근 삭제된 항목", CaseFile.current.deleted_photos(), true))
+		push(_album_page("최근 삭제된 항목", os.run.deleted_library(), true))
 		return
 	push(lock_page("최근 삭제된 항목", _album_prompt(), _album_code(), "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "보관함", Ui.BLUE, func() -> void:
 		os.run.deleted_unlocked = true
-		replace_top(_album_page("최근 삭제된 항목", CaseFile.current.deleted_photos(), true))))
+		replace_top(_album_page("최근 삭제된 항목", os.run.deleted_library(), true))))
 
 
 func _album_code() -> String:

@@ -17,7 +17,7 @@ func build() -> void:
 	push(node)
 
 
-func opened(_what: Dictionary) -> void:
+func opened(what: Dictionary) -> void:
 	if kind == "contacts":
 		refresh()
 		return
@@ -25,6 +25,9 @@ func opened(_what: Dictionary) -> void:
 	os.clear_notices("phone")
 	os.home.refresh()
 	refresh()
+	if what.get("page", "") == "blocked":
+		pop_all()
+		_open_blocked()
 
 
 func refresh() -> void:
@@ -69,10 +72,10 @@ func _recents() -> void:
 		Ui.symbol(row, "phone", Rect2(Ui.W - 40, 21, 22, 22), Ui.BLUE)
 		Ui.panel(row, Rect2(72, 63.3, Ui.W - 72, 0.7), Ui.LINE)
 		y += 64.0
-	if not CaseFile.current.blocked.is_empty():
+	if not os.run.blocked_contacts().is_empty():
 		var row := Ui.touch(pan.content, Rect2(0, y, Ui.W, 56), _open_blocked, TouchArea.Feedback.SHADE)
 		Ui.label(row, "차단한 번호", Rect2(20, 0, 200, 56), 16, Ui.INK)
-		Ui.label(row, str(CaseFile.current.blocked.size()), Rect2(Ui.W - 100, 0, 60, 56), 16, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
+		Ui.label(row, str(os.run.blocked_contacts().size()), Rect2(Ui.W - 100, 0, 60, 56), 16, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
 		Ui.symbol(row, "forward", Rect2(Ui.W - 34, 20, 16, 16), Color("c4c4c8"))
 		y += 56.0
 	pan.set_extent(maxf(y + 100.0, pan.size.y + 1.0))
@@ -104,10 +107,24 @@ func _contacts() -> void:
 
 func _open_blocked() -> void:
 	var made := list_page("차단한 번호", "최근 통화", Ui.PAPER)
-	group(made["pan"].content, 160, CaseFile.current.blocked, "차단한 번호의 전화와 문자는 받지 않습니다.")
+	var rows := os.run.blocked_contacts()
+	if os.director is RoomStory:
+		rows.append({"title": "차단된 문자 3개", "action": _room_blocked_texts})
+		if os.run.thread_blocked("seoha"):
+			rows.append({"title": "차단 해제", "action": func() -> void:
+				(os.director as RoomStory).unblock_soyoung()
+				pop()
+				_open_blocked()})
+	group(made["pan"].content, 160, rows, "차단한 번호의 전화와 문자는 받지 않습니다.")
 	made["pan"].set_extent(Ui.H + 1.0)
 	push(made["page"])
 
+
+func _room_blocked_texts() -> void:
+	os.run.blocked_messages_seen = true
+	var made := list_page("차단된 문자", "차단한 번호", Ui.PAPER)
+	Ui.para(made["pan"].content, RoomCase.BLOCKED_TEXTS, Vector2(24, 160), Ui.W - 48, 17, Ui.INK)
+	push(made["page"])
 
 ## The owner's card shows the same birthday, note and emergency contact as the medical page.
 func _open_mine() -> void:

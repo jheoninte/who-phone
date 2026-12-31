@@ -20,6 +20,8 @@ var _script: Tween
 var _started := 0
 var _talking := false
 var _incoming := false
+var _compact: Control
+var _interactive := Callable()
 
 
 func setup(shell: PhoneShell) -> void:
@@ -35,6 +37,10 @@ func setup(shell: PhoneShell) -> void:
 	_caption = Ui.para(self, "", Vector2(36, 372), Ui.W - 72, 21, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)
 	_grid = Ui.layer(self)
 	_buttons = Ui.layer(self)
+	_compact = Ui.layer(os)
+	_compact.z_index = 8
+	_compact.visible = false
+	Ui.fill_button(_compact, "채원 · 통화로 돌아가기", Rect2(94, 36, Ui.W - 188, 34), Color("176244"), show_interactive)
 
 
 func ringing(caller: String) -> void:
@@ -77,6 +83,55 @@ func talk(lines: Array, choice := "", after: Array = []) -> void:
 	_script.tween_callback(hang_up.bind("end"))
 
 
+func active() -> bool:
+	return visible or _compact.visible
+
+
+func begin_interactive(update: Callable) -> void:
+	_interactive = update
+	_connected()
+	update.call()
+
+
+func show_interactive() -> void:
+	if not _interactive.is_valid():
+		return
+	_compact.visible = false
+	visible = true
+	os.clear_notices("messages")
+	_interactive.call()
+
+
+func show_call_options(caption: String, options: Array, choose: Callable) -> void:
+	Ui.clear(_grid)
+	_say(caption)
+	var y := 450.0
+	for index in options.size():
+		Ui.fill_button(_grid, options[index]["label"], Rect2(30, y, Ui.W - 60, 48), Color("f5f5f7"), choose.bind(index), Color("16181d"))
+		y += 54.0
+	_browse_button()
+
+
+func show_call_records(caption: String, records: Array, choose: Callable) -> void:
+	Ui.clear(_grid)
+	_say(caption)
+	var list := Pan.make(_grid, Rect2(22, 426, Ui.W - 44, 220))
+	var y := 0.0
+	for record: Dictionary in records:
+		Ui.fill_button(list.content, record["title"], Rect2(0, y, list.size.x, 44), Color("f5f5f7"), choose.bind(record["id"]), Color("16181d"))
+		y += 49.0
+	list.set_extent(maxf(y, list.size.y))
+	_browse_button()
+
+
+func _browse_button() -> void:
+	Ui.fill_button(_grid, "다른 앱 보기", Rect2(Ui.W - 126, 690, 110, 42), Color("176244"), _compact_call)
+
+
+func _compact_call() -> void:
+	visible = false
+	_compact.visible = true
+
 func dial(target: String, label: String, result: String) -> void:
 	_open(target, label + " 연결 중…" if label != "" else "연결 중…")
 	_end_button()
@@ -113,7 +168,7 @@ func give_up() -> void:
 
 ## The tone says who ended it: "end" when the other side did.
 func hang_up(tone := "hang") -> void:
-	if not visible or _incoming:
+	if not active() or _incoming:
 		return
 	_stop()
 	if _talking:
@@ -141,6 +196,8 @@ func _process(_delta: float) -> void:
 
 
 func _open(caller: String, state: String) -> void:
+	_interactive = Callable()
+	_compact.visible = false
 	who = caller
 	said = []
 	_stop()
@@ -215,6 +272,8 @@ func _stop() -> void:
 
 
 func _shut() -> void:
+	_interactive = Callable()
+	_compact.visible = false
 	Ui.clear(_buttons)
 	var hide_away := create_tween()
 	hide_away.tween_interval(0.5)

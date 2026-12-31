@@ -11,8 +11,14 @@ func build() -> void:
 	refresh()
 
 
-func opened(_what: Dictionary) -> void:
+func opened(what: Dictionary) -> void:
 	refresh()
+	if what.has("note"):
+		pop_all()
+		for note in CaseFile.current.notes():
+			if note["id"] == what["note"]:
+				_show(note)
+				break
 
 
 func page_popped() -> void:

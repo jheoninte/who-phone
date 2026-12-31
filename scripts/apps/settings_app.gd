@@ -58,6 +58,7 @@ func refresh() -> void:
 	])
 	y = group(content, y, [
 		{"icon": "location", "tint": Ui.BLUE, "title": "위치 서비스", "value": "켬" if CaseFile.current.location["on"] else "끔", "action": _location},
+	] + ([{"icon": "phone", "tint": Ui.RED, "title": "차단한 연락처", "action": func() -> void: os.open_app("phone", {"page": "blocked"})}] if os.director is RoomStory else []) + [
 		{"icon": "heart", "tint": Ui.RED, "title": "의료 정보", "action": _medical},
 		{"icon": "info", "tint": Color("8e8e93"), "title": "일반", "action": _general},
 		{"icon": "info", "tint": Color("8e8e93"), "title": "이 휴대폰에 관하여", "action": _about},
@@ -120,10 +121,26 @@ func _location() -> void:
 		os.sound.play("error", -14.0)
 		os.alert.present("변경할 수 없음", "화면 시간 암호로 잠겨 있습니다.", [["확인", Callable()]])
 		return false})
+	if os.director is RoomStory:
+		rows.append({"title": "기기 찾기", "action": _room_devices})
 	group(made["pan"].content, 160, rows, CaseFile.current.location["footer"])
 	made["pan"].set_extent(Ui.H + 1.0)
 	push(made["page"])
 
+
+func _room_devices() -> void:
+	var story := os.director as RoomStory
+	var rows: Array = [{"title": "이 휴대전화"}]
+	if story.run.linked_phone_rung:
+		rows.append({"title": "새 기기", "value": "로그아웃됨"})
+	else:
+		rows.append({"title": "새 기기"})
+		rows.append({"title": "소리 울리기", "action": func() -> void:
+			story.ring_linked_phone()
+			if story.run.linked_phone_rung:
+				pop()
+				_room_devices()})
+	_plain("기기 찾기", rows)
 
 func _medical() -> void:
 	var node := page(Ui.PAPER)

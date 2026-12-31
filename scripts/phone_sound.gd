@@ -391,6 +391,14 @@ func _build(sound: String) -> AudioStreamWAV:
 				var pitch := 236.0 + sin(t * 4.0) * 22.0
 				var voice := (sin(TAU * pitch * t) + sin(TAU * pitch * 2.0 * t) * 0.4) * 0.16
 				return sum + pant + voice * _spoken(t, [5.2, 5.4, 5.62, 6.1, 6.3]), 11025)
+		"memo_room_meeting":
+			return _render(14.0, func(t: float) -> float:
+				var noise := randf() - 0.5
+				var key := fmod(t, 0.22)
+				var typing := noise * exp(-key * 125.0) * 0.42 if t < 3.6 else 0.0
+				var speech := sin(TAU * 212.0 * t) * _spoken(t, [4.6, 5.1, 5.35, 6.0, 6.25, 6.48]) * 0.065
+				var wheel := noise * pow(absf(sin(t * 21.0)), 3.0) * clampf((t - 9.0) * 2.0, 0.0, 1.0) * clampf(13.0 - t, 0.0, 1.0) * 0.22
+				return typing + speech + wheel + noise * 0.009, 11025)
 		"memo_rain":
 			var wet := [0.0, 0.0]
 			return _looped(_render(11.0, func(t: float) -> float:

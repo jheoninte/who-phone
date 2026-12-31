@@ -99,14 +99,15 @@ func _feel_to(value: float, seconds: float) -> void:
 		return
 	if _feel:
 		_feel.kill()
+		_feel = null
+	if feedback == Feedback.SHADE and seconds <= 0.0:
+		_shade = value
+		return
 	_feel = create_tween()
 	if feedback == Feedback.FADE:
 		_feel.tween_property(self, "modulate:a", lerpf(1.0, 0.35, value), seconds)
 	else:
-		if seconds <= 0.0:
-			_shade = value
-		else:
-			_feel.tween_property(self, "_shade", value, seconds)
+		_feel.tween_property(self, "_shade", value, seconds)
 
 
 func _draw() -> void:

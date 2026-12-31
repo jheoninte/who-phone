@@ -111,6 +111,8 @@ var cloud_wait := ""
 var decoys := {}
 ## The clock stops showing later than this during the night, as [day, hour, minute]. Empty means it never stops.
 var night_until: Array = []
+## Same limit for the next morning, when a case needs one.
+var morning_until: Array = []
 ## Room sound under the phone: [night, morning]. Empty means silence.
 var air: Array = []
 
@@ -136,6 +138,8 @@ var location := {}
 var extras: Array = []
 ## Everyday apps that hold no clue. They fill a third home page of their own.
 var everyday: Array = []
+## Optional app pages for a case whose home layout differs from the default.
+var home_pages: Array = []
 ## Shown in Settings.
 var auto_lock := "30초"
 ## The alert when the player asks which other devices use this account. Empty leaves the row out.

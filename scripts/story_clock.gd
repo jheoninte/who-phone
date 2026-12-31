@@ -67,7 +67,7 @@ func _use_battery() -> void:
 
 
 func advance() -> void:
-	if _night_over():
+	if _at_case_limit():
 		_over += 1
 		if charging():
 			_use_battery()
@@ -105,8 +105,9 @@ func skip_to(when: Array) -> String:
 	return clock_text()
 
 
-func _night_over() -> bool:
-	return [day, hour, minute] == CaseFile.current.night_until
+func _at_case_limit() -> bool:
+	var now := [day, hour, minute]
+	return now == CaseFile.current.night_until or now == CaseFile.current.morning_until
 
 
 func clock_text() -> String:

@@ -168,9 +168,10 @@ func _open(tid: String) -> void:
 	var others := os.run.unread_count() - int(thread["unread"])
 	back_button(node, str(others) if others > 0 else "")
 	Ui.panel(_bar, Rect2(0, 0, Ui.W, 112), Color.WHITE)
-	if thread.has("service"):
+	if thread.has("service") or os.run.thread_blocked(tid):
 		## A company's number: nothing to write back to, and nobody to ring.
-		Ui.label(_bar, "이 번호로는 답장할 수 없습니다.", Rect2(0, 8, Ui.W, 38), 14, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
+		var unavailable := "차단한 연락처입니다. 설정에서 해제할 수 있습니다." if os.run.thread_blocked(tid) else "이 번호로는 답장할 수 없습니다."
+		Ui.label(_bar, unavailable, Rect2(0, 8, Ui.W, 38), 14, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
 		_bar.position.y = Ui.H - 82.0
 		## The writing field still exists for the rest of this page, out of sight.
 		_bar = Ui.blank(Ui.blank(node, Rect2(Ui.W * 2.0, 0, 10, 10)), Rect2(0, 0, Ui.W, 60))
@@ -516,6 +517,10 @@ func _fill_thread(animated: bool) -> void:
 		if i == 0 or CaseRuntime.stamp(message) - CaseRuntime.stamp(messages[i - 1]) > 15:
 			Ui.label(content, "%s %s" % [StoryClock.day_name(CaseRuntime.day_of(message)), message["time"]], Rect2(0, y + 4, Ui.W, 22), 12, Ui.GRAY, 500, HORIZONTAL_ALIGNMENT_CENTER)
 			y += 32.0
+		if message.has("synced_deleted"):
+			Ui.label(content, "메시지가 삭제되었습니다.", Rect2(0, y + 2, Ui.W, 22), 12, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
+			y += 32.0
+			continue
 		if message.has("unsent"):
 			Ui.label(content, "%s님이 메시지 전송을 취소했습니다." % os.run.thread_by_id(open_thread)["name"], Rect2(0, y + 2, Ui.W, 22), 12, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
 			y += 32.0
@@ -553,7 +558,7 @@ func _photo(parent: Node, message: Dictionary, y: float) -> Control:
 	var photos := []
 	var index := 0
 	for entry in os.run.thread_by_id(open_thread)["messages"]:
-		if entry.has("photo"):
+		if entry.has("photo") and not entry.has("synced_deleted"):
 			if entry == message:
 				index = photos.size()
 			var photo: Dictionary = known[entry["photo"]].duplicate()

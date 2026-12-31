@@ -41,7 +41,7 @@ static func make(parent: Node, id: String, app: AppView, shell: PhoneShell) -> A
 	parent.add_child(card)
 	card._mask.add_child(app)
 	app.setup(shell)
-	card._icon = Ui.image(card, "icons/" + id, Rect2(0, 0, 10, 10))
+	card._icon = Ui.image(card, HomeScreen.icon_asset(id), Rect2(0, 0, 10, 10))
 	card._apply()
 	return card
 

@@ -7,7 +7,8 @@ const GRAIN := preload("res://assets/shaders/photo.gdshader")
 var kind := "":
 	set(value):
 		kind = value
-		_texture = load("res://assets/photos/%s.jpg" % value) if value != "" else null
+		var asset := "room_desk" if value == "room_front_note" else value
+		_texture = load("res://assets/photos/%s.jpg" % asset) if asset != "" else null
 		queue_redraw()
 var gain := 1.0:
 	set(value):
@@ -21,7 +22,10 @@ var radius := 0.0:
 		_shape()
 
 ## A wallpaper covers its screen even when its sides are cropped.
-var covers := false:
+var covers := false
+
+## Documents must keep every line visible before zooming.
+var whole := false:
 	set(value):
 		covers = value
 		queue_redraw()
@@ -60,10 +64,15 @@ func _draw() -> void:
 		return
 	var full := _texture.get_size()
 	# Wide photos stay whole, so a room number at the edge is not cropped away.
-	var zoom := minf(size.x / full.x, size.y / full.y) if full.x / full.y > size.x / size.y and not covers else maxf(size.x / full.x, size.y / full.y)
+	var zoom := minf(size.x / full.x, size.y / full.y) if whole or (full.x / full.y > size.x / size.y and not covers) else maxf(size.x / full.x, size.y / full.y)
 	var shown := full * zoom
 	var corner := (size - shown) * 0.5
 	draw_texture_rect(_texture, Rect2(corner, shown), false)
+	if kind == "room_front_note":
+		var note := Rect2(size * Vector2(0.14, 0.58), size * Vector2(0.72, 0.24))
+		draw_rect(note, Color("f6e9b7"))
+		var text_size := maxi(4, int(note.size.x * 0.052))
+		draw_multiline_string(Ui.font(600), note.position + Vector2(text_size, text_size * 1.45), str(CaseFile.current.camera.get("caption", "")).replace("? 확인", "?\n확인"), HORIZONTAL_ALIGNMENT_LEFT, note.size.x - text_size * 2, text_size, -1, Color("343021"))
 	var plate := CaseFile.current.plate if CaseFile.current else {}
 	if plate.get("scene", "") == kind and EndingRecord.plate_name() != "":
 		_engrave(EndingRecord.plate_name(), plate["at"], corner, zoom)

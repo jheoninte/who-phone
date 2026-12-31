@@ -55,7 +55,7 @@ static func read(case: CaseFile) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
 	var bytes := FileAccess.get_file_as_bytes(path)
-	if bytes.size() < 8:
+	if bytes.size() < 8 or bytes[0] != TYPE_DICTIONARY:
 		return {}
 	var state: Variant = bytes_to_var(bytes)
 	if not state is Dictionary or state.get("version") != VERSION:

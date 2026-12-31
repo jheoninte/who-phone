@@ -5,8 +5,10 @@ const NAMES := {
 	"messages": "메시지", "phone": "전화", "photos": "사진", "camera": "카메라", "notes": "메모", "settings": "설정",
 	"map": "지도", "mail": "메일", "cloud": "클라우드", "weather": "날씨", "calculator": "계산기",
 	"music": "음악", "calendar": "캘린더", "health": "건강", "bank": "은행", "transit": "교통", "delivery": "배달", "news": "뉴스",
+	"lodging": "숙박 예약", "private_chat": "비밀 메신저", "securities": "증권", "navigation": "내비게이션", "property": "부동산",
 	"browser": "브라우저", "clock": "시계", "feed": "피드", "voice": "음성 메모", "market": "중고마켓", "contacts": "연락처", "store": "스토어", "home": "스마트홈",
 }
+const POCKET_ICONS := {"lodging": "market", "private_chat": "feed", "securities": "calculator", "navigation": "transit", "property": "home"}
 const GRID := ["photos", "map", "notes", "cloud", "settings", "weather", "calculator"]
 const DOCK := ["phone", "messages", "mail", "camera"]
 
@@ -31,20 +33,31 @@ func setup(shell: PhoneShell) -> void:
 	size = Vector2(Ui.W, Ui.H)
 	pivot_offset = size * 0.5
 	pan = Pan.make(self, Rect2(0, 0, Ui.W, 716), true, Ui.W)
-	_pages = 2 if CaseFile.current.everyday.is_empty() else 3
-	pan.set_extent(Ui.W * _pages)
-	pan.moved.connect(func(_offset: float) -> void: _dots.queue_redraw())
-	_first_page()
-	_second_page()
-	for i in GRID.size():
-		_icon(pan.content, GRID[i], Vector2(27 + (i % 4) * 92, 268 + (i / 4) * 98), true)
-	## With a third page, the apps that hold clues follow the shared ones without a gap.
-	var start := 8 if _pages == 2 else GRID.size()
-	for i in CaseFile.current.extras.size():
-		var slot := start + i
-		_icon(pan.content, CaseFile.current.extras[i], Vector2(27 + (slot % 4) * 92, 268 + (slot / 4) * 98), true)
-	for i in CaseFile.current.everyday.size():
-		_icon(pan.content, CaseFile.current.everyday[i], Vector2(Ui.W * 2.0 + 27 + (i % 4) * 92, 112 + (i / 4) * 98), true)
+	var pages := CaseFile.current.home_pages
+	if pages.is_empty():
+		_pages = 2 if CaseFile.current.everyday.is_empty() else 3
+		pan.set_extent(Ui.W * _pages)
+		pan.moved.connect(func(_offset: float) -> void: _dots.queue_redraw())
+		_first_page()
+		_second_page()
+		for i in GRID.size():
+			_icon(pan.content, GRID[i], Vector2(27 + (i % 4) * 92, 268 + (i / 4) * 98), true)
+		## With a third page, the apps that hold clues follow the shared ones without a gap.
+		var start := 8 if _pages == 2 else GRID.size()
+		for i in CaseFile.current.extras.size():
+			var slot := start + i
+			_icon(pan.content, CaseFile.current.extras[i], Vector2(27 + (slot % 4) * 92, 268 + (slot / 4) * 98), true)
+		for i in CaseFile.current.everyday.size():
+			_icon(pan.content, CaseFile.current.everyday[i], Vector2(Ui.W * 2.0 + 27 + (i % 4) * 92, 112 + (i / 4) * 98), true)
+	else:
+		_pages = pages.size()
+		pan.set_extent(Ui.W * _pages)
+		pan.moved.connect(func(_offset: float) -> void: _dots.queue_redraw())
+		_first_page()
+		for page in pages.size():
+			var top := 268.0 if page == 0 else 112.0
+			for i in pages[page].size():
+				_icon(pan.content, pages[page][i], Vector2(Ui.W * page + 27 + (i % 4) * 92, top + (i / 4) * 98), true)
 	_dots = Ui.blank(self, Rect2(0, 704, Ui.W, 12))
 	_dots.draw.connect(func() -> void:
 		for i in _pages:
@@ -64,9 +77,10 @@ func refresh() -> void:
 	_badge("mail", os.run.unread_mail())
 	if badges.has("news"):
 		_badge("news", NewsApp.fresh(os.run))
-	_day.text = str(StoryClock.day)
-	_weekday.text = StoryClock.weekday() + "요일"
-	_battery.text = "%d%%" % StoryClock.battery
+	if _day != null:
+		_day.text = str(StoryClock.day)
+		_weekday.text = StoryClock.weekday() + "요일"
+		_battery.text = "%d%%" % StoryClock.battery
 	_sky.texture = load("res://assets/symbols/%s.svg" % WeatherApp.icon_at(StoryClock.hour))
 
 
@@ -133,11 +147,15 @@ func hide_icon(app_id := "") -> void:
 		_icons[id].modulate.a = 0.0 if id == app_id else 1.0
 
 
+static func icon_asset(app_id: String) -> String:
+	return "icons/" + str(POCKET_ICONS.get(app_id, app_id))
+
+
 func _icon(parent: Control, app_id: String, pos: Vector2, named: bool) -> void:
 	var node := Ui.touch(parent, Rect2(pos, Vector2(60, 60)), func() -> void: os.open_app(app_id), TouchArea.Feedback.SHADE)
 	node.shade_radius = 14.0
 	node.shade_color = Color(0, 0, 0, 0.42)
-	Ui.image(node, "icons/" + app_id, Rect2(0, 0, 60, 60)).show_behind_parent = true
+	Ui.image(node, icon_asset(app_id), Rect2(0, 0, 60, 60)).show_behind_parent = true
 	if named:
 		var under := Ui.touch(parent, Rect2(pos + Vector2(-14, 60), Vector2(88, 24)), func() -> void: os.open_app(app_id), TouchArea.Feedback.NONE)
 		var name_label := Ui.label(under, NAMES[app_id], Rect2(0, 2, 88, 20), 12, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)

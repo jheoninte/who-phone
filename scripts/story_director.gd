@@ -149,10 +149,10 @@ func _follow_up(tid: String, text: String) -> void:
 func photo_seen(pid: String) -> void:
 	if pid == CaseFile.current.morning_photo_id:
 		run.morning_photo_seen = true
-	for photo in CaseFile.current.deleted_photos():
+	for photo in run.deleted_library():
 		if photo["id"] == pid:
 			run.deleted_seen = true
-	for photo in CaseFile.current.hidden_photos():
+	for photo in run.hidden_library():
 		if photo["id"] == pid:
 			run.hidden_seen = true
 	progressed()
@@ -529,7 +529,8 @@ func _ask_step() -> void:
 func _judge_answer(reply: Dictionary) -> void:
 	var tid := run.inquiry_thread()
 	if not reply["deduce"]:
-		run.miss()
+		if not reply.get("no_miss", false):
+			run.miss()
 		run.thread_by_id(tid)["replies"] = run.inquiry_left
 		os.refresh_app("messages")
 	elif run.current_step().get("proof", []).is_empty():

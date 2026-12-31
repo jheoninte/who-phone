@@ -26,7 +26,7 @@ func refresh() -> void:
 	var y := group(content, 160, [{"icon": "cloud", "tint": Ui.BLUE, "title": CaseFile.current.owner, "sub": CaseFile.current.cloud_status}])
 	Ui.label(content, "백업된 파일", Rect2(30, y, 200, 28), 17, Ui.INK, 700)
 	var rows := []
-	for item in CaseFile.current.cloud_files():
+	for item in os.run.cloud_inventory():
 		var sealed: bool = item["locked"] and not os.run.cloud_opened
 		rows.append({
 			"icon": "lock" if sealed else "file", "tint": Color("8e8e93") if sealed else Color("4a90e8"),
@@ -53,7 +53,7 @@ func _file_page(item: Dictionary) -> TouchArea:
 	var pan := Pan.make(node, Rect2(0, 98, Ui.W, Ui.H - 98))
 	Ui.label(pan.content, item["title"], Rect2(20, 10, Ui.W - 40, 40), 25, Ui.INK, 700)
 	var y := 60.0
-	if item["locked"]:
+	if item.has("photo"):
 		PhotoScene.make(pan.content, item["photo"], Rect2(20, y, 120, 160)).radius = 10.0
 		Ui.label(pan.content, item["photo_name"], Rect2(154, y + 4, 210, 24), 15, Ui.INK, 600)
 		Ui.para(pan.content, item["photo_facts"], Vector2(154, y + 30), 210, 14, Ui.GRAY)

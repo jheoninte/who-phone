@@ -18,6 +18,9 @@ const APPS := {
 	"browser": preload("res://scripts/apps/kept_app.gd"), "clock": preload("res://scripts/apps/kept_app.gd"),
 	"contacts": preload("res://scripts/apps/phone_app.gd"), "feed": preload("res://scripts/apps/kept_app.gd"), "voice": preload("res://scripts/apps/kept_app.gd"),
 }
+const POCKET_APPS := ["lodging", "private_chat", "securities", "navigation", "property"]
+const POCKET_VIEW := preload("res://scripts/apps/extra_app.gd")
+
 const SLOP := 9.0
 const HOME_EDGE := 88.0
 const CARD_SCALE := 0.66
@@ -222,7 +225,7 @@ func _ready() -> void:
 
 ## Story time waits during a call, a story card, an ad, and while the locked letter is on screen.
 func _time_stands_still() -> bool:
-	if phone_call.visible or ending.visible or hint_ad.visible or hands.covers() or paper.showing:
+	if phone_call.active() or ending.visible or hint_ad.visible or hands.covers() or paper.showing:
 		return true
 	return front == "mail" and not locked and not cards["mail"].view.pages.is_empty() and cards["mail"].view.pages.back().get_meta("letter", false)
 
@@ -351,7 +354,7 @@ func unlock() -> void:
 
 
 func lock_device() -> void:
-	if locked or phone_call.visible or ending.visible:
+	if locked or phone_call.active() or ending.visible:
 		return
 	sound.play("lock")
 	_leave_switcher_now()
@@ -478,7 +481,7 @@ func refresh_app(app_id: String) -> void:
 
 
 func can_ring() -> bool:
-	return not (ending.visible or alert.visible or phone_call.visible or hint_ad.visible or _mode != Mode.IDLE)
+	return not (ending.visible or alert.visible or phone_call.active() or hint_ad.visible or _mode != Mode.IDLE)
 
 
 ## Whether the clock is on screen with nothing covering it, so the guide can point there.
@@ -531,6 +534,9 @@ func _place_leave() -> void:
 
 
 func call_out(who: String, label := "", result := "응답 없음") -> void:
+	if phone_call.active():
+		phone_call.show_interactive()
+		return
 	if label == "":
 		run.log_call(who, "발신")
 		result = run.dial_answer(who, result)["result"]
@@ -731,7 +737,7 @@ func open_app(app_id: String, what := {}) -> void:
 	var previous := front
 	var fresh := not cards.has(app_id)
 	if fresh:
-		var app: AppView = APPS[app_id].new()
+		var app: AppView = (POCKET_VIEW if app_id in POCKET_APPS else APPS[app_id]).new()
 		app.kind = app_id
 		cards[app_id] = AppCard.make(_windows, app_id, app, self)
 		cards[app_id].tapped.connect(_card_tapped.bind(app_id))

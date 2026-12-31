@@ -12,4 +12,7 @@ FAST=1; FIXED="--fixed-fps 60"
 RUN=""; [ "$(uname)" = Linux ] && command -v xvfb-run >/dev/null && RUN="xvfb-run -a -s '-screen 0 1280x1024x24'"
 LIMIT=""; command -v timeout >/dev/null && LIMIT="timeout ${T:-300}"
 eval $LIMIT $RUN "\"$GODOT\"" --path . $FIXED --resolution 480x960 res://tests/playthrough.tscn -- --quick --fast=$FAST $ONLY $SHOTS $X > "$OUT/$1.log" 2>&1
+run_status=$?
 grep -E "FAIL|SCRIPT ERROR|Parse|got|PLAYTHROUGH|at: .*gd" "$OUT/$1.log" | head -25 | sed "s/^/[$1] /"
+if [ "$run_status" -ne 0 ]; then exit "$run_status"; fi
+grep -q "PLAYTHROUGH OK" "$OUT/$1.log" && ! grep -qE "^ *FAIL|SCRIPT ERROR|Parse Error" "$OUT/$1.log"

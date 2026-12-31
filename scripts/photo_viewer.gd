@@ -186,8 +186,22 @@ static func open(app: AppView, photos: Array, start: int, from: Rect2) -> void:
 	var info := Ui.touch(bar, Rect2(Ui.W * 0.5 - 26, 4, 52, 46), func() -> void: reveal.call(not bool(node.get_meta("info", false))))
 	info.name = "Info"
 	Ui.symbol(info, "info", Rect2(13, 10, 26, 26), Ui.BLUE)
+	var slots: Array[Slot] = []
+	var compare_label := Ui.label(bar, "이 폰과 비교", Rect2(Ui.W - 150, 4, 134, 46), 14, Ui.BLUE, 600, HORIZONTAL_ALIGNMENT_CENTER)
+	var compare := Ui.touch(bar, Rect2(Ui.W - 150, 4, 134, 46), func() -> void:
+		var index := int(node.get_meta("photo_index", start))
+		var photo: Dictionary = photos[index]
+		var scene := slots[index].scene
+		var showing: bool = scene.kind == photo["compare_scene"]
+		scene.kind = photo["scene"] if showing else photo["compare_scene"]
+		compare_label.text = "이 폰과 비교" if showing else "원본 보기")
+	compare_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var show := func(index: int) -> void:
 		var photo: Dictionary = photos[clampi(index, 0, photos.size() - 1)]
+		node.set_meta("photo_index", index)
+		compare.visible = photo.has("compare_scene")
+		compare_label.visible = compare.visible
+		compare_label.text = "원본 보기" if compare.visible and slots[index].scene.kind == photo["compare_scene"] else "이 폰과 비교"
 		place.text = photo["place"]
 		date.text = photo["taken"]
 		_fill_details(details, photo)
@@ -202,7 +216,6 @@ static func open(app: AppView, photos: Array, start: int, from: Rect2) -> void:
 		fade.tween_property(chrome, "modulate:a", 0.0 if dark else 1.0, 0.2)
 		chrome.visible = true
 		fade.chain().tween_callback(func() -> void: chrome.visible = not dark)
-	var slots: Array[Slot] = []
 	for i in photos.size():
 		var slot := Slot.new()
 		slots.append(slot)
@@ -211,6 +224,7 @@ static func open(app: AppView, photos: Array, start: int, from: Rect2) -> void:
 		slot.size = Vector2(Ui.W, Ui.H)
 		slot.clip_contents = true
 		slot.scene = PhotoScene.make(slot, photos[i]["scene"], SHOT)
+		slot.scene.whole = photos[i].has("compare_scene")
 		slot.single.connect(func() -> void: dim.call(not bool(node.get_meta("dark", false))))
 		slot.zoom_changed.connect(dim)
 	pan.settled.connect(func(index: int) -> void:
