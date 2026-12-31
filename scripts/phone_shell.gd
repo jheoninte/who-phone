@@ -607,7 +607,7 @@ func _watch_stall() -> void:
 	## An unread message used to hold the quiet timer at zero, so a phone left alone
 	## never raised the reminder. The reminder itself waits until the story has gone quiet.
 	if run.unread_count() > 0:
-		hint = run.stall_note("messages", "읽지 않은 문자가 있습니다. 열어서 확인하세요.")
+		hint = run.stall_note("messages", "읽지 않은 문자가 있어요. 열어서 확인하세요.")
 	var key := str(hint.get("body", ""))
 	## A missing record can be pointed out while the next contact is still on the way.
 	## A reply or a question waits until the story itself has gone quiet.

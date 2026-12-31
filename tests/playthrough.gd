@@ -2942,7 +2942,22 @@ func details() -> void:
 	var step: Dictionary = run.current_step()
 	for item: String in case._lines("unknown", run):
 		check("not a confession: " + item, not guilty.any(func(word: String) -> bool: return word in says.call("unknown", item)))
-	var right: Dictionary = step["choices"].filter(func(choice: Dictionary) -> bool: return choice.get("right", false))[0]
+	var rights := func() -> Array: return run.current_step()["choices"].filter(func(choice: Dictionary) -> bool: return choice.get("right", false) and run.fits(choice))
+	var records := [run.cloud_read.duplicate(), run.read_mail.duplicate(), run.pocket_read.duplicate()]
+	run.cloud_read.clear()
+	run.read_mail.clear()
+	run.pocket_read.clear()
+	check("her name is not an answer before a record points to her", rights.call().size() == 1 and "한서윤" not in rights.call()[0]["label"])
+	run.inquiry_step = 1
+	check("nor is another house", rights.call().size() == 1 and "다른 집" not in rights.call()[0]["label"])
+	run.read_mail["quick"] = true
+	check("until the parcel has been read about", rights.call().size() == 1 and "다른 집" in rights.call()[0]["label"])
+	run.inquiry_step = 0
+	run.read_mail["trade"] = true
+	var right: Dictionary = rights.call()[0]
+	run.cloud_read = records[0]
+	run.read_mail = records[1]
+	run.pocket_read = records[2]
 	check("the name alone gets a denial", right["answer"].begins_with("…그 이름이 왜 나와") and "나인지" not in step["weak"])
 	check("she brings the photo up herself", step["lead"][0].begins_with("아침 사진 봤지"))
 	run.mark_shown("unknown", "p7")
@@ -3294,7 +3309,7 @@ func bank() -> void:
 	await snap("bank_texts")
 	var texts: Array = phone.run.thread_by_id("bank")["messages"]
 	check("the bank's texts open", phone.cards["messages"].view.is_showing("bank") and find_label(phone, "이 번호로는 답장할 수 없습니다.") != null)
-	check("every daytime payment has its text", texts.any(func(entry: Dictionary) -> bool: return "떡볶이값" in str(entry["text"])) and texts.any(func(entry: Dictionary) -> bool: return "승인 취소" in str(entry["text"]) and entry["time"] == "07:00"))
+	check("every daytime payment has its text", texts.any(func(entry: Dictionary) -> bool: return "떡볶이값" in str(entry["text"])) and texts.any(func(entry: Dictionary) -> bool: return "승인 취소" in str(entry["text"]) and entry["time"] == "7:00"))
 	check("they are in order", range(1, texts.size()).all(func(i: int) -> bool: return CaseRuntime.stamp(texts[i]) >= CaseRuntime.stamp(texts[i - 1])))
 	check("the café is not there at night", not texts.any(func(entry: Dictionary) -> bool: return "카페 스물넷" in str(entry["text"])) and phone.run.evidence_item("bank:cafe").is_empty())
 	check("the bank is not a conversation to send", phone.run.evidence_item("talk:bank").is_empty())
@@ -3361,7 +3376,7 @@ func promo() -> void:
 	phone.director._begin_morning()
 	await wait(1.5)
 	await snap("promo_morning")
-	check("the bank writes in the morning", phone.notices.any(func(notice: Dictionary) -> bool: return notice.get("thread", "") == "bank" and notice["time"] == "07:00"))
+	check("the bank writes in the morning", phone.notices.any(func(notice: Dictionary) -> bool: return notice.get("thread", "") == "bank" and notice["time"] == "7:00"))
 	check("the game is not announced twice", not phone.notices.any(func(notice: Dictionary) -> bool: return notice.has("product")))
 	check("not known before it is read", phone.run.evidence_item("bank:cafe").is_empty())
 	phone.locked = false
