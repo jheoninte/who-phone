@@ -62,7 +62,10 @@ func minute_passed() -> void:
 			run.pressure_at = now + 7
 			if thread["unread"]:
 				if os.can_ring():
-					place_call("윤재", AddresseeCase.SECOND_CALL, _second_call_over)
+					var lines: Array = AddresseeCase.SECOND_CALL.duplicate()
+					if run.dark_seen:
+						lines[1] = AddresseeCase.SECOND_NEAR
+					place_call("윤재", lines, _second_call_over)
 				else:
 					run.pressure = 0
 					run.pressure_at = now + 1
@@ -71,7 +74,7 @@ func minute_passed() -> void:
 		1:
 			run.pressure = 2
 			run.pressure_at = 0
-			type_message("unknown", AddresseeCase.STILL_ON)
+			type_message("unknown", AddresseeCase.STILL_OFF if run.room_dark else AddresseeCase.STILL_ON)
 
 
 func _second_call_over(accepted: bool) -> void:
@@ -115,7 +118,7 @@ func _watch(step: int) -> void:
 
 func _send_final() -> void:
 	run.final_sent = true
-	message("unknown", AddresseeCase.FINAL_TEXT)
+	message("unknown", AddresseeCase.FINAL_READ if run.mail_opened else AddresseeCase.FINAL_TEXT)
 
 
 func thread_seen(tid: String) -> void:

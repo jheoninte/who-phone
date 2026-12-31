@@ -5,6 +5,9 @@ extends RefCounted
 
 const HIS := ["jaehyun", "new", "center"]
 const AGE := "콩이요? 세 살이죠. 그건 왜요? 그냥 폰만 가지고 나오면 되요."
+## Once he has been shown the day the dog died.
+const AGE_GONE := "세 살에 갔잖아요. 그건 왜요? 그냥 폰만 가지고 나오면 되요."
+const AGE_CENTER_GONE := "상담 기록상 반려견은 세 살에 떠난 것으로 기재되어 있습니다. 확인되셨으니 하차 역만 알려 주시면 %s."
 const AGE_CENTER := "상담 기록상 반려견은 세 살로 기재되어 있습니다. 확인되셨으니 하차 역만 알려 주시면 %s."
 const TRAP := ["note:leave", "place:yaksu", "platform"]
 const OUTSIDE := ["cam:lost_outside_typing", "cam:lost_outside_look"]
@@ -15,7 +18,7 @@ static func answer(tid: String, item: String, run: LostRun, again: bool) -> Dict
 		return {"answer": ""}
 	var key := "outside" if item in OUTSIDE else item
 	if again:
-		return {"answer": _again(tid)}
+		return {"answer": _again(tid, run)}
 	match tid:
 		"mom":
 			return {"answer": _mom(key, run)}
@@ -24,33 +27,42 @@ static func answer(tid: String, item: String, run: LostRun, again: bool) -> Dict
 	var reply := {}
 	if item == "kongi":
 		reply["age"] = tid
+		if run.knows_gone:
+			reply["age_gone"] = tid
+	if item == "memorial" and tid in HIS:
+		reply["gone"] = true
 	if item in TRAP:
 		reply["trapped"] = true
 	if tid == "new" and item == "me_walk":
 		reply["walk"] = true
 	match tid:
 		"jaehyun":
-			reply["answer"] = _jaehyun(key)
+			reply["answer"] = AGE_GONE if key == "kongi" and run.knows_gone else _jaehyun(key)
 			if item in ["ticket", "mail:bus"]:
 				reply["inside"] = true
 		"new":
-			reply["answer"] = _new(key)
+			reply["answer"] = AGE_GONE if key == "kongi" and run.knows_gone else _new(key)
 		"center":
-			reply["answer"] = _center(key, run)
+			reply["answer"] = _exit(_center(key, run), run)
 			if key == "kongi":
 				reply["slips"] = true
 	return reply
 
 
-static func _again(tid: String) -> String:
+static func _again(tid: String, run: LostRun) -> String:
 	match tid:
 		"mom":
 			return "그건 아까 봤어요. 가영이는 괜찮은 거죠?"
 		"sister":
 			return "네, 그건 아까 봤어요. 지우지 말고 그대로 두세요."
 		"center":
-			return "이미 확인한 자료입니다. 하차 역을 회신해 주십시오."
+			return _exit("이미 확인한 자료입니다. 하차 역을 회신해 주십시오.", run)
 	return "그건 아까 봤어요. 폰 이야기나 해요."
+
+
+## All three numbers know as soon as one of them has been told. Then the question is which exit.
+static func _exit(line: String, run: LostRun) -> String:
+	return line.replace("하차 역을", "약수역 출구 번호를").replace("하차 역만", "약수역 출구 번호만") if run.trapped else line
 
 
 static func _jaehyun(item: String) -> String:
@@ -112,7 +124,7 @@ static func _new(item: String) -> String:
 
 static func _center(item: String, run: LostRun) -> String:
 	return {
-		"kongi": AGE_CENTER % ("됩니다" if run.center_slipped else "되요"),
+		"kongi": (AGE_CENTER_GONE if run.knows_gone else AGE_CENTER) % ("됩니다" if run.center_slipped else "되요"),
 		"mail:order": "저희가 보낸 문서입니다. 하차 역을 회신해 주십시오.",
 		"mail:ieum": "…그 안내는 예전 규정입니다.",
 		"note:leave": "확인했습니다. 감사합니다.",
@@ -127,6 +139,8 @@ static func _mom(item: String, run: LostRun) -> String:
 		## These two answer her questions, so she reads them only after the question has been put.
 		"mail:order":
 			if not run.proved("night", 0):
+				if not run.knows_unmarried:
+					return "잠깐만요, 손이 떨려서 못 읽겠어요. 누가 우리 가영이한테 이런 짓을 한 거예요?"
 				return "잠깐만요, 손이 떨려서 못 읽겠어요. 그 서재현이라는 사람이 우리 가영이랑 어떤 사이인지부터 말해 주세요."
 		"note:leave", "place:yaksu", "platform":
 			if not run.proved("night", 3):

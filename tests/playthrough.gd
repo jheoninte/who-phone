@@ -1,6 +1,6 @@
 extends Node
 ## Plays the whole story with real pointer events and fails on the first missing step.
-## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=apps|music|news|people|edges|tour|after|switcher|endings|album|sender|saves|rewind|living|shelf|paywall|store|lost|lost_endings|lost_devices|lost_records|lost_silence|lost_replies|records|guide|pressure|trust|addressee_records|room|dorm|taxi]
+## godot --path . --fixed-fps 60 res://tests/playthrough.tscn -- --quick [--shots=/dir] [--fast=1] [--only=apps|music|news|people|edges|tour|after|switcher|endings|album|sender|saves|rewind|living|shelf|paywall|store|lost|lost_endings|lost_devices|lost_records|lost_silence|lost_replies|lost_calls|records|guide|pressure|trust|addressee_records|room|dorm|taxi]
 
 var phone: PhoneShell
 var shots := ""
@@ -142,7 +142,7 @@ func story() -> void:
 	await wait(0.9)
 	check("banner opens the thread", phone.is_reading("yunjae"))
 	await snap("thread")
-	await tap_text("누구세요?")
+	await tap_text("서윤 씨는 어디 있어요?")
 	await wait(0.4)
 	await snap("keyboard")
 	await until("reply typed", func() -> bool: return phone.cards["messages"].view._send.visible)
@@ -375,7 +375,7 @@ func edges() -> void:
 	await digits("0308")
 	await wait(1.0)
 	check("returns to the open app", phone.front == "messages")
-	await tap_text("누구세요?")
+	await tap_text("서윤 씨는 어디 있어요?")
 	await wait(0.2)
 	await go_home()
 	check("unsent draft is not a reply", phone.run.replied.is_empty())
@@ -818,11 +818,11 @@ func living() -> void:
 	phone.open_app("messages")
 	await wait(0.8)
 	await snap("draft_list")
-	check("the list shows the draft", find_label(phone, "초안: 엄마, 나 사실") != null)
+	check("the list shows the draft", find_label(phone, "작성 중: " + str(CaseFile.current.drafts["mom"])) != null)
 	phone.open_app("messages", {"thread": "mom"})
 	await wait(0.8)
 	await snap("draft")
-	check("the field keeps the draft", phone.cards["messages"].view._field.text == "엄마, 나 사실")
+	check("the field keeps the draft", phone.cards["messages"].view._field.text == CaseFile.current.drafts["mom"])
 	## He starts, stops, says too much and takes it back.
 	check("nobody asks about the table before he mentions it", not run.thread_by_id("yunjae")["replies"].any(func(reply: Dictionary) -> bool: return "탁자" in reply["label"]))
 	run.call_followup(true)
@@ -1044,7 +1044,7 @@ func saves() -> void:
 	check("missed call kept", phone.run.calls[0]["kind"] == "부재중")
 	phone.open_app("messages", {"thread": "yunjae"})
 	await wait(0.8)
-	await tap_text("누구세요?")
+	await tap_text("서윤 씨는 어디 있어요?")
 	await send_it()
 	await reopen("before the answer")
 	check("sent reply kept", phone.run.thread_by_id("yunjae")["messages"].back()["from"] == "me")
@@ -1546,7 +1546,7 @@ func lost() -> void:
 	await edge_back()
 	await wait(0.6)
 	await snap("thread_list")
-	await tap_text("문나영")
+	await tap_text("나영 언니")
 	await wait(0.8)
 	await snap("sister")
 	await tap_text("동생분 폰을 보관 중입니다.")
@@ -1559,7 +1559,13 @@ func lost() -> void:
 	phone.open_app("messages", {"thread": "mom"})
 	await wait(0.8)
 	await say("mom", "봉화산역에 따님 폰이 있어요.")
-	await say("mom", "남편과 언니가 연락했어요.")
+	check("nobody is told about a message still unread", phone.run.open_replies("mom").is_empty())
+	phone.open_app("messages", {"thread": "new"})
+	await wait(0.8)
+	check("her saved number has not been compared yet", find_label(phone, "연락처 번호와 다르네요.") == null)
+	phone.open_app("messages", {"thread": "mom"})
+	await wait(0.8)
+	await say("mom", "남편이라는 서재현 씨가 역으로 온대요. 언니라는 분도 연락했고요.")
 	check("not married", phone.run.knows_unmarried)
 	await until("Mom asks who he is", func() -> bool: return phone.run.inquiry_open)
 	await wait(0.6)
@@ -1608,6 +1614,11 @@ func lost() -> void:
 	await say("center", "신원 확인 전엔 못 드려요.")
 	check("he writes 되요", phone.run.center_slipped and last_from("center").ends_with("되요."))
 	await snap("center_slip")
+	await until("Mom has to be told about the counsellor", func() -> bool: return phone.run.inquiry_telling)
+	check("the phone says who is waiting", phone.run.quiet_hint()["body"].contains("엄마"))
+	phone.open_app("messages", {"thread": "mom"})
+	await wait(0.8)
+	await say("mom", "상담소라는 번호가 가영 씨가 내린 역을 물어요.")
 	await deduce("그 번호도 서재현이에요.", LostCase.CENTER + " 대화", "step3")
 	await go_home()
 	phone.open_app("notes")
@@ -1940,6 +1951,71 @@ func lost_replies() -> void:
 	finished = true
 
 
+## Nobody knows what they were not told, nothing unread is presumed, and an unanswered call never blocks an ending.
+func lost_calls() -> void:
+	closes_notices = true
+	phone.director._call_armed = true
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0926")
+	await wait(1.0)
+	var run: LostRun = phone.run
+	var labels := func(tid: String) -> Array: return run.open_replies(tid).map(func(reply: Dictionary) -> String: return reply["label"])
+	check("a stranger wrote the order, as far as Mom knows", not LostLines._mom("mail:order", run).contains("서재현"))
+	run.call_handled = true
+	run.inquiry_moment = "night"
+	run.open_step()
+	check("no three years before he says it", "남편이에요." in labels.call("mom") and "가족이 아닌 것 같아요." in labels.call("mom") and labels.call("mom").size() == 3)
+	run.heard.append("그 폰, 제 아내 거예요. 결혼한 지 3년 됐어요.")
+	run.mail_opened = true
+	check("and then both are known", "결혼 3년 된 남편이에요." in labels.call("mom") and "접근금지된 스토커예요." in labels.call("mom") and labels.call("mom").size() == 3)
+	run.inquiry_step = 3
+	run.open_step()
+	check("no station before it is read", labels.call("mom") == ["집에 있을 것 같아요.", "그 전에 다른 역에서 내렸어요.", "봉화산역 근처에 있어요."])
+	check("Mom has not heard of the ticket", not run.question_of_step().contains("속초"))
+	run.mark_shown("mom", "ticket")
+	check("until it is sent to her", run.question_of_step().contains("속초"))
+	run.knows_gone = true
+	check("he does not bring the dog back", LostLines.answer("new", "kongi", run, false)["answer"] == LostLines.AGE_GONE)
+	run.trapped = true
+	run.center_in = true
+	run.fit_center()
+	check("nothing left to refuse", labels.call("center").is_empty())
+	check("he asks for the exit now", LostLines.answer("center", "ticket", run, false)["answer"].contains("출구 번호"))
+	run.inquiry_moment = ""
+	run.inquiry_open = false
+	run.ending_id = "lost_keep"
+	run.morning = true
+	run.morning_ending = "lost_witness"
+	check("the real sister is awake in the morning", run.dial_answer(LostCase.SISTER, "")["result"] == "통화 중")
+	phone.director._live_through("lost_witness", "morning")
+	var refused := 0
+	for i in 500:
+		await wait(0.2)
+		if phone.paper.showing and phone.paper.modulate.a > 0.95 and find_label(phone.paper, "증거 묶음 인계하기") != null:
+			await wait(4.0)
+			await tap_text("증거 묶음 인계하기")
+			await wait(0.5)
+		if phone.phone_call.visible and phone.phone_call._incoming:
+			await wait(0.6)
+			await tap_text("거절")
+			refused += 1
+			await wait(0.8)
+		if run.her_texted:
+			break
+	check("she rings twice, then writes", refused == 2 and run.her_texted)
+	await reopen("while she waits for the answer")
+	run = phone.run
+	if phone.locked:
+		phone.lock.ask_passcode({})
+		await wait(0.6)
+		await digits("0926")
+		await wait(1.0)
+	await live_through("", "새벽")
+	check("the ending is reached without the call", EndingRecord.seen().has("lost_witness") or run.card != "")
+	finished = true
+
+
 ## Everything on the second phone that the story does not force open.
 func lost_records() -> void:
 	phone.director._call_armed = true
@@ -1991,7 +2067,7 @@ func lost_records() -> void:
 			await wait(0.6)
 			await tap_text("연락처")
 			await wait(0.3)
-			await tap_text("문나영")
+			await tap_text("나영 언니")
 			await wait(0.6)
 			await snap("contact")
 			await tap_text("전화")
@@ -2822,7 +2898,7 @@ func addressee_records() -> void:
 	phone.open_app("messages", {"thread": "mom"})
 	await wait(0.7)
 	await say("mom", "따님 폰이 이 주소에 있습니다.")
-	await say("mom", "윤재 씨가 폰을 찾으러 온대요.")
+	await say("mom", "윤재라는 분이 폰을 찾아요.")
 	check("mother does not know the handoff", phone.run.mom_told)
 	await until("mother says he called", func() -> bool: return phone.run.thread_by_id("mom")["preview"] == AddresseeCase.MOM_CALLED, 50)
 	await snap("mom_called")

@@ -7,6 +7,9 @@ signal closed
 var os: PhoneShell
 var who := ""
 
+## What has really been said in this call, up to the moment someone hung up.
+var said := []
+
 var _name: Label
 var _state: Label
 var _caption: Label
@@ -132,6 +135,7 @@ func _process(_delta: float) -> void:
 
 func _open(caller: String, state: String) -> void:
 	who = caller
+	said = []
 	_stop()
 	_talking = false
 	_incoming = false
@@ -162,6 +166,8 @@ func _connected() -> void:
 
 
 func _say(line: String) -> void:
+	if line != "":
+		said.append(line)
 	_caption.text = line
 	_caption.modulate.a = 0.0
 	create_tween().tween_property(_caption, "modulate:a", 1.0, 0.18)

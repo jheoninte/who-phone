@@ -68,6 +68,12 @@ var bank_tries := 0
 ## The notice about the reserved app has been shown, and how many calm minutes have passed before it.
 var promo_told := false
 var promo_calm := 0
+## Everything said aloud in the calls the player really listened to. A call cut short leaves only what was heard.
+var heard: Array = []
+## The question cannot come until the player has told them what it is about.
+var inquiry_telling := false
+## People who wrote after a call they did not take, so they do it once.
+var dialed := {}
 ## The lowest battery warning already shown.
 var low_told := 100
 
@@ -111,6 +117,30 @@ func thread_by_id(tid: String) -> Dictionary:
 		if thread["id"] == tid:
 			return thread
 	return {}
+
+
+## Whether something is known: one of the flags above, or an app page that has been opened. Cases add their own.
+func knows(key: String) -> bool:
+	return pocket_read.has(key) if key.contains(":") else bool(get(key))
+
+
+func heard_words(words: String) -> bool:
+	return heard.any(func(line: String) -> bool: return line.contains(words))
+
+
+## A reply with "needs" is offered once that is known, and one with "until" only as long as it is not.
+func fits(reply: Dictionary) -> bool:
+	return (not reply.has("needs") or knows(reply["needs"])) and not (reply.has("until") and knows(reply["until"]))
+
+
+## What the player can say in this conversation right now.
+func open_replies(tid: String) -> Array:
+	return thread_by_id(tid).get("replies", []).filter(fits)
+
+
+## What happens when the player rings someone: the words on the call screen, and a text from them afterwards.
+func dial_answer(who: String, result: String) -> Dictionary:
+	return {"result": CaseFile.current.call_results.get(who, result)}
 
 
 ## Words the owner typed and never sent. They stay in the field until this conversation goes on.
@@ -163,7 +193,12 @@ func take_back(tid: String) -> void:
 func suggest(tid: String, replies: Array) -> void:
 	var thread := thread_by_id(tid)
 	var kept: Array = thread["replies"].filter(func(reply: Dictionary) -> bool: return reply.has("stays"))
-	thread["replies"] = (replies.duplicate(true) + kept).slice(0, 3)
+	var left := [3]
+	thread["replies"] = (replies.duplicate(true) + kept).filter(func(reply: Dictionary) -> bool:
+		if fits(reply):
+			left[0] -= 1
+			return left[0] >= 0
+		return reply in replies)
 
 
 ## Records the player has opened and can send. Locked things stay out until they are opened.
@@ -227,15 +262,20 @@ func evidence() -> Array:
 			if not entry.is_empty():
 				items.append({"id": str(kind), "kind": entry["app"], "title": entry["title"], "body": entry["record"], "scene": entry.get("scene", "")})
 	for thread in threads:
-		var heard: Array = thread["messages"].filter(func(entry: Dictionary) -> bool: return entry["from"] == "them" and str(entry["text"]) != "")
-		if heard.is_empty() or thread["unread"] or thread.has("service"):
+		var said: Array = thread["messages"].filter(func(entry: Dictionary) -> bool: return entry["from"] == "them" and str(entry["text"]) != "")
+		if said.is_empty() or thread["unread"] or thread.has("service"):
 			continue
-		items.append({"id": "talk:" + str(thread["id"]), "kind": "대화", "title": "%s 대화" % thread["name"], "body": heard.back()["text"]})
+		items.append({"id": "talk:" + str(thread["id"]), "kind": "대화", "title": "%s 대화" % thread["name"], "body": talk_line(thread, said)})
 	## People can be asked about, but they are not clues, so they come after everything that is.
 	for photo in CaseFile.current.life:
 		if str(photo["id"]).begins_with("me_"):
 			items.append(_photo_item(photo, "사진"))
 	return items
+
+
+## The line that stands for a whole conversation on its card.
+func talk_line(_thread: Dictionary, heard_lines: Array) -> String:
+	return heard_lines.back()["text"]
 
 
 func _call_lines() -> String:
@@ -428,9 +468,21 @@ func start_inquiry() -> void:
 	inquiry_misses[inquiry_moment] = 0
 
 
+## The words of the question. A case changes them when the person asking has not been told something.
+func question_of_step() -> String:
+	return current_step()["ask"]
+
+
+## Before some questions the player says what the other person cannot know yet.
+func open_telling() -> void:
+	inquiry_telling = true
+	thread_by_id(inquiry_thread())["replies"] = current_step()["tell"].map(func(reply: Dictionary) -> Dictionary: return reply.merged({"told": true, "stays": true, "answer": ""}))
+
+
 ## Choices stay until the right one is sent, so a wrong answer can be corrected.
 func open_step() -> void:
 	inquiry_open = true
+	inquiry_telling = false
 	inquiry_proving = false
 	var choices: Array = current_step()["choices"].duplicate(true)
 	for choice in choices:
@@ -561,12 +613,17 @@ func is_over() -> bool:
 
 
 func quiet_hint() -> Dictionary:
-	if current_step().is_empty() or not inquiry_open:
+	if current_step().is_empty() or not (inquiry_open or inquiry_telling):
 		return stall_hint()
 	var who := str(thread_by_id(inquiry_thread())["name"])
+	var does := who + ("가" if (who.unicode_at(who.length() - 1) - 0xAC00) % 28 == 0 else "이")
+	if inquiry_telling:
+		if open_replies(inquiry_thread()).is_empty():
+			return stall_note("messages", "아직 읽지 않은 문자가 있어요.")
+		return stall_note("messages", "%s 모르는 연락이 하나 있어요." % does, false, inquiry_thread())
 	if inquiry_proving:
-		return stall_note("messages", "메시지", "%s 대화에서 근거가 되는 기록을 보내 보세요." % who)
-	return stall_note("messages", "메시지", "%s 대화에 답할 물음이 남아 있습니다." % who)
+		return stall_note("messages", "%s 근거가 될 기록을 기다리고 있어요." % does, false, inquiry_thread())
+	return stall_note("messages", "%s 답을 기다리고 있어요." % does, false, inquiry_thread())
 
 
 func question(moment: String) -> String:
@@ -640,6 +697,8 @@ func stall_hint() -> Dictionary:
 	return {}
 
 
+## A reminder from the game itself, so it wears the game's own icon and name. Touching it opens the app it is about.
 ## wait is for a reply or a question the story will still ask about on its own.
-func stall_note(app: String, title: String, body: String, wait := false) -> Dictionary:
-	return {"app": app, "title": title, "body": body, "wait": wait}
+func stall_note(app: String, body: String, wait := false, tid := "") -> Dictionary:
+	var note := {"app": app, "icon": "game", "title": "수신인", "body": body, "wait": wait}
+	return note if tid == "" else note.merged({"at": tid})

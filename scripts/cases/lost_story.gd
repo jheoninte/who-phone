@@ -14,7 +14,10 @@ var _react_waiting := false
 
 func thread_seen(tid: String) -> void:
 	super(tid)
-	if tid == "sister" and os.is_reading(tid):
+	if not os.is_reading(tid):
+		return
+	run.read_talk[tid] = true
+	if tid == "sister":
 		run.saw_sister = true
 
 
@@ -46,6 +49,8 @@ func photo_seen(pid: String) -> void:
 			run.fit_center()
 		"gift":
 			run.saw_gift = true
+		"platform":
+			run.saw_platform = true
 	super(pid)
 
 
@@ -71,6 +76,10 @@ func _after_answer(reply: Dictionary) -> void:
 		run.knows_inside = true
 	if reply.has("age"):
 		run.age_said[reply["age"]] = true
+	if reply.has("age_gone"):
+		run.age_gone[reply["age_gone"]] = true
+	if reply.has("gone"):
+		run.knows_gone = true
 	if reply.has("socks"):
 		run.socks = true
 	if reply.has("walk"):
@@ -148,7 +157,8 @@ func _center_comes() -> void:
 
 
 func _center_asks() -> void:
-	message("center", LostCase.CENTER_FIRST[1])
+	run.center_exit = run.trapped
+	message("center", LostCase.CENTER_EXIT if run.trapped else LostCase.CENTER_FIRST[1])
 	run.fit_center()
 	os.refresh_app("messages")
 
@@ -305,6 +315,9 @@ func _regret() -> void:
 
 func _arrive() -> void:
 	run.arrived = true
+	## What was said while he was still at the terminal is not said again to a man at the door.
+	var him := run.thread_by_id("jaehyun")
+	him["replies"] = him["replies"].filter(func(reply: Dictionary) -> bool: return not LostCase.TERMINAL_REPLIES.any(func(old: Dictionary) -> bool: return old["label"] == reply["label"]))
 	run.suggest("jaehyun", LostCase.HERE_REPLIES)
 	_press(LostCase.HERE)
 	later(2.4, message.bind("jaehyun", "", LostCase.EXIT_PHOTO))
@@ -313,8 +326,7 @@ func _arrive() -> void:
 
 func _wrong_call_over(accepted: bool) -> void:
 	_next(4)
-	if accepted:
-		run.heard_man = true
+	run.heard_man = run.heard_words("남자 목소리")
 	later(4.0, message.bind("new", LostCase.WRONG_CALL_TAKEN if accepted else LostCase.WRONG_CALL_DECLINED))
 
 
@@ -429,6 +441,10 @@ func _own_beat(beat: Array) -> bool:
 	return true
 
 
+func _scene_goes_on() -> bool:
+	return is_coming(_she_writes)
+
+
 func _long_beat(beat: Array) -> bool:
 	if beat[1] != "her_call":
 		return false
@@ -458,14 +474,32 @@ func _write_as_her_sister(tid: String, text: String) -> void:
 		os.refresh_app("messages"))
 
 
-## The owner calls her own phone. Declined, she tries again.
+## Nobody picks up, so she says it in writing, from her sister's phone.
+func _she_writes(line: int) -> void:
+	if line < LostScenes.HER_TEXTS.size():
+		message("sister", LostScenes.HER_TEXTS[line])
+		later(3.4, _she_writes.bind(line + 1))
+		return
+	run.her_texted = true
+	run.suggest("sister", [{"label": LostScenes.HER_CHOICE, "answer": " ".join(LostScenes.HER_ANSWER), "goes_on": true}])
+	os.refresh_app("messages")
+
+
+## The owner calls her own phone. Declined twice, she writes.
 func _she_calls() -> void:
+	if run.her_misses >= 2:
+		_she_writes(LostScenes.HER_TEXTS.size() if run.her_texted else 0)
+		return
 	os.ring(LostCase.HIDDEN, func(accepted: bool) -> void:
 		run.log_call(LostCase.HIDDEN, "수신" if accepted else "부재중")
 		os.refresh_app("phone")
 		if not accepted:
-			message("sister", LostScenes.PICK_UP)
-			later(5.0, _beat.bind(run.scene_step))
+			run.her_misses += 1
+			if run.her_misses < 2:
+				message("sister", LostScenes.PICK_UP)
+				later(5.0, _beat.bind(run.scene_step))
+			else:
+				later(3.0, _she_writes.bind(0))
 			return
 		os.phone_call.closed.connect(_next_beat, CONNECT_ONE_SHOT)
 		os.phone_call.talk(LostScenes.HER_LINES, LostScenes.HER_CHOICE, LostScenes.HER_ANSWER))

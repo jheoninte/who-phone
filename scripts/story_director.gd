@@ -38,7 +38,7 @@ func resume() -> void:
 	_call_armed = is_coming(_try_call)
 	os.hands.set_to(run.hands)
 	_paper_again()
-	var goes_on := is_coming(_beat) or is_coming(_answer) or is_coming(_show_card)
+	var goes_on := is_coming(_beat) or is_coming(_answer) or is_coming(_show_card) or _scene_goes_on()
 	if run.scene != "" and run.card == "" and not goes_on:
 		later(1.0, _beat.bind(run.scene_step))
 	if run.card != "":
@@ -288,6 +288,11 @@ func _after_answer(reply: Dictionary) -> void:
 		_live_through(reply["ending"], "branch")
 	elif reply.has("goes_on"):
 		_next_beat()
+	elif reply.has("told"):
+		run.inquiry_telling = false
+		run.thread_by_id(run.inquiry_thread())["replies"] = []
+		os.refresh_app("messages")
+		later(1.6, _ask_step)
 	else:
 		progressed()
 
@@ -441,6 +446,11 @@ func _paper_again() -> void:
 		os.paper.lay(sheet)
 
 
+## A case whose own beat was half done when the game was closed.
+func _scene_goes_on() -> bool:
+	return false
+
+
 ## False keeps the scene waiting at this beat.
 func _own_beat(_beat_now: Array) -> bool:
 	return true
@@ -498,12 +508,20 @@ func _lead_in() -> void:
 	for line in run.current_step().get("lead", []):
 		later(wait, message.bind(run.inquiry_thread(), line))
 		wait += 2.4
+	if run.current_step().has("tell"):
+		later(wait, _wait_to_be_told)
+		return
 	later(wait, _ask_step)
+
+
+func _wait_to_be_told() -> void:
+	run.open_telling()
+	os.refresh_app("messages")
 
 
 func _ask_step() -> void:
 	run.open_step()
-	message(run.inquiry_thread(), run.current_step()["ask"])
+	message(run.inquiry_thread(), run.question_of_step())
 
 
 func _judge_answer(reply: Dictionary) -> void:
@@ -585,6 +603,15 @@ func _try_call() -> void:
 	place_call(CaseFile.current.caller, CaseFile.current.call_lines, call_finished)
 
 
+## They did not take the player's call, and write instead.
+func call_unanswered(who: String) -> void:
+	var answer := run.dial_answer(who, "")
+	if not answer.has("text") or run.dialed.has(who + answer["text"]) or run.scene != "":
+		return
+	run.dialed[who + answer["text"]] = true
+	type_message(answer["thread"], answer["text"])
+
+
 ## Rings now. done(accepted) runs once the call is over, so check os.can_ring() first.
 func place_call(who: String, lines: Array, done: Callable) -> void:
 	os.ring(who, func(accepted: bool) -> void:
@@ -592,7 +619,9 @@ func place_call(who: String, lines: Array, done: Callable) -> void:
 		os.home.refresh()
 		os.refresh_app("phone")
 		if accepted:
-			os.phone_call.closed.connect(func() -> void: done.call(true), CONNECT_ONE_SHOT)
+			os.phone_call.closed.connect(func() -> void:
+				run.heard.append_array(os.phone_call.said)
+				done.call(true), CONNECT_ONE_SHOT)
 			os.phone_call.talk(lines)
 		else:
 			done.call(false))
@@ -616,7 +645,9 @@ func _show_card(kind: String) -> void:
 	after(1.3, func() -> void: os.hands.set_to(run.hands))
 	match kind:
 		"night":
-			os.ending.present(CaseFile.current.ending(""), "계속 보기", _after_night_card)
+			var night := CaseFile.current.ending("")
+			night["body"] = run.card_body("", night["body"])
+			os.ending.present(night, "계속 보기", _after_night_card)
 		"branch":
 			_show_ending(run.ending_id)
 		"morning":

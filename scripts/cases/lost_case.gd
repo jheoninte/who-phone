@@ -7,25 +7,31 @@ extends CaseFile
 
 const NEW := "저장되지 않은 번호 1"
 const CENTER := "저장되지 않은 번호 2"
+const SISTER := "나영 언니"
 const HIDDEN := "발신번호 표시 제한"
 
 const MEMO_REACT := "그 메모를 왜 봐요. 열어 보지 말라고 했잖아요. 식탁 위의 속초 표도 다 봤어요. 어디 간 건지만 알려 주세요."
 const ORDER_REACT := "그런 서류는 부부 일이에요. 괜히 끼어들지 마세요. 폰만 가지고 나오세요."
 const CENTER_FIRST := ["안녕하세요. 이음 상담소 야간 당직입니다. 12월 3일 접근금지 건으로 연락드립니다.", "서재현 씨가 역 방면으로 이동 중이라는 알림이 접수되었습니다. 문가영 씨 안전 확인을 위해 마지막 하차 역을 알려 주실 수 있습니까?"]
+## The same man, once one of his other numbers has been told where she got off.
+const CENTER_EXIT := "서재현 씨가 역 방면으로 이동 중이라는 알림이 접수되었습니다. 문가영 씨 안전 확인을 위해, 약수역 몇 번 출구로 나가셨는지 알려 주실 수 있습니까?"
 
 ## What he sends on his way, in order. The journey itself is in LostStory.
 const SISTER_PUSH := "제부랑 얘기하셨죠? 저 말고 제부한테 주셔도 돼요."
-const TERMINAL := "터미널에서 방금 나왔어요. 20분이면 가요."
+const TERMINAL := "터미널에서 방금 나왔어요. 금방 가요."
 const TERMINAL_REPLIES := [
 	{"label": "터미널은 왜요?", "answer": "가영이가 속초 가는 표를 끊어 놨길래요. 식탁에 있던데요. 버스 떠날 때까지 봤는데 안 탔어요.", "inside": true, "stays": true},
-	{"label": "역은 문을 닫았습니다.", "answer": "불 켜져 있는 거 알아요. 금방 가요.", "stays": true},
+	{"label": "역은 문을 닫았습니다.", "answer": "그래도 안에 계시잖아요. 금방 가요.", "stays": true},
 ]
 const ON_THE_ROAD := "거의 다 왔어요. 폰은 그대로 두세요."
 const LEFT_ON_READ := "읽으셨네요. 대답은 안 하시고."
 const SECOND_CALL := ["왜 답이 없으세요.", "…옆에 누구 있어요?", "가영이, 거기 있죠."]
 const SECOND_CALL_TAKEN := "가영이 있으면 바꿔 주세요. 목소리만 들을게요."
 const SECOND_CALL_DECLINED := "안 받으셔도 돼요. 위치는 보이니까요."
-const HER_REPLIES := [{"label": "여기 없습니다.", "answer": "그럼 어디서 내렸어요? 그것만 알려 주세요.", "stays": true}]
+const HER_REPLIES := [
+	{"label": "여기 없습니다.", "answer": "그럼 어디서 내렸어요? 그것만 알려 주세요.", "stays": true, "until": "trapped"},
+	{"label": "여기 없습니다.", "answer": "그럼 약수에서 몇 번 출구로 나갔어요? 그것만 알려 주세요.", "stays": true, "needs": "trapped"},
+]
 const SLIPPED := "1번 출구 앞에 차 댔어요."
 const UNSENT_REPLIES := [{"label": "방금 뭘 지우셨어요?", "answer": "잘못 눌렀어요. 별거 아니에요.", "stays": true}]
 const HERE := "1번 출구 앞에 차 댔어요. 나와 주세요."
@@ -100,9 +106,9 @@ func _init() -> void:
 	seal_label = "봉화산역 보관 31번"
 	strangers = [NEW, CENTER, HIDDEN]
 	contacts = [
-		{"name": "엄마", "thread": "mom"},
-		{"name": "문나영", "thread": "sister", "memo": "언니. 밤에는 전화 꺼 둠"},
-		{"name": "서재현", "thread": "jaehyun"},
+		{"name": "엄마", "thread": "mom", "number": "010-••••-1806"},
+		{"name": SISTER, "thread": "sister", "number": "010-••••-6027", "memo": "문나영. 밤에는 전화 꺼 둠"},
+		{"name": "서재현", "thread": "jaehyun", "number": "010-••••-2275"},
 		{"name": "면목 바른치과", "closed": true, "org": "병원", "memo": "진료 평일 저녁 7시까지"},
 	]
 	contacts_footer = "연락처 4개 · 차단한 번호 4개"
@@ -117,7 +123,7 @@ func _init() -> void:
 		"footer": "의료 메모는 12월 11일 22:58에 바꿨습니다.",
 	}
 	portraits = {"콩이": "gy_blanket"}
-	call_results = {"서재현": "통화 중", NEW: "통화 중", CENTER: "통화 중", "문나영": "전원이 꺼져 있습니다"}
+	call_results = {"서재현": "통화 중", NEW: "통화 중", CENTER: "통화 중", SISTER: "전원이 꺼져 있습니다"}
 	people = [
 		{"name": "문가영", "role": "만 29세 · 폰을 두고 내린 사람", "needs": "any", "scene": "lost_bag", "text": "\"그 사람이 뭐라고 하는지, 나 말고 한 명은 더 보게.\""},
 		{"name": "서재현", "role": "전 직장 동료", "needs": "any", "scene": "lost_outside_typing", "text": "접근금지 결정을 받은 사람. 남편이었고, 언니였고, 상담소였습니다.", "later": [
@@ -245,11 +251,13 @@ func _questions() -> Dictionary:
 	return {
 		"night": {"thread": "mom", "steps": [
 			{
-				"lead": ["지금 역으로 온다는 서재현, 대체 어떤 사람이에요?"],
+				"lead": ["그 서재현이라는 사람, 대체 어떤 사람이에요?"],
 				"ask": "정말 우리 가족이라고 할 만한 사이예요?",
 				"choices": [
-					{"label": "결혼 3년 된 남편이에요.", "answer": "가영이는 결혼한 적이 없어요. 다른 기록은 없어요?"},
-					{"label": "접근금지된 스토커예요.", "answer": "접근금지요? 그게 무슨 말이에요. 저도 볼 수 있게 보내 주세요.", "right": true},
+					{"label": "남편이에요.", "until": "heard_married", "answer": "가영이는 결혼한 적이 없어요. 다른 기록은 없어요?"},
+					{"label": "결혼 3년 된 남편이에요.", "needs": "heard_married", "answer": "가영이는 결혼한 적이 없어요. 다른 기록은 없어요?"},
+					{"label": "가족이 아닌 것 같아요.", "until": "mail_opened", "answer": "그럼 대체 누구예요. 그 사람이 누군지 적힌 게 있으면 저도 볼 수 있게 보내 주세요.", "right": true},
+					{"label": "접근금지된 스토커예요.", "needs": "mail_opened", "answer": "접근금지요? 그게 무슨 말이에요. 저도 볼 수 있게 보내 주세요.", "right": true},
 					{"label": "전 남자친구 같아요.", "answer": "만나는 사람이 있다는 말은 없었어요. 혹시 서류 같은 게 남아 있어요?"},
 				],
 				"proof": ["mail:order"],
@@ -263,7 +271,7 @@ func _questions() -> Dictionary:
 				"hint": "지도의 신당동 상가 4층 날짜를 보세요. 메일함의 '결정문 사본'에 1119를 넣으면 열립니다.",
 			},
 			{
-				"ask": "그럼 번호를 바꿨다는 언니는요. 정말 우리 나영이일까요?",
+				"ask": "그럼 연락했다는 언니는요. 나영이 번호가 맞아요?",
 				"choices": [
 					{"label": "진짜 문나영 씨예요.", "answer": "나영이는 밤에 전화를 꺼 둬요. 자매끼리 정해 둔 말이 있을 거예요."},
 					{"label": "서재현이 사칭했어요.", "answer": "언니인 척까지요? 가짜라는 걸 어떻게 아셨어요?", "right": true},
@@ -282,7 +290,11 @@ func _questions() -> Dictionary:
 				"hint": "'저장되지 않은 번호 1'과의 대화에서 ＋를 눌러 사진 '콩이'를 보내세요. 돌아온 답이 근거가 됩니다. 그 대화를 엄마에게 보내면 됩니다.",
 			},
 			{
-				"ask": "상담소라는 번호가 가영이가 내린 역을 묻는다면서요. 알려 줘도 될까요?",
+				"tell": [
+					{"label": "상담소라는 번호가 가영 씨가 내린 역을 물어요.", "needs": "saw_center", "until": "center_exit"},
+					{"label": "상담소라는 번호가 가영 씨가 나간 출구를 물어요.", "needs": "center_exit"},
+				],
+				"ask": "상담소에서 이 시간에요? 알려 줘도 될까요?",
 				"choices": [
 					{"label": "네, 상담소가 맞아요.", "answer": "상담소에서 이 새벽에 문자로 그런 걸 물어요? 전에 온 안내가 있으면 봐 주세요."},
 					{"label": "가영 씨가 보낸 사람이에요.", "answer": "가영이가 보냈으면 어디서 내렸는지 왜 물어요."},
@@ -294,15 +306,17 @@ func _questions() -> Dictionary:
 					"news:order": "한 사람이 여러 번호로 연락한다는 말이네요. 그 번호가 정말 그런지는 상담소가 보낸 안내를 봐야 알 것 같아요.",
 				},
 				"weak": "그걸로는 상담소가 아닌지 모르겠어요. 진짜 상담소가 보낸 메일이랑 비교해 봐 주세요.",
-				"done": "하마터면 큰일 날 뻔했어요. 아무한테도 역 이름은 말하지 말아 주세요.",
+				"done": "하마터면 큰일 날 뻔했어요. 그 번호에는 역 이름을 절대 알려 주지 마세요.",
 				"nudge": "상담소 메일의 마지막 줄과 번호 2의 말을 비교하거나, 카메라로 유리창 밖을 비춰 보세요.",
 				"hint": "메일 '문서 여는 방법'이나 번호 2와의 대화를 보내세요. 카메라의 '유리창 밖 비추기'로 찍은 사진도 됩니다.",
 			},
 			{
 				"ask": "속초 표를 끊어 뒀다면서요. 가영이, 정말 속초로 간 걸까요?",
 				"choices": [
-					{"label": "속초로 떠났어요.", "answer": "저한테는 언니랑 있을 거라고 했어요. 다른 기록을 봐 주세요."},
-					{"label": "약수역에서 내렸어요.", "answer": "약수역이요? 폰은 봉화산역에 있는데 어떻게 아셨어요?", "right": true},
+					{"label": "집에 있을 것 같아요.", "until": "knows_sokcho", "answer": "집에 있으면 벌써 연락이 됐을 거예요. 다른 기록을 봐 주세요."},
+					{"label": "속초로 떠났어요.", "needs": "knows_sokcho", "answer": "저한테는 언니랑 있을 거라고 했어요. 다른 기록을 봐 주세요."},
+					{"label": "그 전에 다른 역에서 내렸어요.", "until": "knows_yaksu", "answer": "다른 역이요? 폰은 봉화산역에 있는데 어떻게 아셨어요?", "right": true},
+					{"label": "약수역에서 내렸어요.", "needs": "knows_yaksu", "answer": "약수역이요? 폰은 봉화산역에 있는데 어떻게 아셨어요?", "right": true},
 					{"label": "봉화산역 근처에 있어요.", "answer": "거기 있으면 폰부터 찾으러 왔겠죠. 폰이 움직인 길을 봐 주세요."},
 				],
 				"proof": ["note:leave", "place:yaksu", "platform"],
@@ -320,11 +334,12 @@ func _questions() -> Dictionary:
 		]},
 		"morning": {"thread": "sister", "steps": [
 			{
-				"lead": ["엄마한테 다 들었어요. 그런데 하나가 계속 걸려요.", "그 사람이 식탁 위의 속초 표를 봤다고 했다면서요."],
-				"ask": "그날 밤 문은 한 번도 안 열렸어요. 식탁 위에 있던 표를 어떻게 봤을까요?",
+				"lead": ["엄마한테 다 들었어요. 그런데 하나가 계속 걸려요.", "그 사람이 간밤에 저한테도 문자를 보냈어요. 식탁 위의 속초 표를 봤대요."],
+				"ask": "가영이 집 현관 알림은 저도 받는데, 간밤에 문은 한 번도 안 열렸어요. 식탁 위에 있던 표를 어떻게 봤을까요?",
 				"choices": [
 					{"label": "번호를 풀고 들어왔어요.", "answer": "현관 알림을 보세요. 가영이가 나간 뒤로 문이 열린 기록이 없어요."},
-					{"label": "4일에 온 어댑터 때문이에요.", "answer": "사은품이라던 그 충전기요? 그게 어디 있었는지 보여 주세요.", "right": true},
+					{"label": "집 안에 뭔가 있었던 것 같아요.", "until": "knows_adapter", "answer": "집 안에요? 가영이가 찍어 둔 게 있을까요. 뭐가 있었는지 보여 주세요.", "right": true},
+					{"label": "4일에 온 어댑터 때문이에요.", "needs": "knows_adapter", "answer": "사은품이라던 그 충전기요? 그게 어디 있었는지 보여 주세요.", "right": true},
 					{"label": "창밖에서 훔쳐봤어요.", "answer": "3층이고 커튼을 쳐 둬요. 집 안을 찍은 사진을 다시 봐 주세요."},
 				],
 				"proof": ["gift", "ticket", "cloud:vault"],
@@ -373,7 +388,7 @@ func notices() -> Array:
 		{"app": "messages", "title": NEW, "body": "봉화산역 쪽으로 바로 갈게요. 남편분 말고 저한테 주세요.", "thread": "new", "time": "0:45"},
 		{"app": "phone", "title": "서재현", "body": "부재중 전화 (6)", "time": "0:41"},
 		{"app": "messages", "title": "서재현", "body": "거기 있어. 내가 갈께.", "thread": "jaehyun", "time": "0:37"},
-		{"app": "messages", "title": "문나영", "body": "누가 내 이름을 대면 콩이 나이부터 물어보라고 해. 나는 알고, 그 사람은 몰라.", "thread": "sister", "time": "어제"},
+		{"app": "messages", "title": SISTER, "body": "누가 내 이름을 대면 콩이 나이부터 물어보라고 해. 나는 알고, 그 사람은 몰라.", "thread": "sister", "time": "어제"},
 		{"app": "transit", "title": "교통", "body": "최근 승차: 중화역 (12월 11일 23:21)", "time": "어제"},
 	]
 
@@ -402,9 +417,9 @@ func threads() -> Array:
 			],
 		},
 		{
-			"id": "sister", "name": "문나영", "preview": "누가 내 이름을 대면 콩이 나이부터 물어보라고 해. 나는 알고, 그 사람은 몰라.", "time": "23:13", "day": 11, "unread": true,
+			"id": "sister", "name": SISTER, "preview": "누가 내 이름을 대면 콩이 나이부터 물어보라고 해. 나는 알고, 그 사람은 몰라.", "time": "23:13", "day": 11, "unread": true,
 			"messages": [
-				{"from": "them", "text": "콩이 산소는 내가 다녀왔어. 목걸이는 내가 가지고 있을게.", "time": "20:10", "day": 6},
+				{"from": "them", "text": "콩이 산소는 내가 다녀왔어. 목걸이는 아직 내가 가지고 있어.", "time": "20:10", "day": 6},
 				{"from": "them", "text": "네 위치 보고 있는 사람, 아직 안 끊었지.", "time": "21:28", "day": 8},
 				{"from": "me", "text": "끊으면 바로 찾아와.", "time": "21:30", "day": 8},
 				{"from": "them", "text": "이제 전화 끌게. 아침에 켜면 바로 볼게.", "time": "23:12", "day": 11},
@@ -420,7 +435,7 @@ func threads() -> Array:
 			],
 			"replies": [
 				{"label": "진짜 언니분 맞으세요?", "answer": "네, 당연하죠. 급해서 먼저 연락드렸어요. 역 앞으로 나와 주세요.", "stays": true},
-				{"label": "연락처 번호와 다르네요.", "answer": "어제 바꿨어요. 가영이한테도 아직 못 알려 줬거든요.", "stays": true},
+				{"label": "연락처 번호와 다르네요.", "needs": "contact:" + SISTER, "answer": "어제 바꿨어요. 가영이한테도 아직 못 알려 줬거든요.", "stays": true},
 			],
 		},
 		{"id": "center", "name": CENTER, "preview": "", "time": "0:00", "day": 1, "unread": false, "waiting": true, "messages": [], "replies": []},
@@ -433,7 +448,7 @@ func threads() -> Array:
 			],
 			"replies": [
 				{"label": "봉화산역에 따님 폰이 있어요.", "answer": "어머, 이 시간에 누구세요? 우리 가영이가 폰을 두고 내렸어요?", "next": [
-					{"label": "남편과 언니가 연락했어요.", "answer": "남편이라뇨. 가영이 아직 결혼 안 했어요. 나영이는 밤에 전화를 꺼 두는데요.", "unmarried": true},
+					{"label": "남편이라는 서재현 씨가 역으로 온대요. 언니라는 분도 연락했고요.", "needs": "both_wrote", "answer": "남편이라뇨. 가영이 아직 결혼 안 했어요. 나영이는 밤에 전화를 꺼 두는데요.", "unmarried": true},
 				]},
 			],
 		},
@@ -465,7 +480,7 @@ func photos() -> Array:
 		{"id": "alley", "title": "골목의 차", "scene": "lost_alley", "taken": "12월 7일 02:12", "place": "중랑구 중화동", "file": "IMG_2184.JPG", "caption": "사흘째 같은 차. 시동이 켜져 있다."},
 		{"id": "bag", "title": "가방", "scene": "lost_bag", "taken": "12월 11일 23:02", "place": "중랑구 중화동", "file": "IMG_2249.JPG", "caption": "가방은 하나만."},
 		{"id": "ticket", "title": "식탁 위의 표", "scene": "lost_ticket", "taken": "12월 11일 23:07", "place": "중랑구 중화동", "file": "IMG_2250.JPG", "caption": "나가면서. 속초 표는 잘 보이는 자리에 두었다."},
-		{"id": "platform", "title": "막차", "scene": "lost_platform", "taken": "12월 12일 00:03", "place": "중구 약수역", "file": "IMG_2252.JPG", "caption": "반대편 승강장. 막차를 기다린다."},
+		{"id": "platform", "title": "막차", "scene": "lost_yaksu", "taken": "12월 12일 00:03", "place": "중구 약수역", "file": "IMG_2252.JPG", "caption": "반대편 승강장. 막차를 기다린다."},
 	]
 
 
@@ -538,7 +553,7 @@ func ending(ending_id: String) -> Dictionary:
 		"lost_police":
 			return {"title": "먼저 온 경찰", "body": "그 사람은 폰이 경찰에 있다는 것을 압니다.\n\n가영이 어디에 있는지는, 아직 모릅니다."}
 		"lost_keep":
-			return {"title": "보관 31번", "body": "그는 떠나지 않았습니다.\n폰도 꺼지지 않았습니다.\n\n밤새 읽지 않던 문나영의 대화에, 처음으로 읽음 표시가 뜹니다.\n\n사진 한 장이 도착했습니다."}
+			return {"title": "보관 31번", "body": "그는 떠나지 않았습니다.\n폰도 꺼지지 않았습니다.\n\n밤새 읽지 않던 언니의 대화에, 처음으로 읽음 표시가 뜹니다.\n\n사진 한 장이 도착했습니다."}
 		"lost_first":
 			return {"title": "먼저 온 사람", "body": "잠시 뒤 문나영이 창구 앞에 섰습니다.\n\n빈 보관함을 보고, 아무것도 묻지 않았습니다."}
 		"lost_sister":

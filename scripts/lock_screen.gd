@@ -72,7 +72,7 @@ func refresh() -> void:
 	var shy := CaseFile.current.hide_previews
 	var shown: Array = os.notices.slice(0, 2 if shy else 5)
 	if shy:
-		shown = shown.map(func(notice: Dictionary) -> Dictionary: return notice.merged({"body": "메시지"}, true) if notice["app"] == "messages" else notice)
+		shown = shown.map(func(notice: Dictionary) -> Dictionary: return notice.merged({"body": "메시지"}, true) if notice["app"] == "messages" and not notice.has("icon") else notice)
 	var tall := NoticeList.stack(_list, shown, Ui.W - 24, func(notice: Dictionary) -> void:
 		if asleep:
 			wake()
