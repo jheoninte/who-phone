@@ -225,8 +225,8 @@ func _card(host: Control, case: CaseFile, spot: Rect2) -> void:
 		facts.pop_front()
 		facts.append("새 문자" if AfterScreen.waiting(case) else case.after()["seal"])
 		_after_button(paper, case, phone)
-	Ui.label(paper, " · ".join(facts), Rect2(x, low - (64.0 if compact else 82.0), width, 20), 12 if compact else 13, Color(1, 1, 1, 0.55))
-	var rail := Rect2(x, low - (42.0 if compact else 56.0), width, 3)
+	Ui.label(paper, " · ".join(facts), Rect2(x, low - (67.0 if compact else 85.0), width, 20), 12 if compact else 13, Color(1, 1, 1, 0.55))
+	var rail := Rect2(x, low - (45.0 if compact else 59.0), width, 3)
 	Ui.panel(paper, rail, Color(1, 1, 1, 0.13), 2)
 	if reached["share"] > 0.0:
 		Ui.panel(paper, Rect2(rail.position, Vector2(maxf(width * reached["share"], 6.0), 3)), Color("e8b45a"), 2)
