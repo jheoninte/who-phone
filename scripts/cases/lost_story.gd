@@ -493,5 +493,11 @@ func _she_calls() -> void:
 			else:
 				later(3.0, _she_writes.bind(0))
 			return
-		os.phone_call.closed.connect(_next_beat, CONNECT_ONE_SHOT)
+		os.phone_call.closed.connect(func() -> void:
+			## Hung up before the last thing between them was said, so it is said in writing.
+			if LostScenes.HER_ANSWER[0] in os.phone_call.said:
+				_next_beat()
+			else:
+				run.her_misses = 2
+				later(3.0, _she_writes.bind(0)), CONNECT_ONE_SHOT)
 		os.phone_call.talk(LostScenes.HER_LINES, LostScenes.HER_CHOICE, LostScenes.HER_ANSWER))

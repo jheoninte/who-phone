@@ -125,7 +125,8 @@ func _second_call_over(accepted: bool) -> void:
 	_next(5)
 	if not accepted:
 		run.ignored += 1
-	later(3.0, message.bind("unknown", TaxiCase.SECOND_TAKEN if accepted else TaxiCase.SECOND_DECLINED))
+	var after_all: String = TaxiCase.SECOND_CUT if run.call_cut else TaxiCase.SECOND_TAKEN
+	later(3.0, message.bind("unknown", after_all if accepted else TaxiCase.SECOND_DECLINED))
 
 
 func _arrive() -> void:
