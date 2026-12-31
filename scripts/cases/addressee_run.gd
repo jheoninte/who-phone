@@ -54,6 +54,11 @@ func closing_note(card_id: String) -> String:
 func knows(key: String) -> bool:
 	if key == "says_coming":
 		return call_accepted or heard_words("그쪽으로 가고") or dark_seen
+	## Her name, and the parcel that left the workshop, are only offered as answers once a record has pointed there.
+	if key == "suspects_her":
+		return cloud_read.has("vault") or read_mail.has("trade") or ["web:tradein", "web:cafe", "bank:cafe"].any(func(id: String) -> bool: return pocket_read.has(id))
+	if key == "saw_fifth":
+		return read_mail.has("quick") or read_mail.has("buyer")
 	return super(key)
 
 
@@ -63,6 +68,8 @@ func dial_answer(who: String, result: String) -> Dictionary:
 		answer.merge({"thread": "mom", "text": "지금은 목소리가 안 나올 것 같아요. 문자로 해 주세요."})
 	elif who == "윤재" and call_handled and ending_id == "":
 		answer.merge({"thread": "yunjae", "text": "지금은 소리를 낼 수가 없어요. 문자로 해 주세요." if dark_seen else "지금은 전화 받기가 어려워요. 문자로 해 주세요."})
+	elif who == "알 수 없음" and ending_id in ["", "light"] and morning_ending == "":
+		answer.merge({"thread": "unknown", "text": "지금은 목소리가 안 나올 것 같아. 문자로 할게." if proved("morning", 0) else "전화로는 말 못 해. 문자로 해."})
 	return answer
 
 
@@ -311,33 +318,33 @@ func hint_text(unlocked: bool) -> String:
 
 func stall_hint() -> Dictionary:
 	if scene_waits():
-		return stall_note("messages", "답을 기다리는 사람이 있습니다. 메시지를 열어 보세요.")
+		return stall_note("messages", "답을 기다리는 사람이 있어요. 메시지를 열어 보세요.")
 	if scene == "light" and room_dark:
-		return stall_note("camera", "방의 불이 꺼져 있습니다. 다시 켜세요.")
+		return stall_note("camera", "방의 불이 꺼져 있어요. 다시 켜세요.")
 	if morning_ending != "" or (ending_id != "" and ending_id != "light"):
 		return {}
 	if morning:
 		if not morning_photo_seen:
-			return stall_note("photos", "사진에 아침 창밖이 있습니다. 열어 보세요.")
+			return stall_note("photos", "사진에 아침 창밖이 있어요. 열어 보세요.")
 		if not morning_mail_read:
-			return stall_note("mail", "메일함에 아침에 온 편지가 있습니다.")
+			return stall_note("mail", "메일함에 아침에 온 편지가 있어요.")
 		if not cloud_opened:
-			return stall_note("cloud", "클라우드에 잠긴 백업이 있습니다. 열어 보세요.")
+			return stall_note("cloud", "클라우드에 잠긴 백업이 있어요. 열어 보세요.")
 		if choice_offered or morning_asked:
 			return stall_note("messages", "알 수 없는 번호의 물음에 답해 보세요.", true)
 		return {}
 	if room_dark:
-		return stall_note("camera", "방의 불이 꺼져 있습니다. 다시 켜세요.")
+		return stall_note("camera", "방의 불이 꺼져 있어요. 다시 켜세요.")
 	if choice_offered:
-		return stall_note("messages", "알 수 없는 번호의 물음에 답해 보세요. 그 답에 따라 밤이 갈립니다.", true)
+		return stall_note("messages", "알 수 없는 번호의 물음에 답해 보세요. 그 답에 따라 밤이 갈려요.", true)
 	if not call_handled:
 		return {}
 	if not replied.has("yunjae") and not replied.has("unknown"):
-		return stall_note("messages", "온 문자에 답장하면 다음 연락이 옵니다.")
+		return stall_note("messages", "온 문자에 답장하면 다음 연락이 와요.")
 	if not saw_entrance and not note_opened:
 		return stall_note("messages", "알 수 없는 번호가 보낸 사진을 보거나, 잠긴 메모를 열어 보세요.")
 	if final_sent and not ended:
 		return stall_note("messages", "마지막 문자를 확인한 뒤, 대화에서 나가 보세요.", true)
 	if ended and not mail_opened:
-		return stall_note("mail", "메일함에 잠긴 편지가 있습니다. 열어 보세요.")
+		return stall_note("mail", "메일함에 잠긴 편지가 있어요. 열어 보세요.")
 	return {}

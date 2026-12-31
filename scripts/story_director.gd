@@ -743,4 +743,10 @@ func _begin_morning() -> void:
 		os.notices.append(CaseFile.current.promo.merged({"time": "7:00"}))
 	var mail := CaseFile.current.morning_mail()
 	os.notices.push_front({"app": "mail", "title": mail["from"], "body": mail["subject"], "mail": mail["id"], "time": str(mail["time"]).get_slice(" ", 2).trim_prefix("0")})
+	## Newest on top, the way a phone stacks what came in overnight.
+	var minutes := func(notice: Dictionary) -> int: return int(str(notice["time"]).get_slice(":", 0)) * 60 + int(str(notice["time"]).get_slice(":", 1))
+	var order: Array = os.notices.duplicate()
+	os.notices.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var gap: int = minutes.call(a) - minutes.call(b)
+		return gap > 0 if gap != 0 else order.find(a) < order.find(b))
 	os.start_morning()

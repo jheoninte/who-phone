@@ -204,7 +204,7 @@ func _build(sound: String) -> AudioStreamWAV:
 		## A closed room at night, and the same room at dawn with the window letting in the street.
 		"air_night":
 			var still := [0.0]
-			return _looped(_render(4.0, func(t: float) -> float:
+			return _looped(_render(11.0, func(t: float) -> float:
 				still[0] += ((randf() - 0.5) - still[0]) * 0.06
 				return still[0] * 0.045 + (sin(TAU * 60.0 * t) + sin(TAU * 120.0 * t) * 0.5) * 0.0035, 11025))
 		"air_morning":

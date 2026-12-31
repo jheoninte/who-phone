@@ -340,14 +340,14 @@ func stall_hint() -> Dictionary:
 		return {}
 	if morning:
 		if not morning_photo_seen:
-			return stall_note("messages", "언니가 아침에 사진을 보냈습니다. 열어 보세요.")
+			return stall_note("messages", "언니가 아침에 사진을 보냈어요. 열어 보세요.")
 		if not morning_mail_read:
-			return stall_note("mail", "메일함에 이 폰을 가진 사람에게 온 편지가 있습니다.")
+			return stall_note("mail", "메일함에 이 폰을 가진 사람에게 온 편지가 있어요.")
 		if solved("morning") and not cloud_opened:
-			return stall_note("cloud", "클라우드에 잠긴 백업이 있습니다. 열어 보세요.")
+			return stall_note("cloud", "클라우드에 잠긴 백업이 있어요. 열어 보세요.")
 		return stall_note("messages", "언니의 물음에 답해 보세요.", true)
 	if choice_offered:
-		return stall_note("messages", "재현의 물음에 답해 보세요. 그 답에 따라 밤이 갈립니다.", true)
+		return stall_note("messages", "재현의 물음에 답해 보세요. 그 답에 따라 밤이 갈려요.", true)
 	if not call_handled:
 		return {}
 	if not knows_unmarried and replied.has("mom") and not knows("both_wrote"):
