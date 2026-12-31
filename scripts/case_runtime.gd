@@ -12,6 +12,8 @@ var cloud_read := {}
 var replied: Dictionary = {}
 var call_handled := false
 var call_accepted := false
+## The last call was picked up and then hung up before the other side had said everything.
+var call_cut := false
 var saw_medical := false
 var note_opened := false
 var saw_map := false
@@ -412,7 +414,7 @@ func call_followup(accepted: bool) -> Dictionary:
 	call_handled = true
 	call_accepted = accepted
 	var follow: Dictionary = CaseFile.current.followup
-	return {"thread": follow["thread"], "text": follow["accepted" if accepted else "declined"]}
+	return {"thread": follow["thread"], "text": follow["declined" if not accepted else "cut" if call_cut else "accepted"]}
 
 
 func mark_place(_place_id: String) -> void:

@@ -48,7 +48,7 @@ func minute_passed() -> void:
 		return
 	var thread: Dictionary = run.thread_by_id("yunjae")
 	var last := "" if thread["messages"].is_empty() else str(thread["messages"].back()["text"])
-	var follow_up: bool = run.watched or run.plugged_told or last in [CaseFile.current.followup["accepted"], CaseFile.current.followup["declined"]]
+	var follow_up: bool = run.watched or run.plugged_told or last in CaseFile.current.followup.values()
 	if run.pressure == 0 and run.pressure_at == 0 and not follow_up:
 		return
 	if run.pressure_at == 0:

@@ -124,4 +124,20 @@ func _ready():
 				if not await through(run): continue
 				mode = keep
 		print("사건2 [", mode, "] 결말 ", run.ending_id, " ", run.morning_ending, " 도착. 전화: ", calls, " 전화 화면 남음: ", p.phone_call.visible)
+	## 아직 개편하지 않은 세 사건: 두 번의 전화 뒤에 무엇이 오고, 마지막 물음까지 가는지
+	for case in [RoomCase.new(), DormCase.new(), TaxiCase.new()]:
+		calls = []
+		p = await begin(case); StoryClock.reset(); StoryClock.running = true
+		var run = p.run
+		var m = marks(run)
+		p.director.unlocked()
+		if not await upto("첫 전화", func(): return run.call_handled): continue
+		if not await upto("도착까지", func(): return run.arrived): continue
+		await wait(8)
+		for key in ["saw_612", "saw_hidden_photo", "saw_face", "saw_mirror", "saw_room", "saw_chat", "saw_sangsu", "saw_hapjeong"]:
+			if key in run: run.set(key, true)
+		see_all(run); p.director.progressed()
+		if not await upto("밤의 물음", func(): return run.choice_offered): continue
+		dump(run, m)
+		print(case.title, " [", mode, "] 마지막 물음까지 도착. 전화: ", calls)
 	get_tree().quit()

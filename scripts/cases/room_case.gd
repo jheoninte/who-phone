@@ -13,7 +13,8 @@ const HERE_REPLIES := [
 ]
 const READ_NO_ANSWER := "읽고도 답이 없네요. 호텔 앞에서 기다릴게요."
 const SECOND_CALL := ["저 소영이에요.", "정후 씨 폰, 아직 프런트에 있죠.", "로비의 여자는 정후 씨 아내가 아니에요."]
-const SECOND_DECLINED := "안 받아도 돼요. 저는 아직 호텔 앞에 있어요."
+const SECOND_DECLINED := "안 받으셔도 돼요. 저 소영이에요. 로비의 여자는 정후 씨 아내가 아니에요. 저는 아직 호텔 앞에 있어요."
+const SECOND_CUT := "끊으셨네요. 저 소영이에요. 로비의 여자는 정후 씨 아내가 아니에요. 폰은 그 여자한테 주지 마세요."
 const SECOND_TAKEN := "정후 씨가 아니네요. 그 폰은 그 여자한테 주지 마세요."
 const WIFE_WAIT := "아직이에요? 로비에서 기다리고 있어요."
 const WIFE_WAIT_READ := "읽고 계신 거 알아요. 그 사진, 소영이 보기 전에 폰을 내려보내 주세요."
@@ -86,7 +87,8 @@ func _init() -> void:
 	followup = {
 		"thread": "wife",
 		"accepted": "통화 고마워요. 폰은 열지 말고 프런트에 둬 주세요. 제가 다시 내려갈게요.",
-		"declined": "전화를 안 받으시네요. 폰, 열지 말고 내려보내 주세요.",
+		"declined": "전화를 안 받으시네요. 정후 폰, 열지 말고 내려보내 주세요. 로비에 있을게요.",
+		"cut": "전화가 끊겼네요. 정후 폰은 제가 가지러 갈게요. 열어 보지 말고 프런트에 둬 주세요. 로비에 있을게요.",
 	}
 	missed = 4
 	read_mail = ["folio", "bar"]
@@ -128,7 +130,7 @@ func _init() -> void:
 		"place": "성동구", "now": "1°", "sky": "비", "range": "최고 4°  최저 -1°", "note": "새벽까지 비가 이어집니다.",
 		"hours": [1, 1, 0, 0, 0, -1, -1, 0, 1, 2, 3, 3, 4, 4], "lows": [-1, -2, 0, 1, -1, 0], "highs": [4, 3, 5, 6, 4, 3], "clear_days": [2, 4],
 	}
-	memory = {"scene": "room_pair_bar", "over": "숨긴 사진", "title": "두 사람"}
+	memory = {"scene": "life_dh_coffee", "over": "12월 17일", "title": "아침 커피"}
 	note_widget = {"title": "귀가", "body": "소영에게는 집에 가는 중이라고 했다.\n집 앞에서 차를 돌렸다."}
 	agenda = "내일 오전 출근"
 	camera = {"scene": "room_desk", "title": "프런트", "caption": "방금 이 폰으로 찍은 야간 프런트."}

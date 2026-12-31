@@ -614,6 +614,7 @@ func call_unanswered(who: String) -> void:
 	type_message(answer["thread"], answer["text"])
 
 
+## Nothing may depend on the call being heard: whoever was refused or cut off writes the part that matters.
 ## Rings now. done(accepted) runs once the call is over, so check os.can_ring() first.
 func place_call(who: String, lines: Array, done: Callable) -> void:
 	os.ring(who, func(accepted: bool) -> void:
@@ -623,9 +624,11 @@ func place_call(who: String, lines: Array, done: Callable) -> void:
 		if accepted:
 			os.phone_call.closed.connect(func() -> void:
 				run.heard.append_array(os.phone_call.said)
+				run.call_cut = os.phone_call.said.filter(func(line: String) -> bool: return line in lines).size() < lines.size()
 				done.call(true), CONNECT_ONE_SHOT)
 			os.phone_call.talk(lines)
 		else:
+			run.call_cut = false
 			done.call(false))
 
 

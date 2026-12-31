@@ -102,7 +102,8 @@ func _second_call_over(accepted: bool) -> void:
 	_next(6)
 	if not accepted:
 		run.ignored += 1
-	later(3.0, message.bind("unknown", RoomCase.SECOND_TAKEN if accepted else RoomCase.SECOND_DECLINED))
+	var after_all: String = RoomCase.SECOND_CUT if run.call_cut else RoomCase.SECOND_TAKEN
+	later(3.0, message.bind("unknown", after_all if accepted else RoomCase.SECOND_DECLINED))
 
 
 func _arrive() -> void:

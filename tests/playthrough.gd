@@ -1954,6 +1954,15 @@ func lost_replies() -> void:
 ## Nobody knows what they were not told, nothing unread is presumed, and an unanswered call never blocks an ending.
 func lost_calls() -> void:
 	closes_notices = true
+	## The home screen shows nothing the owner hid or deleted, and a call that was cut off is followed by its own message.
+	var before := CaseFile.current
+	for case: CaseFile in [AddresseeCase.new(), LostCase.new(), RoomCase.new(), DormCase.new(), TaxiCase.new()]:
+		CaseFile.current = case
+		check("the widget keeps no secret: " + case.id, not (case.hidden_photos() + case.deleted_photos()).any(func(photo: Dictionary) -> bool: return photo["scene"] == case.memory["scene"]))
+		var cut := case.new_run()
+		cut.call_cut = true
+		check("cut off, not thanked for the call: " + case.id, cut.call_followup(true)["text"] == case.followup["cut"])
+	CaseFile.current = before
 	phone.director._call_armed = true
 	phone.lock.ask_passcode({})
 	await wait(0.6)
