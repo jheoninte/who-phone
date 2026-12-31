@@ -20,13 +20,6 @@ func photo_seen(pid: String) -> void:
 		later(2.4, type_message.bind("wife", RoomCase.HIDDEN_ASK))
 
 
-func progressed() -> void:
-	if run.has_everything() and not run.arrived and run.step <= Step.ARRIVE:
-		run.step = Step.ARRIVE
-		run.step_at = StoryClock.total()
-	super()
-
-
 func _after_answer(reply: Dictionary) -> void:
 	if reply.get("morning", "") == "room_morning_police":
 		var confirmed := mini(7 * 60 + 58, StoryClock.hour * 60 + StoryClock.minute + 5)
@@ -55,9 +48,15 @@ func story_waiting() -> bool:
 
 
 func minute_passed() -> void:
+	if run.morning and run.morning_ending == "" and StoryClock.total() >= RoomCase.MORNING_ARRIVAL:
+		var soyoung := run.thread_by_id("seoha")
+		if not soyoung["messages"].any(func(entry: Dictionary) -> bool: return entry["text"] == RoomCase.MORNING_ARRIVED):
+			message("seoha", RoomCase.MORNING_ARRIVED)
+			progressed()
 	var stranger := run.thread_by_id("unknown")
 	if not run.morning and run.ending_id == "" and not run.choice_offered and stranger["messages"].is_empty() and StoryClock.total() >= (18 * 24 + 23) * 60 + 43:
 		message("unknown", CaseFile.current.first_text)
+		progressed()
 	if not run.call_handled or not run.beats.is_empty() or os.ending.visible or os.phone_call.visible:
 		return
 	var now := StoryClock.total()
@@ -67,6 +66,8 @@ func minute_passed() -> void:
 		return
 	elif run.choice_offered:
 		_wait_for_the_answer(now)
+	elif run.inquiry_moment == "night":
+		return
 	elif run.step_at == 0:
 		run.step_at = now + 3
 	elif now >= run.step_at:
@@ -131,11 +132,13 @@ func _wait_in_the_morning(now: int) -> void:
 		run.morning_at = now + 4
 	elif run.morning_at != NEVER and now >= run.morning_at and run.morning_ending == "":
 		run.morning_at = NEVER
-		type_message("seoha", RoomCase.MORNING_PUSH)
+		if not run.cloud_opened:
+			type_message("seoha", RoomCase.MORNING_PUSH)
 
 func _lead_in() -> void:
-	if run.inquiry_moment == "morning" and run.inquiry_step == 1:
-		message("seoha", "택시 탔어요. 비는 그쳤네요.", RoomCase.TAXI_WINDOW_PHOTO)
+	if run.inquiry_moment == "morning" and run.inquiry_step == 0:
+		run.send_reply("seoha", "채원 씨가 보내 준 화면이 남편분 폰의 대화와 달라요.", StoryClock.clock_text())
+		os.refresh_app("messages")
 	if _needs_room_call():
 		if os.phone_call.active():
 			_open_call_question()
@@ -153,9 +156,37 @@ func _lead_in() -> void:
 
 func thread_seen(tid: String) -> void:
 	super(tid)
+	if tid == "realtor" and os.is_reading(tid):
+		run.realtor_seen = true
+	if tid in ["realtor", "ondam"] and os.is_reading(tid):
+		_explain_morning_records()
 	if tid == "wife" and run.waiting_for_chat_deletion and os.is_reading(tid):
 		_start_chat_deletion()
 
+
+func inquiry_closed(moment: String) -> void:
+	if moment == "morning":
+		_explain_morning_records(true)
+
+
+func cloud_seen(file_id: String) -> void:
+	super(file_id)
+	_explain_morning_records()
+
+
+func _explain_morning_records(at_verdict := false) -> void:
+	if not run.morning or not run.solved("morning") or run.morning_ending != "":
+		return
+	var read_transfer := not bool(run.thread_by_id("ondam").get("unread", true))
+	if not run.finance_explained and run.realtor_seen and read_transfer and run.cloud_read.has("futures"):
+		run.finance_explained = true
+		run.send_reply("seoha", "잔금 8천만 원. 손실 5천만 원과 채원 씨에게 보낸 3천만 원을 더하면 액수가 맞아요.", StoryClock.clock_text())
+		message("seoha", "…그 돈을 어디에 썼는지 저한텐 한마디도 안 했어요.")
+	elif at_verdict and not run.finance_explained:
+		message("seoha", "월요일이 잔금 날이에요. 부동산 문자, 은행 이체 문자, 백업의 은행 기록을 같이 보면 그 돈이 어디로 갔는지 알 수 있을 것 같아요.")
+	if not run.lease_explained and run.cloud_read.has("lease"):
+		run.lease_explained = true
+		message("seoha", "계약서에 입주일이 오늘로 적혀 있네요. 잔금 날이 오기 전에 강릉으로 갈 생각이었나 봐요.")
 
 func _wait_to_delete_chat() -> void:
 	run.waiting_for_chat_deletion = true

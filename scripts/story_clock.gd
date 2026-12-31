@@ -35,13 +35,22 @@ func state() -> Dictionary:
 	return {"day": day, "hour": hour, "minute": minute, "battery": battery, "over": _over, "cable": cable}
 
 
-func restore(saved: Dictionary) -> void:
+func restore(saved: Dictionary, limit: Array = []) -> void:
 	day = saved["day"]
 	hour = saved["hour"]
 	minute = saved["minute"]
 	battery = saved["battery"]
 	_over = saved.get("over", 0)
+	if not limit.is_empty():
+		var extra := (day - int(limit[0])) * 1440 + (hour - int(limit[1])) * 60 + minute - int(limit[2])
+		if extra > 0:
+			day = limit[0]
+			hour = limit[1]
+			minute = limit[2]
+			_over += extra
 	cable = saved.get("cable", false)
+	if not CaseFile.current.battery_timeline.is_empty():
+		_use_battery()
 	_accum = 0.0
 
 
@@ -55,12 +64,27 @@ func _process(delta: float) -> void:
 
 
 func charging() -> bool:
-	return cable or Charger.plugged
+	return (CaseFile.current == null or CaseFile.current.battery_timeline.is_empty()) and (cable or Charger.plugged)
 
 
 ## A charging phone gains one percent a minute. The last tenth drains slowly, and it never goes out.
 func _use_battery() -> void:
-	if charging():
+	var timeline := CaseFile.current.battery_timeline
+	if not timeline.is_empty():
+		var shown := (day * 24 + hour) * 60 + minute
+		var level := int(timeline.back()[3])
+		for i in range(1, timeline.size()):
+			var finish: Array = timeline[i]
+			var until := (int(finish[0]) * 24 + int(finish[1])) * 60 + int(finish[2])
+			if shown > until:
+				continue
+			var start: Array = timeline[i - 1]
+			var since := (int(start[0]) * 24 + int(start[1])) * 60 + int(start[2])
+			var elapsed := clampf(float(shown - since) / float(until - since), 0.0, 1.0)
+			level = ceili(lerpf(float(start[3]), float(finish[3]), elapsed))
+			break
+		battery = mini(battery, level)
+	elif charging():
 		battery = mini(battery + 1, 100)
 	elif minute % (4 if battery > 10 else 8) == 0 and battery > 1:
 		battery -= 1
@@ -96,10 +120,13 @@ func skip_to(when: Array) -> String:
 	if now >= wanted:
 		wanted = now + 12
 	var used := (wanted - now) / 30
-	battery = mini(battery + used * 3, 100) if charging() else maxi(battery - used, mini(battery, 4))
+	if CaseFile.current.battery_timeline.is_empty():
+		battery = mini(battery + used * 3, 100) if charging() else maxi(battery - used, mini(battery, 4))
 	day = wanted / 1440
 	hour = wanted / 60 % 24
 	minute = wanted % 60
+	if not CaseFile.current.battery_timeline.is_empty():
+		_use_battery()
 	_accum = 0.0
 	minute_changed.emit(hour, minute)
 	return clock_text()

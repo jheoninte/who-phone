@@ -90,6 +90,21 @@ static func open_letter(case: CaseFile) -> void:
 		AutoSave.store(AutoSave.folder + LETTERS, var_to_bytes(ids))
 
 
+static func series_finale_waiting(cases: Array[CaseFile]) -> bool:
+	if _letters().has("series_finale"):
+		return false
+	var endings := seen()
+	return cases.all(func(case: CaseFile) -> bool:
+		return endings.has(case.epilogue["ending"]))
+
+
+static func finish_series_finale() -> void:
+	var ids := _letters()
+	if not ids.has("series_finale"):
+		ids.append("series_finale")
+		AutoSave.store(AutoSave.folder + LETTERS, var_to_bytes(ids))
+
+
 static func _letters() -> PackedStringArray:
 	if FileAccess.file_exists(AutoSave.folder + LETTERS):
 		var bytes := FileAccess.get_file_as_bytes(AutoSave.folder + LETTERS)

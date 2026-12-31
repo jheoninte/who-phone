@@ -150,9 +150,12 @@ func _row(row: Array, y: float, due: float) -> float:
 	_line(y)
 	var grey := mark == "blank"
 	var ink := Color("a5a298") if grey else INK
-	if mark == "":
+	if mark in ["", "strike"]:
 		Ui.label(_sheet, row[0], Rect2(20, y + 10, 100, 22), 14, Color("6d6a62"))
 		var value := Ui.para(_sheet, whole(row[1]), Vector2(116, y + 10), WIDTH - 136, 15, ink, 600)
+		if mark == "strike":
+			var wide := minf(Ui.measure(row[1], 15, 600).x, WIDTH - 136.0)
+			Ui.panel(_sheet, Rect2(116, y + 20, wide, 1.4), Color("756354"))
 		return y + maxf(value.size.y + 20.0, 42.0)
 	var words := Ui.para(_sheet, whole(row[0]), Vector2(20, y + 11), WIDTH - 118, 14, ink, 500, HORIZONTAL_ALIGNMENT_LEFT, 1)
 	var tall := maxf(words.size.y + 22.0, 44.0)

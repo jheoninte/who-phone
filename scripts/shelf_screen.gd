@@ -26,6 +26,7 @@ var _status: Label
 var _ad_privacy := false
 ## The case an epilogue just led to, while its own page is open.
 var _rack_id := ""
+var _finale: TouchArea
 
 
 func _ready() -> void:
@@ -37,9 +38,74 @@ func _ready() -> void:
 	CaseStore.refresh()
 	_build()
 	resized.connect(_fit)
+	var cases := CaseShelf.cases()
+	if EndingRecord.series_finale_waiting(cases):
+		_show_series_finale(cases)
+	else:
+		_follow_epilogue()
+
+
+func _follow_epilogue() -> void:
 	if CaseShelf.next_up != "":
 		_open_rack(CaseShelf.next_up)
 		CaseShelf.next_up = ""
+
+
+func _show_series_finale(cases: Array[CaseFile]) -> void:
+	var messages := [
+		["한서윤", "이제 불 끄고 자도 되는 집이 됐어요. 문패는 그대로 두셔도 돼요."],
+		["문가영", "이제 밤에도 창밖을 볼 수 있어요. 콩이 액자도 창가에 뒀어요."],
+		["문채원", "빠진 줄, 다 채웠어요. 그날 프런트에 불이 켜져 있어서 다행이었어요."],
+		["윤새봄", "오늘 점호 받았어요. 본인이요."],
+		["임지안", "트리 불 켰어요. 이번엔 제 손으로요. 이서가 기사님도 오래요."],
+	]
+	_finale = TouchArea.new()
+	_finale.feedback = TouchArea.Feedback.NONE
+	add_child(_finale)
+	_finale.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_finale.mouse_filter = Control.MOUSE_FILTER_STOP
+	var shade := ColorRect.new()
+	shade.color = Color("08090d")
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_finale.add_child(shade)
+	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var stage := Ui.panel(_finale, Rect2(Vector2.ZERO, TALL), Color("08090d"))
+	var fit := func() -> void:
+		var zoom := minf(size.x / TALL.x, size.y / TALL.y)
+		stage.scale = Vector2.ONE * zoom
+		stage.position = (size - TALL * zoom) * 0.5
+	fit.call()
+	resized.connect(fit)
+	Ui.label(stage, "받는 사람", Rect2(24, 72, 342, 48), 31, Color.WHITE, 700)
+	var sequence := create_tween()
+	var screens: Array[Control] = []
+	for i in cases.size():
+		var phone := Ui.panel(stage, Rect2(24 + i * 70, 142, 62, 104), Color("20242c"), 10)
+		var screen := PhotoScene.make(phone, cases[i].wallpaper, Rect2(4, 5, 54, 94))
+		screen.radius = 7
+		screen.modulate.a = 0.0
+		screens.append(screen)
+		var y := 268 + i * 66
+		var entry := Ui.layer(stage)
+		Ui.label(entry, messages[i][0], Rect2(24, y, 342, 20), 14, Color("a8bbdc"), 600)
+		Ui.para(entry, messages[i][1], Vector2(24, y + 22), 342, 15, Color.WHITE)
+		entry.modulate.a = 0.0
+		sequence.tween_property(screen, "modulate:a", 1.0, 0.4)
+		sequence.parallel().tween_property(entry, "modulate:a", 1.0, 0.4)
+		sequence.tween_interval(0.8)
+	var finale := Ui.layer(stage)
+	Ui.para(finale, "편지는 이름을 아는 사람에게 가는 게 아니라,\n읽은 사람에게 가는 거라고 생각해요.", Vector2(24, 619), 342, 16, Color("c8d6ef"))
+	Ui.label(finale, "받는 사람: 당신", Rect2(24, 682, 342, 24), 17, Color.WHITE, 500)
+	Ui.label(finale, "수신인", Rect2(24, 708, 342, 38), 28, Color.WHITE, 700)
+	finale.modulate.a = 0.0
+	sequence.tween_property(finale, "modulate:a", 1.0, 1.1)
+	sequence.finished.connect(func() -> void:
+		_text_button(finale, "사건 목록", Rect2(24, 768, 342, 48), func() -> void:
+			EndingRecord.finish_series_finale()
+			resized.disconnect(fit)
+			_finale.queue_free()
+			_finale = null
+			_follow_epilogue()))
 
 
 func _build() -> void:
@@ -93,6 +159,8 @@ func _build() -> void:
 		Ui.label(host, "Google Analytics로 이용 통계를 수집합니다.", Rect2(left, foot + 62.0, space.x - left * 2.0, 20), 12, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
 	if _veil != null:
 		move_child(_veil, -1)
+	if _finale != null:
+		move_child(_finale, -1)
 	_fit()
 
 
@@ -126,7 +194,7 @@ func _store_notice(text: String) -> void:
 ## The list sits outside the phone, so it has to scroll itself. A drag that starts
 ## on a button still moves the list, and the button does not fire.
 func _input(event: InputEvent) -> void:
-	if _veil != null or _pan == null or not visible:
+	if _finale != null or _veil != null or _pan == null or not visible:
 		return
 	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		if event.pressed and _over_pan(event.position):

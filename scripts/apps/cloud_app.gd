@@ -53,7 +53,17 @@ func _file_page(item: Dictionary) -> TouchArea:
 	var pan := Pan.make(node, Rect2(0, 98, Ui.W, Ui.H - 98))
 	Ui.label(pan.content, item["title"], Rect2(20, 10, Ui.W - 40, 40), 25, Ui.INK, 700)
 	var y := 60.0
-	if item.has("photo"):
+	if item.has("photos"):
+		var photos: Array = item["photos"]
+		var width := (Ui.W - 52.0) / 2.0
+		for i in photos.size():
+			var photo: Dictionary = photos[i]
+			var x := 20.0 + i * (width + 12.0)
+			Ui.label(pan.content, photo["title"], Rect2(x, y, width, 24), 14, Ui.INK, 600)
+			PhotoScene.make(pan.content, photo["scene"], Rect2(x, y + 30, width, width * 0.75)).radius = 10.0
+			Ui.para(pan.content, photo["facts"], Vector2(x, y + 40 + width * 0.75), width, 13, Ui.GRAY)
+		y += width * 0.75 + 98.0
+	elif item.has("photo"):
 		PhotoScene.make(pan.content, item["photo"], Rect2(20, y, 120, 160)).radius = 10.0
 		Ui.label(pan.content, item["photo_name"], Rect2(154, y + 4, 210, 24), 15, Ui.INK, 600)
 		Ui.para(pan.content, item["photo_facts"], Vector2(154, y + 30), 210, 14, Ui.GRAY)

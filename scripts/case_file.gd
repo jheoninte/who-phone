@@ -24,6 +24,8 @@ var prologue: Array = []
 ## Day, hour, minute, battery. Days count from 1 December 2026, so 0 and below fall in November.
 var clock: Array = [1, 0, 0, 50]
 var morning_clock: Array = [2, 7, 0, 20]
+## Optional fixed story battery readings, each [day, hour, minute, percent].
+var battery_timeline: Array = []
 var wallpaper := ""
 ## The home screen's own picture. Empty means the same one as the lock screen.
 var home_wallpaper := ""
@@ -102,6 +104,8 @@ var album_passcode := ""
 var album_prompt := ""
 var note_passcode := ""
 var note_prompt := ""
+var note_decoy := ""
+var note_decoy_hint := ""
 var cloud_passcode := ""
 var cloud_question := ""
 var cloud_status := ""

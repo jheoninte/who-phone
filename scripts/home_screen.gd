@@ -2,13 +2,14 @@ class_name HomeScreen
 extends Control
 
 const NAMES := {
-	"messages": "메시지", "phone": "전화", "photos": "사진", "camera": "카메라", "notes": "메모", "settings": "설정",
+	"lighting": "조명 타이머",
+	"messages": "메시지", "voicemail": "음성 메시지", "phone": "전화", "photos": "사진", "camera": "카메라", "notes": "메모", "settings": "설정",
 	"map": "지도", "mail": "메일", "cloud": "클라우드", "weather": "날씨", "calculator": "계산기",
 	"music": "음악", "calendar": "캘린더", "health": "건강", "bank": "은행", "transit": "교통", "delivery": "배달", "news": "뉴스",
-	"lodging": "숙박 예약", "private_chat": "비밀 메신저", "securities": "증권", "navigation": "내비게이션", "property": "부동산",
+	"residence": "생활관", "observatory": "관측함", "shared_wallet": "같이 쓰는 지갑", "lodging": "숙박 예약", "private_chat": "비밀 메신저", "securities": "증권", "navigation": "내비게이션", "property": "부동산",
 	"browser": "브라우저", "clock": "시계", "feed": "피드", "voice": "음성 메모", "market": "중고마켓", "contacts": "연락처", "store": "스토어", "home": "스마트홈",
 }
-const POCKET_ICONS := {"lodging": "market", "private_chat": "feed", "securities": "calculator", "navigation": "transit", "property": "home"}
+const POCKET_ICONS := {"lighting": "clock", "voicemail": "voice", "residence": "home", "observatory": "weather", "shared_wallet": "transit", "lodging": "market", "private_chat": "feed", "securities": "calculator", "navigation": "transit", "property": "home"}
 const GRID := ["photos", "map", "notes", "cloud", "settings", "weather", "calculator"]
 const DOCK := ["phone", "messages", "mail", "camera"]
 
@@ -158,7 +159,8 @@ func _icon(parent: Control, app_id: String, pos: Vector2, named: bool) -> void:
 	Ui.image(node, icon_asset(app_id), Rect2(0, 0, 60, 60)).show_behind_parent = true
 	if named:
 		var under := Ui.touch(parent, Rect2(pos + Vector2(-14, 60), Vector2(88, 24)), func() -> void: os.open_app(app_id), TouchArea.Feedback.NONE)
-		var name_label := Ui.label(under, NAMES[app_id], Rect2(0, 2, 88, 20), 12, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)
+		var title: String = CaseFile.current.pockets.get(app_id, {}).get("title", NAMES[app_id]) if CaseFile.current.id == "taxi" else NAMES[app_id]
+		var name_label := Ui.label(under, title, Rect2(0, 2, 88, 20), 12, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)
 		name_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.35))
 	var badge := Ui.panel(node, Rect2(43, -9, 25, 25), Ui.RED, 13)
 	Ui.label(badge, "", Rect2(0, 0, 25, 24), 14, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)

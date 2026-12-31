@@ -11,6 +11,7 @@ const RECORD_CHIP := "근거가 되는 기록 고르기"
 var open_thread := ""
 
 var _list: Pan
+var _watch_reading: Label
 var _thread_pan: Pan
 var _tray: Control
 var _bar: Control
@@ -141,7 +142,46 @@ func _fill_list() -> void:
 		preview.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		Ui.panel(row, Rect2(92, 79.3, Ui.W - 92, 0.7), Ui.LINE)
 		y += 80.0
+	if os.run is TaxiRun:
+		var deleted := Ui.touch(content, Rect2(0, y, Ui.W, 56), _open_taxi_deleted, TouchArea.Feedback.SHADE)
+		Ui.label(deleted, "최근 삭제된 메시지", Rect2(24, 0, Ui.W - 48, 56), 17, Ui.BLUE, 600)
+		y += 56.0
 	_list.set_extent(maxf(y + 60.0, Ui.H + 1.0))
+
+
+func _open_taxi_deleted() -> void:
+	var run := os.run as TaxiRun
+	if run.restored_chat_erased:
+		push(_taxi_deleted_page(false))
+		return
+	push(lock_page("최근 삭제된 메시지", "삭제된 대화를 보려면 암호를 입력하세요.", "0922",
+		"암호가 틀렸습니다.", "문자", Ui.BLUE, func() -> void:
+			run.pocket_read["taxi:restored_chat"] = true
+			replace_top(_taxi_deleted_page(true))))
+
+
+func _taxi_deleted_page(restored: bool) -> TouchArea:
+	var made := list_page("최근 삭제된 메시지", "문자")
+	var scroll: Pan = made["pan"]
+	var content := scroll.content
+	if not restored:
+		Ui.para(content, "복원할 수 있는 메시지가 없습니다.", Vector2(24, 130), Ui.W - 48, 17, Ui.GRAY)
+		return made["page"]
+	var conversation := """12월 23일 · 언니와의 대화
+
+02:12  지안: 언니 나 어떡해
+02:12  지안: 하린이가 숨을 안 쉬어
+02:12  언니: 119 불렀어?
+02:12  지안: 지금 누르려고
+02:13  언니: 부르지 마. 내가 제일 빨라. 3분이면 가. 너는 거기서 나가.
+02:21  언니: 탔어? 집으로 가.
+02:29  언니: 지안아 답해.
+02:34  언니: 하린이 폰으로 전화한 거 나야. 언니가 봤어. 이미 늦었어. 이 대화 지워."""
+	var transcript := Ui.para(content, conversation, Vector2(24, 154), Ui.W - 48, 17, Ui.INK)
+	var photo_top := transcript.position.y + transcript.size.y + 20.0
+	PhotoScene.make(content, "taxi_room", Rect2(24, photo_top, Ui.W - 48, 260)).whole = true
+	scroll.set_extent(photo_top + 290.0)
+	return made["page"]
 
 
 func _open(tid: String) -> void:
@@ -165,6 +205,10 @@ func _open(tid: String) -> void:
 	Ui.panel(head, Rect2(0, THREAD_TOP - 0.7, Ui.W, 0.7), Ui.LINE)
 	Ui.avatar(head, thread["name"], Vector2(Ui.W * 0.5, 66), 36)
 	Ui.label(head, thread["name"], Rect2(80, 84, Ui.W - 160, 20), 12, Ui.INK, 500, HORIZONTAL_ALIGNMENT_CENTER)
+	_watch_reading = null
+	if tid == DormCase.WATCH_THREAD and os.run is DormRun:
+		_watch_reading = Ui.label(head, "", Rect2(Ui.W - 128, 55, 113, 42), 12, Ui.BLUE, 600, HORIZONTAL_ALIGNMENT_RIGHT)
+		refresh_watch_reading()
 	var others := os.run.unread_count() - int(thread["unread"])
 	back_button(node, str(others) if others > 0 else "")
 	Ui.panel(_bar, Rect2(0, 0, Ui.W, 112), Color.WHITE)
@@ -176,8 +220,9 @@ func _open(tid: String) -> void:
 		## The writing field still exists for the rest of this page, out of sight.
 		_bar = Ui.blank(Ui.blank(node, Rect2(Ui.W * 2.0, 0, 10, 10)), Rect2(0, 0, Ui.W, 60))
 	else:
-		var dial := Ui.touch(node, Rect2(Ui.W - 54, 54, 44, 40), func() -> void: os.call_out(thread["name"]))
-		Ui.symbol(dial, "phone", Rect2(9, 8, 24, 24), Ui.BLUE)
+		if _watch_reading == null:
+			var dial := Ui.touch(node, Rect2(Ui.W - 54, 54, 44, 40), func() -> void: os.call_out(thread["name"]))
+			Ui.symbol(dial, "phone", Rect2(9, 8, 24, 24), Ui.BLUE)
 	var plus := Ui.touch(_bar, Rect2(8, 8, 36, 38), _open_records)
 	Ui.panel(plus, Rect2(2, 3, 32, 32), Color("e9e9eb"), 16)
 	Ui.symbol(plus, "plus", Rect2(8, 9, 20, 20), Ui.GRAY)
@@ -204,6 +249,13 @@ func _open(tid: String) -> void:
 	_thread_pan.to_end(false)
 	_mark_read()
 	_fill_list()
+
+
+func refresh_watch_reading() -> void:
+	if open_thread != DormCase.WATCH_THREAD or not is_instance_valid(_watch_reading):
+		return
+	var run := os.run as DormRun
+	_watch_reading.text = "심박 %d\n걸음 %d" % [run.watch_pulse(), run.watch_steps] if run.watch_linked and not run.morning else ""
 
 
 func _set_field(text: String) -> void:
@@ -444,7 +496,7 @@ func _open_records() -> void:
 		if item.has("scene") and str(item["scene"]) != "":
 			PhotoScene.make(row, item["scene"], Rect2(10, 10, 52, 52)).radius = 8.0
 		else:
-			Ui.image(row, "icons/" + _app_of(item), Rect2(12, 12, 48, 48))
+			Ui.image(row, HomeScreen.icon_asset(_app_of(item)), Rect2(12, 12, 48, 48))
 		Ui.label(row, item["title"], Rect2(74, 12, Ui.W - 120, 26), 16, Ui.INK, 600)
 		Ui.label(row, item["kind"], Rect2(74, 38, Ui.W - 120, 22), 13, Ui.GRAY)
 		y += 80.0
@@ -537,7 +589,20 @@ func _fill_thread(animated: bool) -> void:
 		if animated and i >= before:
 			_pop_in(bubble, mine)
 		y += bubble.size.y + (9.0 if ends else 3.0)
-		if i == last_mine:
+		if message.has("scheduled"):
+			Ui.label(content, str(message["scheduled"]), Rect2(16, y - 4, Ui.W - 32, 18), 11, Ui.GRAY)
+			y += 16.0
+		elif message.has("watch_origin"):
+			var sent := str(message["watch_origin"])
+			if mine and i == last_mine:
+				sent += " · 표시됨"
+			if not mine:
+				Ui.symbol(content, "clock", Rect2(16, y - 1, 12, 12), Ui.GRAY)
+			var inset := 16.0 if mine else 34.0
+			Ui.label(content, sent, Rect2(inset, y - 4, Ui.W - 16 - inset, 18), 11, Ui.GRAY, 400,
+				HORIZONTAL_ALIGNMENT_RIGHT if mine else HORIZONTAL_ALIGNMENT_LEFT)
+			y += 16.0
+		elif i == last_mine:
 			var answered: bool = i < messages.size() - 1 or _typing.get(open_thread, false)
 			Ui.label(content, "읽음" if answered else "전송됨", Rect2(0, y - 7, Ui.W - 18, 18), 11, Ui.GRAY, 500, HORIZONTAL_ALIGNMENT_RIGHT)
 			y += 16.0
@@ -587,7 +652,7 @@ func _sent_record(parent: Node, message: Dictionary, y: float) -> Control:
 	var extent := Vector2(220, 78)
 	var card := Ui.blank(parent, Rect2(Vector2(Ui.W - 16 - extent.x, y), extent))
 	Ui.panel(card, Rect2(Vector2.ZERO, extent), Color("dcebff"), 16)
-	Ui.image(card, "icons/" + _app_of(item), Rect2(12, 9, 17, 17))
+	Ui.image(card, HomeScreen.icon_asset(_app_of(item)), Rect2(12, 9, 17, 17))
 	Ui.label(card, item["kind"], Rect2(34, 8, extent.x - 48, 18), 12, Ui.BLUE, 600)
 	Ui.label(card, title, Rect2(14, 28, extent.x - 28, 24), 16, Ui.INK, 600)
 	var line := str(item["body"]).get_slice("\n", 0)

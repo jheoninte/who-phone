@@ -3,6 +3,13 @@ extends Control
 ## Clock, signal, Wi-Fi and battery. Never takes touches.
 
 const WIFI := preload("res://assets/symbols/wifi.svg")
+const HEART := preload("res://assets/symbols/heart.svg")
+
+var watch_bpm := 0:
+	set(value):
+		if watch_bpm != value:
+			watch_bpm = value
+			queue_redraw()
 
 var ink := Color.WHITE:
 	set(value):
@@ -55,6 +62,8 @@ func announce(icon: String, text: String, tint := Color.WHITE) -> void:
 
 
 func _fade_note(amount: float) -> void:
+	if watch_bpm > 0:
+		queue_redraw()
 	_note.modulate.a = amount
 	_note_icon.modulate.a = amount
 
@@ -68,6 +77,9 @@ func _paint_note() -> void:
 func _draw() -> void:
 	if show_clock:
 		draw_string(Ui.font(600), Vector2(28, 35), StoryClock.clock_text(), HORIZONTAL_ALIGNMENT_CENTER, 76, 17, ink)
+	if watch_bpm > 0 and show_clock and is_instance_valid(_note) and _note.modulate.a < 0.05:
+		draw_texture_rect(HEART, Rect2(111, 22, 14, 14), false, ink)
+		draw_string(Ui.font(600), Vector2(129, 34), str(watch_bpm), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
 	for i in 4:
 		var tall := 5.0 + i * 2.4
 		draw_style_box(Ui.box(ink if i < 3 else Color(ink, 0.32), 1), Rect2(292 + i * 4.9, 35 - tall, 3.4, tall))

@@ -82,7 +82,15 @@ func _mail_page(mail: Dictionary) -> TouchArea:
 	Ui.panel(pan.content, Rect2(18, 68, Ui.W - 18, 0.7), Ui.LINE)
 	Ui.label(pan.content, mail["subject"], Rect2(18, 82, Ui.W - 36, 40), 23, Ui.INK, 700)
 	var body := Ui.para(pan.content, mail["body"], Vector2(18, 134), Ui.W - 36, 17, Ui.INK, 400, HORIZONTAL_ALIGNMENT_LEFT, 5)
-	pan.set_extent(maxf(134.0 + body.size.y + 70.0, pan.size.y + 1.0))
+	var end := 134.0 + body.size.y + 24.0
+	if mail.has("status_text"):
+		Ui.label(pan.content, "ⓘ " + mail["status_text"], Rect2(18, end, Ui.W - 36, 22), 14, Ui.GRAY, 600)
+		end += 32.0
+	if mail.has("attachment"):
+		Ui.label(pan.content, "조치 사진", Rect2(18, end, 240, 22), 14, Ui.GRAY, 600)
+		PhotoScene.make(pan.content, mail["attachment"], Rect2(18, end + 30, 220, 165)).radius = 10.0
+		end += 195.0
+	pan.set_extent(maxf(end + 46.0, pan.size.y + 1.0))
 	os.director.mail_seen(mail)
 	node.set_meta("letter", mail["locked"])
 	return node

@@ -1,5 +1,7 @@
 class_name ExtraApp
 extends AppView
+
+var _watch_pulse_label: Label
 ## An app this phone's owner actually used. Each kind has its own layout; the rows come from the case.
 
 
@@ -23,6 +25,25 @@ func build() -> void:
 			_news(pocket)
 		_:
 			_list(pocket)
+
+
+func opened(_what: Dictionary) -> void:
+	if kind == "health" and os.run is DormRun:
+		refresh()
+
+
+func refresh() -> void:
+	if kind != "health" or not os.run is DormRun:
+		return
+	for node in pages:
+		node.queue_free()
+	pages.clear()
+	_health(CaseFile.current.pockets["health"])
+
+
+func _update_watch_pulse(_hour: int, _minute: int) -> void:
+	if is_instance_valid(_watch_pulse_label):
+		_watch_pulse_label.text = "%d bpm" % (os.run as DormRun).watch_pulse()
 
 
 func _list(pocket: Dictionary) -> void:
@@ -70,6 +91,14 @@ func _calendar(pocket: Dictionary) -> void:
 
 
 func _health(pocket: Dictionary) -> void:
+	if os.run is DormRun:
+		var run := os.run as DormRun
+		if run.watch_readings_ready:
+			os.director.pocket_seen("health:stairs")
+			pocket = {"stats": [["심박", "%d bpm" % run.watch_pulse()], ["걸음", str(run.watch_steps)], ["오른 층", "3 · 내려간 층 0"]],
+				"rows": [["시계 연결됨", "신호가 약해 기록만 받을 수 있습니다."]]}
+		else:
+			pocket = {"rows": [["시계 연결 끊김", "마지막 기록 00:49. 밀린 기록을 기다리는 중."]]}
 	var made := list_page("건강", "", Ui.PAPER)
 	var content: Control = made["pan"].content
 	var stats: Array = pocket.get("stats", [])
@@ -77,7 +106,11 @@ func _health(pocket: Dictionary) -> void:
 		var stat: Array = stats[i]
 		var card := Ui.panel(content, Rect2(16, 158 + i * 78, Ui.W - 32, 70), Color.WHITE, 14)
 		Ui.label(card, str(stat[0]), Rect2(16, 10, 160, 22), 13, Ui.GRAY, 600)
-		Ui.label(card, str(stat[1]), Rect2(16, 32, 300, 28), 22, Ui.INK, 700)
+		var value := Ui.label(card, str(stat[1]), Rect2(16, 32, 300, 28), 22, Ui.INK, 700)
+		if i == 0 and os.run is DormRun:
+			_watch_pulse_label = value
+			if not StoryClock.minute_changed.is_connected(_update_watch_pulse):
+				StoryClock.minute_changed.connect(_update_watch_pulse)
 	var top := 158.0 + stats.size() * 78.0 + 8.0
 	if pocket.has("chart"):
 		_chart(content, pocket["chart"], top)

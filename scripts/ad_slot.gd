@@ -14,8 +14,12 @@ var _sent := []
 
 
 ## Rows below move by this much. Without an ad ready there is no slot and nothing moves.
+static func enabled_for(case_id: String) -> bool:
+	return case_id in [CaseShelf.FREE_ID, "room"]
+
+
 static func wanted(shell: PhoneShell, view: AppView) -> bool:
-	return CaseFile.current.id == CaseShelf.FREE_ID and shell.run.scene == "" and Ads.list_ready(view.kind)
+	return enabled_for(CaseFile.current.id) and shell.run.scene == "" and Ads.list_ready(view.kind)
 
 
 ## top: where the list's own bar ends.
@@ -36,6 +40,9 @@ static func make(parent: Node, shell: PhoneShell, view: AppView, rect: Rect2, to
 
 
 func _process(_delta: float) -> void:
+	if _os.run.scene != "" or _os.phone_call.active() or not Ads.list_ready(_view.kind):
+		_put_away()
+		return
 	var row := _on_screen(Rect2(Vector2.ZERO, size), get_global_transform_with_canvas())
 	var window := _os.list_window(_view.kind)
 	if window.has_area():

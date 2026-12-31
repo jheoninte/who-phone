@@ -522,6 +522,8 @@ func _wait_to_be_told() -> void:
 
 
 func _ask_step() -> void:
+	if run.current_step().is_empty():
+		return
 	run.open_step()
 	message(run.inquiry_thread(), run.question_of_step())
 

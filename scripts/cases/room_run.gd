@@ -27,6 +27,9 @@ var step := 0
 var step_at := 0
 var nudge_at := 0
 var morning_at := 0
+var realtor_seen := false
+var finance_explained := false
+var lease_explained := false
 
 const NEVER := -1
 
@@ -101,7 +104,7 @@ func photo_marks(pid: String) -> void:
 		saw_bar = true
 	if pid == "door612" or pid == "morning612":
 		saw_612 = true
-	if pid in ["chaewon", "pairbar", "bedface", "bedside", "bedwide", "slipface", "slipside", "slipwindow"]:
+	if pid in ["chaewon", "pairbar", "bedface", "bedside"]:
 		saw_hidden_photo = true
 
 
@@ -110,12 +113,12 @@ func mark_place(place_id: String) -> void:
 		saw_map = true
 
 
-func has_everything() -> bool:
-	return call_handled and saw_612 and saw_hidden_photo and mail_opened
+func can_offer_morning() -> bool:
+	return StoryClock.total() >= RoomCase.MORNING_ARRIVAL and super()
 
 
 func ready_for_inquiry() -> bool:
-	return has_everything() and arrived and not choice_offered and ending_id == ""
+	return call_handled and not thread_by_id("unknown")["messages"].is_empty() and not choice_offered and ending_id == ""
 
 
 func can_offer_choice() -> bool:
@@ -296,7 +299,7 @@ func hint_text(unlocked: bool) -> String:
 	if not mail_opened:
 		return "메일함의 잠긴 초안을 여세요. 캘린더의 결혼기념일을 보세요."
 	if not arrived and not choice_offered:
-		return "볼 것은 다 봤습니다. 저장되지 않은 번호가 곧 말을 걸어옵니다."
+		return "저장되지 않은 번호와의 대화를 확인하세요. 첫 물음은 그 여자가 누구인지입니다."
 	return "저장되지 않은 번호가 폰을 누구에게 줄지 묻습니다. 그 답에 따라 밤이 갈립니다."
 
 

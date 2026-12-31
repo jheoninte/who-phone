@@ -145,6 +145,9 @@ func lift_end(distance: float, speed: float) -> void:
 
 func ask_passcode(what: Dictionary) -> void:
 	os.after_unlock = what
+	if CaseFile.current.passcode == "":
+		os.unlock()
+		return
 	if asleep:
 		wake()
 	if pad == null:

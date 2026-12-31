@@ -204,7 +204,7 @@ static func list_unit() -> String:
 
 
 func list_ready(list: String) -> bool:
-	return _list_ready.has(list) and Time.get_ticks_msec() - _list_ready[list] < FRESH_MSEC
+	return _consent_checked and _consent != null and _consent.can_request_ads() and _list_ready.has(list) and Time.get_ticks_msec() - _list_ready[list] < FRESH_MSEC
 
 
 func place_list_ad(list: String, slot: Node, row: Rect2, window: Rect2, style: Dictionary) -> bool:

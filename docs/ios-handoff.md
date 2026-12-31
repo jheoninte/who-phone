@@ -137,6 +137,7 @@ StoreKit 2를 쓰는 [godot_ios_plugin_iap](https://github.com/hrk4649/godot_ios
 - 추적 허용(ATT) 팝업은 AD를 처음 누를 때, 동의 화면 다음에 나옵니다. 답하기 전에는 보상형 광고를 받지 않습니다. 플러그인에 이 기능이 없어 `addons/admob_ios/tracking.patch`로 더했습니다. 플러그인을 빌드하기 전에 `git apply`로 넣습니다. 팝업의 문구는 `export.gd`의 `TRACKING`입니다.
 - 같은 패치에 실제 충전 상태를 읽는 `get_charging`과 기록 카드를 공유하는 `share_image`를 2026-12-30에 더했습니다. 빌드 10에서 맥 컴파일을 확인했습니다. 실제 아이폰에서 충전기를 꽂았을 때, 카드 공유와 "이미지 저장"을 확인합니다.
 - 메일과 뉴스 목록의 광고(2026-12-30)는 AdMob 네이티브 광고입니다. 플러그인의 네이티브 오버레이는 자리를 옮길 수는 있지만 목록의 위아래 막대에서 잘리지 않고 모양도 정해져 있어, `addons/admob_ios/native_cell.patch`로 새 싱글턴 `PoingGodotAdMobNativeCell`을 더했습니다. `tracking.patch` 다음에 `git apply`로 넣습니다. 이 패치 없이 만든 플러그인으로도 게임은 돌아가고, 목록 광고만 없습니다.
+  - 1·3편에만 노출됩니다. 3편에서는 메일 세 번째 행 뒤, 뉴스 주요 탭의 세 번째 기사 뒤에 각각 한 칸이 있습니다. 광고가 준비되지 않았거나 동의 상태가 요청을 허용하지 않으면 광고 칸을 만들지 않습니다.
   - 광고 유닛 하나를 메일과 뉴스가 같이 씁니다. 2026-12-30에 AdMob에 만든 `list_native_ios`이고, ID는 `project.godot`의 `ios/native_unit`에 있습니다. 비어 있으면 출시용 빌드에는 목록 광고가 없고, 디버그 빌드는 Google 테스트 유닛을 씁니다.
   - 추적 허용 팝업을 띄우지 않습니다. 동의가 필요 없는 상태일 때만 폰 잠금을 풀거나 앱을 열 때 광고 SDK를 시작하고 미리 받습니다. 추적을 허용하기 전에는 iOS가 광고 식별자를 주지 않습니다.
   - 정책 때문에 지키는 것: "광고" 표시, 가려지지 않는 AdChoices(오른쪽 위 여백), 배경은 눌리지 않음, 영상 광고의 최소 크기 120pt, 게임 화면이 광고를 덮지 않음. 근거: https://support.google.com/admob/answer/6329638, https://developers.google.com/admob/ios/native/advanced

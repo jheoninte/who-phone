@@ -53,8 +53,14 @@ func _show(note: Dictionary) -> void:
 	if note["locked"] and not os.run.note_opened:
 		var code := CaseFile.current.note_passcode if CaseFile.current.note_passcode != "" else CaseFile.current.passcode
 		var prompt := CaseFile.current.note_prompt if CaseFile.current.note_prompt != "" else "이 메모는 잠겨 있습니다.\n휴대폰 암호를 입력하세요."
-		push(lock_page(note["title"], prompt, code, "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "메모", Ui.YELLOW, func() -> void:
-			replace_top(_note_page(note))))
+		var locked := lock_page(note["title"], prompt, code, "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "메모", Ui.YELLOW, func() -> void:
+			replace_top(_note_page(note)))
+		if CaseFile.current.note_decoy != "":
+			var pad: LockPad = locked.get_meta("pad")
+			var default_hint := pad.wrong_text
+			pad.rejected.connect(func(_count: int) -> void:
+				pad._title.text = CaseFile.current.note_decoy_hint if pad.last_try == CaseFile.current.note_decoy else default_hint)
+		push(locked)
 		return
 	push(_note_page(note))
 

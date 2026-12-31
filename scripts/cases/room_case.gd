@@ -12,6 +12,8 @@ const FRONT_NOTE := "614호. 퇴실인데 문 밑으로 불 켜져 있음.
 const LOBBY_PHOTO := 0
 const DOOR_LIGHT_PHOTO := 4
 const TAXI_WINDOW_PHOTO := 5
+const MORNING_ARRIVAL := (19 * 24 + 7) * 60 + 25
+const MORNING_ARRIVED := "저 로비에 도착했어요. 프런트 앞에 있을게요."
 const MISSING_LINES := [
 	{"from": "them", "text": "너 이혼 안 했더라.", "time": "22:18", "day": 15},
 	{"from": "me", "text": "정리하는 중이었어. 미안해.", "time": "22:19", "day": 15},
@@ -123,7 +125,8 @@ func _init() -> void:
 	continue_label = "아침 문자 열기"
 	morning_photo_id = "morning612"
 	morning_messages = [
-		{"thread": "seoha", "text": "저는 한소영이에요. 남편 폰을 갖고 계시다고요? 지금 나가요."},
+		{"thread": "seoha", "text": "", "photo": TAXI_WINDOW_PHOTO},
+		{"thread": "seoha", "text": "저는 한소영이에요. 남편 폰을 갖고 계시다고요? 지금 성수 호텔로 가는 택시 안이에요. 비는 그쳤네요."},
 		{"thread": "unknown", "text": "경찰에는 제가 신고했어요. 협박당해서 숨어 있었다고요."},
 	]
 
@@ -198,21 +201,33 @@ func _init() -> void:
 				[0.5, "(자판 소리)"], [4.6, "(벽 너머) 응, 언니. 이제 나가."], [9.0, "(가방 바퀴 소리)"],
 			]},
 		]},
-		"news": {"title": "뉴스", "rows": [
-			["날씨", "성동구 밤비", "금요일 밤 눈 예보는 기온이 오르며 비로 바뀌었다. 비는 토요일 새벽 5시쯤 그칠 전망이다."],
-			["부동산", "연말 잔금 앞둔 이사철", "이사 날짜가 몰리는 주에는 잔금 확인과 열쇠 인계 시각을 함께 정해 두면 대기 시간이 줄어든다."],
-			["생활", "문자 캡처는 증거가 될까", "화면이 서로 다를 때는 대화가 남은 기기와 백업을 함께 확인해 누락된 내용이 있는지 살펴볼 수 있다."],
-			["경제", "해외선물 손실 상담 늘어", "연말을 앞두고 투자 손실 때문에 생활 자금에 어려움을 겪었다는 상담이 늘었다."],
-			["지역", "호텔 객실 청소 노동자의 하루", "아침에 먼저 비워진 방부터 확인하고, 밤사이 남겨진 요청은 교대 메모에서 살핀다."],
-		]},
+		"news": _news_feed(),
 		"delivery": {"title": "배달", "address": "성수 호텔 614호", "rows": [["12월 15일 21:10", "돈가스 1인분", "성수 호텔 614호에 배달 완료."]], "footer": "12월 15일 21:10 · 성수 호텔 614호 · 돈가스 1인분"},
-		"lodging": {"title": "숙박 예약", "rows": [["11월 20일", "성수 호텔"], ["12월 14~19일", "성수 호텔"]], "footer": "최근 이용: 성수 호텔 (11월 20일, 12월 14~19일)"},
+		"lodging": {"title": "숙박 예약", "rows": [["11월 20일", "성수 호텔", "11월 20일 체크인 · 11월 21일 체크아웃. 지난 이용 내역입니다."], ["12월 14~19일", "성수 호텔", "12월 14일 체크인 · 12월 19일 체크아웃. 실물 카드키는 나가실 때 프런트에 반납해 주세요."]], "footer": "최근 이용: 성수 호텔 (11월 20일, 12월 14~19일)"},
 		"securities": {"title": "증권", "rows": [["로그인", "소유자 생체 인증이 필요합니다."], ["최근 접속", "12월 18일 17:50"]], "footer": "최근 접속: 12월 18일 17:50"},
 		"private_chat": {"title": "비밀 메신저", "rows": [["앱 잠금", "소유자 생체 인증이 필요합니다."]]},
-		"navigation": {"title": "내비게이션", "rows": [["최근 목적지", "12월 17일 18:15 삭제됨"]], "footer": "최근 목적지 기록이 삭제되었습니다. (12월 17일 18:15)"},
-		"property": {"title": "부동산", "rows": [["관심 일정", "12월 21일 · 자양동 잔금"]], "footer": "자양동 잔금 일정: 12월 21일"},
+		"navigation": {"title": "내비게이션", "rows": [["최근 목적지", "12월 17일 18:15 삭제됨", "이 휴대전화의 최근 목적지 목록이 비워졌습니다. 저장된 즐겨찾기는 남아 있습니다."], ["즐겨찾기", "집 · 회사", "집: 광진구 자양동. 회사: 강남구."]], "footer": "최근 목적지 기록이 삭제되었습니다. (12월 17일 18:15)"},
+		"property": {"title": "부동산", "rows": [["관심 일정", "12월 21일 · 자양동 잔금", "월요일 오전 10시 · 도장과 신분증 챙기기. 커튼 길이는 입주 전에 한 번 더 재기로 했다."]], "footer": "자양동 잔금 일정: 12월 21일"},
 	}
 
+
+func _news_feed() -> Dictionary:
+	return {"title": "뉴스", "compact_feed": true, "articles": [
+		{"id": "news:room_rain", "paper": "성동생활신문", "section": "날씨", "by": "정유진 기자", "when": "12월 18일 22:30", "near": true,
+			"title": "성동구 밤비", "scene": "room_news_rain", "caption": "유리창에 맺힌 밤비 · 자료 사진",
+			"body": "금요일 밤 서울 동쪽에 예보됐던 눈이 비로 바뀌었다. 해가 진 뒤에도 지상 기온이 영상권에 머물면서 성수와 자양동 일대에는 약한 비가 이어지고 있다.\n\n비는 토요일 새벽 5시쯤 그칠 전망이다. 강변도로와 지하 주차장 진입로는 아침에도 젖어 있을 수 있다."},
+		{"id": "news:room_moving", "paper": "동서울경제", "section": "주거", "by": "오수민 기자", "when": "12월 18일 16:40", "near": true, "saved": "12월 18일 17:02에 저장",
+			"title": "연말 잔금 앞둔 이사철",
+			"body": "연말 이사 일정이 평일 오전에 몰리면서 잔금과 열쇠 인계를 같은 날 잡는 가구가 늘었다. 자양동의 한 중개업소는 계약금을 치른 뒤에도 잔금 시간과 준비 서류를 문자로 한 번 더 확인해 준다고 말했다.\n\n집을 처음 보러 갔을 때는 비어 있던 창가에 커튼을 다는 일부터 의논하는 가족도 있다. 이사 전에 창 높이와 폭을 재 두면 입주 당일 다시 집을 비울 필요가 줄어든다."},
+		{"id": "news:room_capture", "paper": "생활기록", "section": "디지털", "by": "한도윤 기자", "when": "12월 18일 14:10",
+			"title": "문자 캡처는 증거가 될까", "body": "같은 대화라도 캡처에는 누가 어느 구간을 잘랐는지 드러나지 않는다. 이체 직전과 직후의 말이 빠지면 같은 송금도 다른 뜻으로 읽힌다.\n\n두 사람의 기기에서 대화 순서를 맞춰 보고, 삭제 전 백업이 있다면 겹치는 날짜를 함께 확인하는 편이 좋다. 백업이 끝난 날짜보다 나중에 오간 말은 그 백업으로 확인할 수 없다.",
+			"talk": 2, "comments": [["퇴근중", "캡처에 날짜가 없어서 받은 순서를 한참 뒤에야 알았어요.", 11, "12월 18일 15:01"], ["성수주민", "앞뒤가 한 줄씩 더 있는 것만으로도 다르게 읽히더라고요.", 7, "12월 18일 16:22"]]},
+		{"id": "news:room_futures", "paper": "동서울경제", "section": "금융", "by": "이윤아 기자", "when": "12월 18일 11:20",
+			"title": "해외선물 손실 상담 늘어", "body": "연말을 앞두고 투자 손실로 생활비나 주거 비용 마련에 어려움을 겪는다는 상담이 이어지고 있다. 상담에는 월별 거래 내역과 입출금 기록을 함께 가져오면 지출 시점을 파악하기 쉽다.\n\n상담 담당자는 손실을 만회하겠다며 추가로 돈을 넣기 전에 남아 있는 자금과 예정된 납부액부터 확인하라고 당부했다."},
+		{"id": "news:room_housekeeping", "paper": "성동생활신문", "section": "사람", "by": "김한솔 기자", "when": "12월 17일 15:20", "near": true,
+			"title": "호텔 객실 청소 노동자의 하루",
+			"body": "저녁 교대 때 남기는 인계 메모에는 수건 요청, 반납되지 않은 물건, 청소를 미뤄 달라는 부탁이 함께 적힌다. 퇴실 표시가 떠도 객실 상황이 다를 수 있어 바로 문을 열지는 않는다.\n\n한 청소 담당자는 문 밑으로 불이 새거나 안에서 소리가 나면 프런트에 먼저 문의한다고 말했다. 다음 날 오전에는 그 메모를 보고 청소 순서를 정한다."},
+	]}
 
 func _night_questions() -> Array:
 	return [
@@ -281,12 +296,12 @@ func _night_questions() -> Array:
 func _morning_questions() -> Array:
 	return [
 		{
-			"lead": ["예전에 사진을 다 날린 적이 있어서 제가 자동 백업을 켜 줬어요. 방금 가족 앱에서 열람을 허용했어요."],
-			"ask": "적어도 17일까지, 어느 쪽에 원래 대화가 남아 있어요?",
+			"lead": ["두 화면이 다르다고요? 제가 켜 둔 자동 백업에 예전 대화가 남아 있을 거예요."],
+			"ask": "17일까지의 대화 중, 백업과 일치하는 건 어느 쪽이에요?",
 			"choices": [
-				{"label": "정후 씨 폰이요.", "answer": "다른 곳에도 남아 있는지 볼 수 있을까요?"},
-				{"label": "채원 씨 화면이요.", "answer": "그걸 어떻게 알아요? 두 화면 말고 다른 기록이 있어요?", "right": true},
-				{"label": "둘 다 고친 것 같아요.", "answer": "그럼 안 고친 게 하나는 있을 거예요."},
+				{"label": "정후 씨 폰이요.", "answer": "이 폰에 남은 줄만 보면 그렇게 보이네요. 17일 백업과 대조해 보면 어떨까요?"},
+				{"label": "채원 씨 화면이요.", "answer": "백업의 어떤 기록에서 확인하셨어요?", "right": true},
+				{"label": "둘 다 고친 것 같아요.", "answer": "17일 백업과 두 화면을 나란히 볼 수 있을까요?"},
 			],
 			"proof": ["cloud:chat_backup"],
 			"done": "돈을 돌려보내겠다고 했네요. 이 폰에는 그 말이 빠져 있었어요.",
@@ -294,15 +309,15 @@ func _morning_questions() -> Array:
 			"hint": "서울숲 사진의 촬영 날짜로 클라우드를 열고 「대화 백업」을 보낸다.",
 		},
 		{
-			"lead": ["이 사람, 당황하면 말이 두서없어져요. 이 편지는 처음부터 끝까지 너무 차분해요."],
-			"ask": "이 편지를 처음 쓴 건 언제예요?",
+			"lead": ["대화에서 빠진 말은 확인했어요. 저한테 남긴 편지도 처음 쓴 시점을 확인하고 싶어요."],
+			"ask": "정후 씨가 편지 초안을 처음 쓴 건 언제예요?",
 			"choices": [
 				{"label": "어젯밤에 썼어요.", "answer": "마지막으로 저장한 때 말고 처음 쓴 때를 볼 수 있을까요?"},
 				{"label": "이틀 먼저 쓴 거예요.", "answer": "먼저요? 집 앞에 온 건 어제저녁인데요. 보여 주세요.", "right": true},
 				{"label": "오늘 아침에 썼어요.", "answer": "어제 마지막 저장보다 더 앞에 기록이 있을 것 같아요."},
 			],
 			"proof": ["cloud:letter_history"],
-			"done": "그날은 눈이 올 거라고 했어요. 어제는 비가 왔고요. 편지까지 미리 써 뒀군요.",
+			"done": "16일 새벽에 처음 저장했네요. 집 앞에 왔다가 호텔로 돌아가기 이틀 전이에요. 편지까지 미리 써 뒀군요.",
 			"weak": "그걸로는 처음 쓴 시각을 모르겠어요.",
 			"hint": "12월 17일 보관본의 「초안 기록」을 열어 보낸다.",
 		},
@@ -461,14 +476,10 @@ func photos() -> Array:
 
 func hidden_photos() -> Array:
 	return [
-		{"id": "pairbar", "title": "바의 두 사람", "scene": "room_pair_bar", "taken": "12월 12일 21:26", "place": "성동구 성수동", "file": "IMG_0648.JPG", "caption": "호텔 바. 배정후와 문채원이 와인 잔을 들고 카메라를 본다."},
-		{"id": "chaewon", "title": "채원", "scene": "room_chaewon", "taken": "12월 12일 21:08", "place": "성동구 성수동", "file": "IMG_0644.JPG", "caption": "베이지 가디건을 입은 문채원이 안락의자에 앉아 카메라를 본다. 앞 탁자에 머그잔이 있다."},
-		{"id": "bedface", "title": "침대", "scene": "room_bed_face", "taken": "12월 16일 23:18", "place": "위치 없음", "file": "IMG_0662.JPG", "caption": "호텔 침대에 앉은 문채원. 베이지 가디건과 옅은 상의, 밝은 바지를 입고 카메라를 본다."},
-		{"id": "bedside", "title": "창가", "scene": "room_bed_side", "taken": "12월 16일 23:22", "place": "위치 없음", "file": "IMG_0663.JPG", "caption": "침대 끝에 앉은 문채원이 창밖을 본다. 베이지 가디건을 입었고, 창밖은 밤이다."},
-		{"id": "bedwide", "title": "객실", "scene": "room_bed_window", "taken": "12월 16일 23:26", "place": "위치 없음", "file": "IMG_0664.JPG", "caption": "호텔 침대 전체. 문채원이 베이지 가디건을 입고 침대 위에 앉아 있다. 오른쪽 창에는 빗물이 있고, 창밖은 밤 도시다."},
-		{"id": "slipface", "title": "슬립", "scene": "room_slip_face", "taken": "12월 16일 23:31", "place": "위치 없음", "file": "IMG_0655.JPG", "caption": "호텔 침대에 앉은 여자. 검은 슬립을 입고 카메라를 본다. 창밖은 밤이다."},
-		{"id": "slipside", "title": "슬립 옆모습", "scene": "room_slip_side", "taken": "12월 16일 23:34", "place": "위치 없음", "file": "IMG_0656.JPG", "caption": "침대 끝에 앉은 여자의 옆모습. 검은 슬립을 입고 창밖을 본다."},
-		{"id": "slipwindow", "title": "창가의 슬립", "scene": "room_slip_window", "taken": "12월 16일 23:37", "place": "위치 없음", "file": "IMG_0657.JPG", "caption": "비 오는 창 앞 침대. 검은 슬립을 입은 여자가 창을 본다."},
+		{"id": "pairbar", "title": "바의 두 사람", "scene": "room_pair_bar", "taken": "11월 20일 21:26", "place": "성동구 성수동", "file": "IMG_0648.JPG", "caption": "호텔 바. 배정후와 문채원이 와인 잔을 들고 카메라를 본다."},
+		{"id": "chaewon", "title": "채원", "scene": "room_chaewon", "taken": "11월 20일 20:58", "place": "성동구 성수동", "file": "IMG_0644.JPG", "caption": "베이지 가디건을 입은 문채원이 안락의자에 앉아 카메라를 본다. 앞 탁자에 머그잔이 있다."},
+		{"id": "bedface", "title": "침대", "scene": "room_bed_face", "taken": "11월 20일 23:18", "place": "위치 없음", "file": "IMG_0662.JPG", "caption": "호텔 침대에 앉은 문채원. 베이지 가디건과 옅은 상의, 밝은 바지를 입고 카메라를 본다."},
+		{"id": "bedside", "title": "창가", "scene": "room_bed_side", "taken": "11월 20일 23:22", "place": "위치 없음", "file": "IMG_0663.JPG", "caption": "침대 끝에 앉은 문채원이 창밖을 본다. 베이지 가디건을 입었고, 창밖은 밤이다."},
 	]
 
 
@@ -569,25 +580,25 @@ func mails() -> Array:
 			"id": "stay612",
 			"from": "성수 호텔",
 			"subject": "612호 예약",
-			"time": "12월 18일 21:41",
+			"time": "12월 18일 20:44",
 			"locked": false,
-			"body": "문채원 님, 612호 예약이 확인되었습니다.\n체크인 12월 18일 21:50.\n보조 키 1매, 배정후 님 수령 예정.",
+			"body": "문채원 님, 612호 예약이 확인되었습니다.\n12월 18일 1박 · 1명\n예약할 때 등록한 확인 메일 주소로 보내 드립니다.",
 		},
 		{
 			"id": "bar",
 			"from": "호텔 바",
-			"subject": "이용 영수증",
+			"subject": "객실 합산 안내",
 			"time": "12월 18일 22:14",
 			"locked": false,
-			"body": "이용 일시 2026년 12월 18일 22:14\n하우스 레드 와인 2잔\n결제 금액 38,000원\n결제자 문채원\n카드 끝자리 4921",
+			"body": "이용 일시 2026년 12월 18일 22:14\n하우스 레드 와인 2잔\n결제 금액 38,000원\n612호 객실 합산 · 서명 문채원\n예약 시 등록한 확인 메일 주소로 안내드립니다.",
 		},
 		{
 			"id": "office",
 			"from": "회사",
-			"subject": "내일 출근",
-			"time": "12월 18일 17:05",
+			"subject": "연차 승인 안내",
+			"time": "12월 11일 16:42",
 			"locked": false,
-			"body": "12월 19일 09:30 출근입니다.\n오늘 저녁 회의는 없습니다.",
+			"body": "배정후 님의 연차 신청이 승인되었습니다.\n휴가 기간: 12월 14일 월요일~18일 금요일\n다음 근무일: 12월 21일 월요일",
 		},
 		{
 			"id": "new_device",
@@ -596,6 +607,22 @@ func mails() -> Array:
 			"time": "12월 16일 01:52",
 			"locked": false,
 			"body": "새 기기에서 회원님의 계정에 로그인했습니다.\n이제 두 기기에서 문자와 사진을 함께 볼 수 있습니다.\n한 기기에서 지운 문자는 다른 기기에서도 지워집니다.",
+		},
+		{
+			"id": "stay614",
+			"from": "성수 호텔",
+			"subject": "예약 확인",
+			"time": "12월 13일 20:15",
+			"locked": false,
+			"body": "배정후 님, 614호 예약을 확인했습니다.\n\n이용 기간: 12월 14일~19일 · 1명\n체크아웃: 12월 19일 오전 11시\n\n이 예약의 모바일 퇴실은 객실 정산만 마칩니다. 실물 카드키는 프런트에서 반납하면 비활성화됩니다. 미반납 시 예약 종료 시각에 만료됩니다.",
+		},
+		{
+			"id": "move_visit",
+			"from": "새집 부동산",
+			"subject": "부엌 창 치수 보내 드립니다",
+			"time": "11월 8일 16:10",
+			"locked": false,
+			"body": "배정후 님, 오늘 보고 가신 집의 부엌 창은 가로 2미터 18센티미터입니다. 사진 찍으실 때 놓고 가신 연한 아이보리 원단 견본은 중개 사무실에 보관해 뒀습니다.\n\n잔금과 열쇠 인계 일정은 12월 21일 월요일입니다. 커튼 설치는 열쇠 받으신 뒤로 잡으시면 됩니다.",
 		},
 	]
 
@@ -640,17 +667,27 @@ func morning_mail() -> Dictionary:
 
 
 func reaction(tid: String, item: String, run: CaseRuntime, again: bool) -> Dictionary:
+	if run.get("linked_phone_rung") and tid == "unknown":
+		match item:
+			"bed", "mail:new_device":
+				return {"answer": "두 번째 폰은 계정에서 뺐습니다. 그래도 제가 숨은 이유는 편지에 있는 그대로예요."}
+			"room_blocked_texts", "talk:seoha":
+				return {"answer": "소영한테는 제가 직접 말하겠습니다."}
+			_:
+				return {"answer": "채원이 무서워서 피한 거예요. 경찰에도 그렇게 말씀드릴게요."}
+	if run.morning and tid == "wife" and item in ["bed", "room_door_light"]:
+		return {"answer": "벨이 난 곳은 614호였어요. 저는 그때 612호로 돌아가 문을 잠갔고요."}
 	if again:
 		return {"answer": _again(tid)}
 	var said := _said(tid, item)
 	if said == "":
 		return {"answer": _brush(tid)}
 	var reply := {"answer": said}
-	if item in ["bedface", "bedside", "bedwide", "slipface", "slipside", "slipwindow", "chaewon", "pairbar", "pairdel", "mail:stay612", "mail:sealed"] and tid == "wife":
+	if item in ["bedface", "bedside", "chaewon", "pairbar", "pairdel", "mail:stay612", "mail:sealed"] and tid == "wife":
 		reply["wife_saw_photo"] = true
 	if item == "bar" and tid == "wife":
 		reply["wife_saw_bar"] = true
-	if item in ["bedface", "bedside", "bedwide", "slipface", "slipside", "slipwindow", "door612", "pairdel", "note:leave", "mail:sealed"] and tid in ["seoha", "unknown"]:
+	if item in ["bedface", "bedside", "door612", "pairdel", "note:leave", "mail:sealed"] and tid in ["seoha", "unknown"]:
 		reply["asked_photo"] = true
 	return reply
 
@@ -687,17 +724,13 @@ func _said(tid: String, item: String) -> String:
 			"pairbar": "우리 사진이네요. 아내라고 한 건, 폰을 받으려고 한 말이에요.",
 			"bedface": "그 사진은 안 돼요. 소영이 보면 끝나요. 폰을 지금 주세요.",
 			"bedside": "창가 사진까지 봤어요? 그 앨범은 닫아 주세요.",
-			"bedwide": "그 방이 어디인지 말하지 마세요. 폰을 주세요.",
-			"slipface": "그 사진도 앨범에 있어요. 닫아 주세요. 폰을 주세요.",
-			"slipside": "옆모습까지 봤어요? 그 앨범은 닫아 주세요.",
-			"slipwindow": "창이랑 침대까지 봤군요. 그 사진은 보내지 마세요.",
 			"door612": "612호가 뭐예요. 제 방이 아니에요.",
 			"pairdel": "그 거울 사진은 지운 줄 알았어요. 소영한테는 보내지 마세요.",
 			"note:leave": "소영에게 말하려 했다고요. 그래서 그 메일을 찾으려는 거예요?",
 			"note:trip": "저한테도 출장이라고 했어요.",
 			"mail:sealed": "그 메일, 보냈어요? 소영한테 갔으면 말해 줘요.",
 			"mail:stay612": "제 이름이 왜 거기 있어요. 그 메일은 닫아 주세요.",
-			"mail:bar": "제 카드로 계산됐네요. 같이 마신 건 맞아요.",
+			"mail:bar": "612호에 달아 뒀어요. 그 사람은 전화한다고 나가서 안 왔고요.",
 			"cam:room_front_note": "저도 아까 문 밑에서 불빛을 봤어요.",
 			"lobby": "이 사진, 누가 로비에서 찍은 거예요?",
 		},
@@ -715,10 +748,6 @@ func _said(tid: String, item: String) -> String:
 			"pairbar": "정후 씨랑 이 여자가 같이 있네요. 출장이라고 했는데요.",
 			"bedface": "이 사진을 숨겨 뒀군요. 그 폰은 저한테 주세요.",
 			"bedside": "창가에 이 여자가 있네요. 출장이라고 했는데요.",
-			"bedwide": "같은 호텔 방 같아요. 정후 씨는 집에 온다고 했어요.",
-			"slipface": "검은 옷을 입은 여자가 있네요. 이 사람은 누구예요.",
-			"slipside": "창가에 이 여자가 있네요. 출장이라고 했는데요.",
-			"slipwindow": "같은 호텔 방의 다른 사진 같아요. 그 폰은 저한테 주세요.",
 			"door612": "그 문 사진은 정후 씨가 지운 거예요. 방에 누가 있었는지 알 것 같아요.",
 			"pairdel": "거울에 정후 씨와 이 여자가 같이 있네요. 그 폰은 저한테 주세요.",
 			"note:leave": "집에 가는 중이라더니, 집 앞에서 돌아섰군요.",
@@ -739,10 +768,6 @@ func _said(tid: String, item: String) -> String:
 			"pairbar": "정후 씨와 저 여자가 같이 있네요. 이제 아시겠죠.",
 			"bedface": "침대 사진까지 숨겨 뒀어요. 읽었으면 저한테 주세요.",
 			"bedside": "창가 사진의 여자도 로비에 있는 그 사람이에요.",
-			"bedwide": "침대와 창이 오늘 밤 사진과 같아요. 그 방에 있던 사람은 정후 씨가 아니에요.",
-			"slipface": "이 사진도 숨긴 앨범에 있었어요. 읽었으면 저한테 주세요.",
-			"slipside": "창가 사진이 또 있어요. 그 폰은 저한테 주세요.",
-			"slipwindow": "비 오는 창과 침대가 같이 찍혀 있어요. 그 방에 있던 사람은 정후 씨가 아니에요.",
 			"door612": "그 문 사진은 지워져 있었어요. 이제 봤으면 저한테 주세요.",
 			"pairdel": "거울 사진까지 지워져 있었어요. 두 사람이 같이 있었어요.",
 			"note:leave": "말로 못 하니까 써 두는 사람이에요. 메일을 확인해 주세요.",

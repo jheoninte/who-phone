@@ -59,6 +59,9 @@ func _recents() -> void:
 	os.director.pocket_seen("calls")
 	var pan := _titled("최근 통화")
 	var y := 150.0
+	if os.run is TaxiRun:
+		y = group(pan.content, y, [{"title": "음성 메시지", "sub": "하린 · 02:24 · 14초", "action": func() -> void: os.open_app("voicemail")}])
+		y += 12.0
 	for entry in os.run.calls:
 		var who: String = entry["name"]
 		var row := Ui.touch(pan.content, Rect2(0, y, Ui.W, 64), func() -> void: os.call_out(who), TouchArea.Feedback.SHADE)

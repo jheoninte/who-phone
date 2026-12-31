@@ -324,6 +324,19 @@ func _build(sound: String) -> AudioStreamWAV:
 				rub[0] += ((randf() - 0.5) - rub[0]) * 0.3
 				return rub[0] * 1.6 * sin(PI * t / 0.7) * (0.6 + 0.4 * absf(sin(t * 31.0))))
 		## Recordings kept in the voice memo app. A lower rate suits a phone microphone and builds faster.
+		"memo_taxi_noisy", "memo_taxi_clear":
+			var masked := sound == "memo_taxi_noisy"
+			var air := [0.0]
+			return _render(14.0, func(t: float) -> float:
+				air[0] = lerpf(air[0], randf_range(-1.0, 1.0), 0.09)
+				var blade := fmod(t, 2.7)
+				var wipers: float = air[0] * exp(-blade * 6.0) * 0.16 if masked else 0.0
+				var knock_at := t - 7.1
+				var knock := 0.0
+				if knock_at >= 0.0 and knock_at < 1.4:
+					var tail := fmod(knock_at, 0.48)
+					knock = sin(TAU * 183.0 * tail) * exp(-tail * 32.0) * (0.09 if masked else 0.25)
+				return air[0] * (0.20 if masked else 0.024) + wipers + knock, 11025)
 		"memo_breath":
 			var hush := [0.0, 0.0]
 			return _render(9.0, func(t: float) -> float:

@@ -31,7 +31,11 @@ func present(card: Dictionary, action_text: String, action: Callable, last := fa
 	_reveal(show, title)
 	var pan := Pan.make(_stack, Rect2(0, 198, Ui.W, 438))
 	var y := 0.0
-	for part in str(card["body"]).split("\n\n"):
+	var paragraphs := str(card["body"]).split("\n\n")
+	for index in paragraphs.size():
+		if index == paragraphs.size() - 1 and card.has("last_pause"):
+			show.tween_interval(card["last_pause"])
+		var part := paragraphs[index]
 		var text := Ui.para(pan.content, part, Vector2(32, y), Ui.W - 64, 17, Color(0.86, 0.88, 0.93), 400, HORIZONTAL_ALIGNMENT_LEFT, 5)
 		_reveal(show, text)
 		y += text.size.y + 20.0

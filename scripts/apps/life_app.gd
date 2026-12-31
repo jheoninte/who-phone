@@ -10,6 +10,10 @@ var _pocket := {}
 
 func build() -> void:
 	_pocket = CaseFile.current.pockets.get(kind, {})
+	if os.run is TaxiRun and kind in ["market", "delivery", "transit"]:
+		os.director.pocket_seen(kind)
+		_list(_pocket)
+		return
 	if not _pocket.has("days") and not _pocket.has("items") and not _pocket.has("log"):
 		super.build()
 		return

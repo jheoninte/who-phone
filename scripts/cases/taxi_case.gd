@@ -3,6 +3,16 @@ extends CaseFile
 ## Case 5, "야간 택시": a passenger left the phone on the seat in Hapjeong,
 ## and two numbers ask for it back with different stories.
 
+const VOICEMAIL_OPEN := "지안아, 나 괜찮아. 머리만 좀 아파. 너 어디야."
+const VOICEMAIL_NIGHT := "[무언가 두드리는 소리] 잠깐만, 누가… [들리지 않음]"
+const VOICEMAIL_CLEAR := "[문 두드리는 소리] 잠깐만, 누가 왔다.\n\n(문 너머) 하린아, 언니야. 문 열어."
+const SCREEN_WAKE := [
+	{"minute": 1, "time": "02:21", "cause": "도경의 문자"},
+	{"minute": 4, "time": "02:24", "cause": "하린의 전화"},
+	{"minute": 9, "time": "02:29", "cause": "도경의 문자"},
+	{"minute": 14, "time": "02:34", "cause": "도경의 문자"},
+	{"minute": 15, "time": "02:35", "cause": "화면 사용 · 약 5분", "length": 5},
+]
 const JIAN_LINES := [
 	"제 폰 도둑맞았어요. 합정역 4번 출구 앞 편의점입니다. 빌린 폰으로 보냅니다.",
 	"망원 쪽에서 전화 왔으면 절대 주지 마세요. 그 여자가 훔친 겁니다.",
@@ -29,13 +39,13 @@ const SECOND_TAKEN := "기사님이 아니네요. 그 폰, 망원에는 주지 �
 const SISTER_WAIT := "기사님, 지금 어디세요? 망원 골목으로 오고 계시죠? 안 보여서요."
 const SISTER_WAIT_READ := "읽고 계신 거 알아요. 폰 화면만 끄고 와 주세요."
 const SISTER_CLOSE := "움직이지 마세요. 300m 앞입니다. 폰 그대로 건네시면 돈은 말씀하신 대로 드립니다."
-const MORNING_PUSH := "아침이에요. 그 폰, 아직 차에 있죠. 402호 소식은 보셨나요."
+const MORNING_PUSH := "아침이에요. 그 폰, 아직 차에 있죠. 상수동 소식은 보셨나요."
 
 
 func _init() -> void:
 	id = "taxi"
 	save_name = "case_taxi.save"
-	title = "야간 택시"
+	title = "방금 내린 손님입니다"
 	blurb = "당신은 야간 택시 기사입니다. 합정에서 내린 손님의 폰이 뒷좌석에 남아 있고, 하린이라는 사람이 그 폰을 가져다 달라고 합니다."
 	notice = "사고와 은폐를 다룹니다."
 	genre = "범죄 드라마"
@@ -43,34 +53,17 @@ func _init() -> void:
 	tags = ["사고", "은폐"]
 	price = "₩5,500"
 	prologue = [
-		{
-			"scene": "taxi_wallpaper",
-			"title": "합정에서 내린 손님",
-			"body": "12월 23일, 새벽 2시 47분.\n당신은 야간 택시 기사입니다.\n\n목적지는 망원이었는데\n손님은 합정 골목에서 내렸습니다.\n계기판에는 02:40이 남아 있습니다.",
-		},
-		{
-			"scene": "taxi_dash",
-			"title": "좌석에 남은 폰",
-			"body": "뒷좌석에는 휴대폰만 남아 있습니다.\n메모지에는 02:40 합정 하차와\n검은 코트가 적혀 있습니다.\n호출 완료 알림은 망원을 가리킵니다.",
-		},
-		{
-			"scene": "taxi_mirror",
-			"title": "비어 있는 뒷길",
-			"body": "백미러 안의 길은 비어 있습니다.\n따라오는 차도, 사람도 없습니다.\n잠시 뒤 저장되지 않은 번호가\n전화를 걸어 올 것입니다.",
-		},
-		{
-			"scene": "taxi_face",
-			"title": "연락처의 정하린",
-			"body": "연락처에는 정하린이 있습니다.\n어젯밤의 대화는\n아직 읽지 않은 채로\n메시지에 남아 있습니다.",
-		},
-		{
-			"scene": "taxi_door",
-			"title": "누구에게 줄지",
-			"body": "다른 번호는 폰을 도둑맞았다고 합니다.\n두 사람은 서로 주지 말라고 합니다.\n\n누구에게 줄지는\n이 폰의 기록을 본 뒤에 정하면 됩니다.",
-		},
+		{"scene": "taxi_wallpaper", "title": "방금 내린 손님", "body": "26년째 밤에 택시를 몹니다.\n손님의 이름은 묻지 않습니다.\n다만 내린 뒤에는\n들어갈 때까지 전조등을 켜 둡니다.\n그래서 어디서 내렸는지는\n틀린 적이 없습니다."},
+		{"scene": "taxi_coat", "title": "검은 코트", "body": "새벽 2시 18분, 상수동.\n젖은 코트를 입은 사람이 탔습니다.\n우산은 없었습니다.\n망원동까지 가자더니\n한 바퀴만 돌아 달라고 했습니다.\n라디오는 켜 두라고 했습니다."},
+		{"scene": "taxi_street", "title": "합정에서", "body": "2시 40분.\n손님은 집까지 가지 않고\n합정역 뒷길에서 내렸습니다.\n가로등 밑에서 한 번 돌아보았습니다.\n차가 아니라\n뒷좌석을 보는 것 같았습니다."},
+		{"scene": "taxi_seat", "title": "뒷좌석", "body": "폰 하나가 놓여 있었습니다.\n떨어뜨린 자리가 아니라\n가운데에, 반듯하게.\n소리는 꺼져 있었습니다.\n암호도 없었습니다."},
+		{"scene": "taxi_mirror", "title": "새벽 2시 47분", "body": "창문을 내리고 뒷길을 보았지만\n손님은 이미 없었습니다.\n와이퍼가 두 번 지나갔습니다.\n그때 소리 없이 폰 화면이 켜졌습니다.\n저장되지 않은 번호였습니다."},
 	]
-	clock = [23, 2, 47, 41]
-	morning_clock = [24, 9, 12, 36]
+	clock = [23, 2, 47, 38]
+	night_until = [23, 3, 55]
+	morning_until = [23, 7, 50]
+	morning_clock = [23, 7, 10, 23]
+	battery_timeline = [[23, 2, 47, 38], [23, 3, 55, 31], [23, 7, 10, 23], [23, 8, 0, 21]]
 	wallpaper = "taxi_wallpaper"
 	home_dim = 0.34
 
@@ -78,9 +71,7 @@ func _init() -> void:
 	owner_short = "지안"
 	age = "만 31세"
 	birthday = "1995년 4월 18일"
-	passcode = "0240"
-	passcode_hint = "의료 정보를 보세요. 생일과 402호는 암호가 아닙니다. 잠금 화면의 호출 완료 시각입니다."
-	medical_memo = "생일과 402호는 암호가 아닙니다.\n암호는 오늘 호출이 완료된 시각입니다.\n잠금 화면의 완료 알림을 보세요."
+	passcode = ""
 	emergency_name = "언니"
 	emergency_detail = "저장되지 않은 번호 · 휴대전화"
 	strangers = ["010-****-7741", "010-****-9012"]
@@ -95,37 +86,44 @@ func _init() -> void:
 	first_text = "아저씨 이 문자 보시죠"
 	caller = "010-****-7741"
 	call_lines = [
-		"여보세요? 기사님, 방금 망원동에서 내린 손님인데요. 뒷좌석에 폰을 두고 내렸어요.",
-		"저 하린이에요. 급한 연락 올 게 많아서요. 절대 열어 보지 마시고, 망원 골목 끝 편의점 앞으로 좀 가져다 주시겠어요? 사례는 넉넉히 드릴게요.",
+		"(나) 여보세요. 택시 기사입니다. 손님이 폰을 두고 내리셔서요.",
+		"…기사님. 방금 망원동에서 내린 손님인데요.",
+		"뒷좌석에 폰을 두고 내렸어요. 제 우산도 거기 있을 거예요.",
+		"망원 골목 끝 편의점 앞으로 와 주실 수 있을까요? 요금은 따로 드릴게요.",
 	]
 	followup = {
 		"thread": "sister",
 		"accepted": "통화 고마워요. 열어 보지 말고 망원 골목 끝 편의점 앞으로 와 주세요.",
-		"declined": "전화를 안 받으시네요. 저 하린이에요. 방금 망원동에서 내리면서 뒷좌석에 폰을 두고 왔어요. 열어 보지 말고 망원 골목 끝 편의점 앞으로 가져다 주세요.",
-		"cut": "전화가 끊겼네요. 저 하린이에요. 방금 망원동에서 내린 손님인데, 뒷좌석에 폰을 두고 왔어요. 열어 보지 말고 망원 골목 끝 편의점 앞으로 와 주세요.",
+		"declined": "전화를 안 받으시네요. 저 하린이에요. 방금 망원동에서 내리면서 뒷좌석에 폰을 두고 왔어요. 제 우산도 거기 있을 거예요. 열어 보지 말고 망원 골목 끝 편의점 앞으로 가져다 주세요.",
+		"cut": "전화가 끊겼네요. 저 하린이에요. 방금 망원동에서 내린 손님인데, 뒷좌석에 폰을 두고 왔어요. 제 우산도 거기 있을 거예요. 열어 보지 말고 망원 골목 끝 편의점 앞으로 와 주세요.",
 	}
 	missed = 0
 	read_mail = ["ride", "fare"]
 
+	inquiry = {"morning": {"thread": "detective", "steps": [_cabin_question(), _voicemail_question()]}}
 	moments = {
 		"night": {"thread": "sister", "question": "기사님, 지금 어디세요? 폰은 언제 받을 수 있을까요?", "replies": [
-			{"label": "망원으로 가서 건네겠습니다.", "answer": "고마워요. 화면은 잠긴 채로 두세요.", "ending": "taxi_dokyeong"},
-			{"label": "합정에서 돌려주겠습니다.", "answer": "합정이요? 거기는 가지 마세요.", "ending": "taxi_jian"},
-			{"label": "지구대로 가겠습니다.", "answer": "경찰이요? 그 폰은 집 일이에요.", "ending": "taxi_police"},
-			{"label": "아침까지 보관하겠습니다.", "answer": "그럼 저는 망원에서 기다릴게요.", "ending": "taxi_keep"},
+			{"label": "언니분께 드릴게요.", "answer": "고마워요. 폰 그대로 가져와 주세요.", "ending": "taxi_dokyeong"},
+			{"label": "지구대에 맡길게요.", "answer": "경찰이요? 그 폰은 집 일이에요.", "ending": "taxi_police"},
+			{"label": "합정으로 돌아갈게요.", "answer": "", "ending": "taxi_keep"},
 		]},
-		"morning": {"thread": "unknown", "question": "아침이 됐네요. 그 폰, 누구에게 줄 건가요?", "replies": [
-			{"label": "망원으로 건네겠습니다.", "answer": "그럼 그 기록은 그 사람만 보겠네요.", "morning": "taxi_morning_dokyeong"},
-			{"label": "합정으로 돌려주겠습니다.", "answer": "고마워요. 그쪽으로 갈게요.", "morning": "taxi_morning_jian"},
-			{"label": "기록을 남기고 112에 알리겠습니다.", "answer": "그렇게까지 하실 필요는 없어요.", "morning": "taxi_morning_dark"},
+		"morning": {"thread": "detective", "question": "어디로 모실까?", "replies": [
+			{"label": "제가 대신 말할게요.", "answer": "", "morning": "taxi_morning_dokyeong"},
+			{"label": "집 앞까지 모실게요.", "answer": "", "morning": "taxi_morning_jian"},
+			{"label": "가시던 곳까지 갈게요.", "answer": "", "morning": "taxi_morning_dark"},
 		]},
 	}
+	epilogue = {
+		"ending": "taxi_morning_dark", "only": true, "case": "addressee", "title": "성미산로 12", "last_pause": 3.0, "next": "처음부터 다시",
+		"body": "이틀 뒤, 12월 25일 새벽.\n비가 그친 길에서 한 사람이 탔습니다.\n목적지는 성미산로 12.\n\n그 사람은 집 앞에서 한참 창을 올려다보았습니다.\n3층에는 불이 꺼져 있었습니다.\n\n당신은 아무것도 묻지 않았습니다.\n들어갈 때까지 전조등을 켜 두었습니다.\n잠시 뒤, 3층 창에 불이 켜졌습니다.\n\n이틀이 더 지나면, 그 집 문 앞에 휴대폰 하나가 놓입니다.",
+	}
 	continues = "taxi_keep"
-	continue_label = "아침까지 보관하기"
+	continue_label = "아침까지 기다리기"
 	morning_photo_id = "morningseat"
 	morning_messages = [
-		{"thread": "sister", "text": "아침이에요. 그 폰, 아직 차에 있죠."},
-		{"thread": "unknown", "text": "경찰이 오기 전에, 그 폰을 다시 생각해 주세요."},
+		{"thread": "sister", "text": "기사님, 지안이 좀 설득해 주세요. 변호사는 제가 구할게요. 이번에도 제가 다 책임질게요."},
+		{"thread": "detective", "text": "새벽에 402호 신고하신 기사님 맞으시죠. 남기철입니다. 아래층에서 2시 31분에 큰 소리를 들었습니다. 그 시각에 임지안 씨가 어디 있었는지가 중요합니다."},
+
 	]
 
 	mail_passcode = ""
@@ -134,8 +132,10 @@ func _init() -> void:
 	mail_prompt = ""
 	album_passcode = "0402"
 	album_prompt = "앨범을 열려면\n상수동 402호를 네 자리로 넣으십시오."
-	note_passcode = "0922"
-	note_prompt = "이 메모는 잠겨 있습니다.\n우리가 바꾼 날짜, 네 자리를 입력하세요."
+	note_passcode = "0240"
+	note_decoy = "0241"
+	note_decoy_hint = "앱이 적은 시각이 아닐지도 모른다. 내가 적은 시각은 따로 있다."
+	note_prompt = "이 메모는 잠겨 있습니다.\n손님이 실제로 내린 시각을 네 자리로 입력하세요."
 	cloud_passcode = "0218"
 	cloud_question = "오늘 밤 이 폰으로 택시에 오른 시각"
 	cloud_status = "5GB 중 2.4GB 사용 · 마지막 백업 12월 23일 02:36"
@@ -151,7 +151,7 @@ func _init() -> void:
 	memory = {"scene": "taxi_mirror", "over": "오늘 밤", "title": "합정"}
 	note_widget = {"title": "귀가", "body": "원본 받기 전에는\n집에 가지 말 것."}
 	agenda = "12월 24일 강제추심"
-	camera = {"scene": "taxi_dash", "title": "운전석", "caption": "방금 이 폰으로 찍은 택시 앞유리."}
+	camera = {"scene": "taxi_mirror", "title": "백미러", "caption": "백미러에 비친 합정 뒷길. 사람은 보이지 않는다."}
 	first_shot = 410
 	wifi = {
 		"name": "TAXI_1842",
@@ -162,14 +162,72 @@ func _init() -> void:
 	location = {"on": true, "rows": [{"title": "위치 서비스"}, {"title": "나의 찾기", "value": "켬"}, {"title": "임도경", "value": "공유 중"}], "footer": "00:42에 상수동 오피스텔 인근에 있었고, 마지막 위치는 합정입니다. 망원 도착은 남아 있지 않습니다."}
 	account = "jian.lim@메일 · 클라우드"
 	storage = "128GB 중 88GB 사용"
-	extras = ["music", "health", "calendar", "news", "bank"]
+	extras = ["voicemail", "music", "health", "calendar", "news"]
+	everyday = ["bank", "market", "delivery", "transit", "lighting"]
 	life = []
 	pockets = {
+		"market": {"title": "중고마켓", "rows": [["필름 카메라 · 450,000원", "12월 16일 판매 완료 · 급전이라 조금 내렸습니다"]]},
+		"delivery": {"title": "택배", "rows": [["달 모양 전구 (건전지형)", "12월 21일 13:02 배송 완료 · 문 앞 보관"]]},
+		"transit": {"title": "교통", "rows": [["연희동 소극장 → 망원역", "12월 22일 21:40 하차 · 버스"]]},
+		"lighting": {"title": "조명 타이머", "rows": [["「받는 사람 없음」 리허설", "12월 21일 · 23큐 · 마지막 암전 3초"]]},
+		"voicemail": {"title": "음성 메시지", "records": {
+			"voicemail:night": {"title": "하린의 음성 메시지", "record": "02:24 · 14초\n" + VOICEMAIL_OPEN + "\n" + VOICEMAIL_NIGHT},
+			"voicemail:clear": {"title": "하린의 음성 메시지 · 다시 듣기", "record": "02:24 · 14초\n" + VOICEMAIL_OPEN + "\n" + VOICEMAIL_CLEAR},
+		}},
+		"screen_wake": {"title": "설정", "records": {
+			"phone:wake": {"title": "화면 켜짐 기록", "record": "02:21 도경의 문자\n02:24 하린의 전화\n02:29 도경의 문자\n02:34 도경의 문자\n02:35 화면 사용 · 약 5분"},
+		}},
+		"driver": {"title": "기사석", "records": {
+			"driver:cabin_raw": {"title": "실내 영상 원본", "record": "2020년 1월 4일 21:05. 뒷좌석에 사람이 있다. 블랙박스 시계는 실제 날짜와 다르다.", "scene": "taxi_cabin_lit"},
+			"driver:aligned": {"title": "맞춘 화면", "record": "2026년 12월 23일 02:24, 02:29, 02:34. 폰 화면 켜짐 간격과 실내 영상이 일치한다. 검은 코트의 임지안이 뒷좌석에 있다.", "scene": "taxi_cabin_lit"},
+			"driver:log": {"title": "운행일지 12월 23일", "record": "상수동에서 한 사람을 태워 합정역 뒷길에서 세움."},
+			"driver:front": {"title": "내린 손님", "record": "전방 영상. 합정역 뒷길 가로등 아래, 검은 코트의 손님.", "scene": "taxi_street"},
+			"driver:umbrella": {"title": "우산 없음", "record": "02:18 상수동 골목. 손님 한 사람. 검은 코트가 젖어 있었고 우산은 없었음."},
+			"driver:first_call": {"title": "첫 전화 기록", "record": "02:47 · 7741. 망원동에서 내렸고 뒷좌석에 우산을 두고 왔다는 말."},
+		}},
 		"music": {"title": "음악", "now": "밤 운전", "detail": "일시 정지 · 01:46", "elapsed": "1:12", "length": "3:40", "rows": [["밤 운전", "재생 목록 · 11곡"], ["아침", "재생 목록 · 6곡"]], "footer": "01:46에 멈춘 뒤로 다시 재생하지 않았습니다."},
 		"health": {"title": "건강", "stats": [["심박", "01:21 · 132"], ["걸음", "01:54 이후 적음"], ["수면", "기록 없음"]], "rows": [["오늘 밤", "01:21 이후 심박이 높게 유지됨"]], "footer": "최근 기록은 이 휴대폰에 저장되어 있습니다."},
 		"calendar": {"title": "캘린더", "rows": [["12월 22일", "22:10 입금"], ["12월 23일", "상수 402"], ["12월 24일", "추심 예정"]], "footer": "24일 이후 일정은 비워 두었습니다."},
 		"news": {"title": "뉴스", "rows": [["날씨", "마포구, 새벽까지 비"], ["교통", "합정 이면도로, 빗길 서행"], ["지역", "망원시장 새벽 배송 지연"]], "footer": "관심 지역은 마포구입니다."},
 		"bank": {"title": "은행", "balance": "25,014,200원", "account": "주거래 · 생활비", "rows": [["12월 22일", "22:10 · 입금 25,000,000원 · 임도경"], ["12월 22일", "메모 · 합의 마무리"], ["12월 21일", "편의점 · 2,400원"]], "footer": "입금자명은 임도경이고, 메모는 합의 마무리입니다."},
+	}
+
+
+func _cabin_question() -> Dictionary:
+	return {
+		"ask": "폰이 그 택시에 있었다는 건 압니다. 사람이 타고 있었다는 건 뭐로 압니까?",
+		"choices": [
+			{"label": "택시 앱 기록이요.", "answer": "택시 앱에는 망원동에서 내렸다고 나옵니다. 기사님이 내려 준 곳과 다르고요."},
+			{"label": "실내 블랙박스요.", "answer": "얼굴과 어젯밤 시각이 함께 나오는 화면을 보내 주십시오.", "right": true},
+			{"label": "제가 기억합니다.", "answer": "믿습니다. 그런데 기억은 서류에 못 붙입니다."},
+		],
+		"proof": ["driver:aligned"],
+		"near": {
+			"driver:cabin_raw": "얼굴은 보이는데 시계가 2020년입니다. 어젯밤이라는 걸 보여 주실 수 있습니까?",
+			"phone:wake": "시각은 정확합니다. 누가 들고 있었는지는 없습니다.",
+			"driver:log": "26년 치 일지면 저도 믿고 싶습니다. 그런데 손으로 쓴 겁니다.",
+			"note:leave": "본인이 했다고 적은 글입니다. 이걸로는 그 시각에 어디 있었는지 알 수 없습니다.",
+		},
+		"done": "2시 24분, 창에 머리를 기대고 있네요. 29분에도, 34분에도 그대로고요. …2시 31분에 임지안 씨는 402호에 없었습니다.",
+		"weak": "뒷좌석에 누가 타고 있었는지, 그 시각과 함께 확인할 수 있습니까?",
+		"hint": "설정의 화면 켜짐 기록과 기사석의 실내 영상에서 불빛 사이 간격을 맞추세요.",
+	}
+
+
+func _voicemail_question() -> Dictionary:
+	return {
+		"ask": "그럼 그 시각에, 402호에는 누가 있었습니까?",
+		"choices": [
+			{"label": "하린 씨 혼자요.", "answer": "아래층에서는 큰 소리가 나기 전에 말소리를 들었다고 합니다. 혼자는 아니었습니다."},
+			{"label": "임도경 씨요.", "answer": "본인은 3시가 넘어서 갔고 그때는 이미 늦었다고 했습니다. 그 전에 402호에 있었다는 기록이 있습니까?", "right": true},
+			{"label": "아래층 사람이요.", "answer": "신고해 주신 분입니다. 올라가지는 않았습니다."},
+		],
+		"proof": ["voicemail:clear"],
+		"near": {"voicemail:night": "끝부분이 안 들립니다. 조용한 데서 다시 들어 보시죠.",
+			"talk:sister": "가서 봤다고는 했네요. 본인 말로는 3시가 넘어서랍니다. 시각이 나오는 게 필요합니다."},
+		"done": "‘언니야. 문 열어.’ …2시 24분. 정하린 씨는 살아 있었고, 문밖에 임도경 씨가 있었습니다.",
+		"weak": "그 시각에 402호에 누가 있었는지 확인할 수 있는 기록이 필요합니다.",
+		"hint": "시동이 꺼지고 비가 그친 아침에 음성 메시지의 ‘소리 키워 다시 듣기’를 누르세요.",
 	}
 
 
@@ -183,7 +241,7 @@ func new_story() -> StoryDirector:
 
 func notices() -> Array:
 	return [
-		{"app": "messages", "title": "택시 호출", "body": "호출이 02:40에 완료 처리되었습니다. 하차 장소 망원동.", "thread": "ride", "time": "2:40"},
+		{"app": "messages", "title": "택시 호출", "body": "호출이 02:41에 완료 처리되었습니다. 하차 장소 망원동.", "thread": "ride", "time": "02:41"},
 		{"app": "messages", "title": "010-****-7741", "body": "원본 지운 거 맞지? 답장해.", "thread": "sister", "time": "2:36"},
 		{"app": "bank", "title": "은행", "body": "입금 25,000,000원 · 임도경 · 합의 마무리", "time": "22:10"},
 	]
@@ -191,6 +249,12 @@ func notices() -> Array:
 
 func threads() -> Array:
 	return [
+		{"id": "ondam", "name": "온담은행", "service": true, "preview": "예약 이체 등록 · 임도경 25,000,000원", "time": "23:20", "day": 22, "unread": true,
+			"messages": [
+				{"from": "them", "text": "입금 25,000,000원 · 임도경", "time": "22:10", "day": 22},
+				{"from": "them", "text": "예약 이체 등록 25,000,000원. 받는 분 임도경. 12월 23일 09:00. 메모: 돌려줄게", "time": "23:20", "day": 22},
+			], "replies": []},
+		{"id": "detective", "name": "남 형사", "preview": "", "time": "07:10", "day": 23, "unread": false, "messages": [], "replies": []},
 		{
 			"id": "sister",
 			"name": "010-****-7741",
@@ -200,7 +264,7 @@ func threads() -> Array:
 			"unread": true,
 			"messages": [
 				{"from": "them", "text": "들어갔어?", "time": "22:38", "day": 22},
-				{"from": "them", "text": "보낸 2,500 챙겼지? 하린이한테 원본 받기 전엔 집 오지 마.", "time": "22:40", "day": 22},
+				{"from": "them", "text": "보낸 2,500 챙겼지? 하린이한테 원본 받기 전엔 집 오지 마.", "time": "22:42", "day": 22},
 				{"from": "them", "text": "위치 공유 켜 둬. 중간에 끄지 말고.", "time": "22:41", "day": 22},
 				{"from": "them", "text": "왜 아직 합정이야?", "time": "2:35", "day": 23},
 				{"from": "them", "text": "합정에 왜 멈췄어? 바로 안 들어와?", "time": "2:35", "day": 23},
@@ -227,13 +291,13 @@ func threads() -> Array:
 		{
 			"id": "ride",
 			"name": "택시 호출",
-			"preview": "호출이 02:40에 완료 처리되었습니다.",
-			"time": "2:40",
+			"preview": "호출이 02:41에 완료 처리되었습니다.",
+			"time": "02:41",
 			"day": 23,
 			"unread": false,
 			"messages": [
 				{"from": "them", "text": "02:18 승차. 상수–합정 인근. 목적지 망원동. 선결제 완료.", "time": "2:18", "day": 23},
-				{"from": "them", "text": "호출이 02:40에 완료 처리되었습니다. 하차 장소 망원동.", "time": "2:40", "day": 23},
+				{"from": "them", "text": "호출이 02:41에 완료 처리되었습니다. 하차 장소 망원동.", "time": "02:41", "day": 23},
 			],
 			"replies": [],
 		},
@@ -254,25 +318,38 @@ func threads() -> Array:
 
 func calls() -> Array:
 	return [
-		{"name": "정하린", "kind": "발신", "time": "23:40", "day": 22, "count": 1},
-		{"name": "010-****-7741", "kind": "부재중", "time": "22:36", "day": 22, "count": 1},
+		{"name": "언니", "kind": "부재중", "time": "02:44", "day": 23, "count": 1},
+		{"name": "언니", "kind": "부재중", "time": "02:42", "day": 23, "count": 1},
+		{"name": "하린", "kind": "부재중", "time": "02:24", "day": 23, "count": 1, "long": "음성 메시지 14초"},
+		{"name": "119", "kind": "발신", "time": "02:12", "day": 23, "count": 1, "long": "연결 안 됨 · 0초"},
+		{"name": "언니", "kind": "발신", "time": "22:15", "day": 22, "count": 1, "long": "1분 4초"},
+		{"name": "오세라 감독님", "kind": "수신", "time": "15:20", "day": 20, "count": 1, "long": "3분 5초"},
+		{"name": "하린", "kind": "수신", "time": "13:04", "day": 20, "count": 1, "long": "3분 12초"},
 	]
 
 
 func photos() -> Array:
 	return [
-		{"id": "dash", "title": "계기판", "scene": "taxi_dash", "taken": "12월 23일 02:40", "place": "합정–망원 경계", "file": "IMG_4090.JPG", "caption": "계기판 시계는 02:40이다. 메모지에는 02:40, 합정 하차, 검은 코트, 우산 없음이 적혀 있다."},
-		{"id": "mirror", "title": "백미러", "scene": "taxi_mirror", "taken": "12월 23일 02:40", "place": "마포구 합정동", "file": "IMG_4092.JPG", "caption": "백미러 안의 젖은 길은 비어 있다. 따라오는 차도, 사람도 보이지 않는다."},
-		{"id": "face", "title": "임지안", "scene": "taxi_face", "taken": "12월 14일 15:22", "place": "마포구 망원동", "file": "IMG_3814.JPG", "caption": "긴 생머리의 임지안. 회색 니트를 입고 있고, 단발은 아니다."},
+		{"id": "selfie", "title": "이 꼴로 가도 돼?", "scene": "taxi_selfie", "taken": "12월 23일 00:31", "place": "마포구 상수동", "file": "IMG_4084.JPG", "caption": "젖은 검은 후드 코트를 입은 임지안이 거울을 보고 있다. 긴 머리가 젖어 있고, 창밖은 밤이다."},
+		{"id": "face", "title": "하린", "scene": "taxi_face", "taken": "11월 2일 15:20", "place": "마포구 망원동", "file": "IMG_3814.JPG", "caption": "정하린의 연락처 사진. 회색 니트."},
 		{"id": "bath", "title": "욕실", "scene": "taxi_bath", "taken": "12월 19일 08:11", "place": "마포구 망원동", "file": "IMG_3889.JPG", "caption": "세면대 컵에 색이 다른 칫솔 두 개가 꽂혀 있다. 사람은 보이지 않는다."},
 	]
 
 
+const SISTER_CAPTURE := """12월 22일 22:44
+도경: 하린아, 언니야. 그거 언니한테 주면 안 될까.
+하린: 언니, 이거 지안이 인생이에요.
+도경: 언니 인생도 있어. 이서도 있고.
+하린: 알아요. 그래서 석 달 기다렸잖아요. 언니가 먼저 말하길.
+도경: 얼마면 돼?
+하린: …돈 얘기 하지 마세요. 저 언니 좋아했어요."""
+
+
 func hidden_photos() -> Array:
 	return [
+		{"id": "sister_capture", "title": "너희 언니", "scene": "taxi_sister_capture", "taken": "12월 22일 23:46 받음", "place": "위치 없음", "file": "Screenshot_2244.JPG", "caption": SISTER_CAPTURE},
 		{"id": "room", "title": "빈 방", "scene": "taxi_room", "taken": "12월 23일 01:28", "place": "마포구 상수동", "file": "IMG_4079.JPG", "caption": "불이 거의 꺼진 방. 의자가 넘어져 있고, 탁자 위 종이컵과 바닥의 흰 봉투가 보인다. 사람은 없다."},
 		{"id": "coat", "title": "젖은 코트", "scene": "taxi_coat", "taken": "12월 23일 01:48", "place": "마포구 상수동", "file": "IMG_4083.JPG", "caption": "욕실 바닥에 젖은 검은 후드 코트와 가방이 뭉쳐 있다. 얼룩은 보이지 않고, 물기만 있다."},
-		{"id": "selfie", "title": "거울", "scene": "taxi_selfie", "taken": "12월 23일 01:49", "place": "마포구 상수동", "file": "IMG_4084.JPG", "caption": "젖은 검은 후드 코트를 입은 임지안이 거울을 보고 있다. 긴 머리가 젖어 있고, 창밖은 밤이다."},
 	]
 
 
@@ -285,13 +362,8 @@ func deleted_photos() -> Array:
 
 func notes() -> Array:
 	return [
-		{
-			"id": "leave",
-			"title": "절대 열지 말 것",
-			"when": "12월 23일 01:54",
-			"locked": true,
-			"body": "09/22 새벽 01:40 서교동 골목 사고.\n운전대는 언니(임도경)가 잡았다. 술 마신 상태였다.\n내 빚 2,400만 원 갚아주는 조건으로 내가 대신 운전했다고 쓰기로 했다.\n형사한테 낼 자수 각서는 내가 직접 적었다.\n\n[12/23 01:54 추가]\n2,500 들어왔고 402호 올라갔다.\n원본 넘기면 끝날 줄 알았다.\n근데 하린이가 안 줬다. 아침에 다 넘긴다고 했다.\n\n402호 불 끄고 나옴.\n더는 안 움직임.\n\n망원 집 가면 도경이 내 폰부터 뺏을 것.\n차라리 여기서 끊어야 한다.",
-		},
+		{"id": "leave", "title": "내린 뒤에", "when": "12월 23일 02:38", "locked": true,
+			"body": "이걸 읽는 분께.\n\n저는 임지안입니다. 오늘 새벽 2시 9분에 상수동 402호에서 제가 정하린을 죽였습니다.\n\n가방을 서로 당기다가 제가 놓았습니다. 하린이가 책상에 부딪혔고, 숨을 안 쉬었습니다.\n\n119를 누르다가 언니한테 먼저 연락했습니다. 언니가 간호사라서요. 언니가 가서 봤는데 이미 늦었다고 했습니다.\n\n언니는 아무 잘못이 없습니다. 하린이는 나쁜 말을 한 적이 없습니다. 이틀만 기다려 달라고 한 제가 나쁩니다.\n\n이 폰은 경찰에 주세요. 저도 곧 가겠습니다."},
 		{
 			"id": "home",
 			"title": "귀가",
@@ -311,6 +383,8 @@ func notes() -> Array:
 
 func places() -> Array:
 	return [
+		{"id": "police_walk", "name": "경찰서 걸어서", "when": "최근 검색 02:38", "detail": "합정역 뒷길에서 경찰서까지 걸어서 18분.", "x": 0.68, "y": 0.57},
+		{"id": "walk_home", "name": "집까지 걷기", "when": "자주 가는 길", "detail": "합정역 뒷길에서 망원동 집까지 걸어서 21분.", "x": 0.64, "y": 0.38},
 		{
 			"id": "seogyo",
 			"name": "서교동",
@@ -329,8 +403,8 @@ func places() -> Array:
 		},
 		{
 			"id": "hapjeong",
-			"name": "합정",
-			"when": "12월 23일 02:40",
+			"name": "합정역 뒷길",
+			"when": "12월 23일",
 			"detail": "마지막 위치. 호출의 목적지인 망원과 다르다.",
 			"x": 0.56,
 			"y": 0.48,
@@ -348,14 +422,10 @@ func places() -> Array:
 
 func mails() -> Array:
 	return [
-		{
-			"id": "repair",
-			"from": "서교정비공업사",
-			"subject": "[접수 확인] 09/22 서교동 야간 접촉사고 건 차량 입고 안내",
-			"time": "09월 24일 10:12",
-			"locked": false,
-			"body": "임도경 고객님, 09월 22일 01:40경 발생한 서교동 이면도로 사고 관련 견적서 및 수리 접수 내역입니다.\n운전자 변동 확인 필요 / 참조: 임지안",
-		},
+		{"id": "insurance", "from": "다온손해보험", "subject": "사고 접수 확인", "time": "09월 22일 09:30", "locked": false,
+			"body": "사고 일시: 9월 22일 01:40\n장소: 서교동 이면도로\n신고 운전자: 임지안\n진술서에 기재된 운전자 이름으로 접수했습니다."},
+		{"id": "repair", "from": "한길공업사", "subject": "수리 접수증", "time": "09월 24일 11:20", "locked": false,
+			"body": "고객명: 임도경\n연락처: 010-****-7741\n접수: 정하린\n내용: 앞 범퍼, 오른쪽 전조등 교체\n요청: 블랙박스 떼어서 폐기\n\n추석 연휴라 부품은 다음 주에 들어옵니다.\n소개해 주신 임지안 님께도 함께 보내 드립니다. 다음에 오시면 커피 살게. (이건 회사 말고 내가)"},
 		{
 			"id": "debt",
 			"from": "캐피탈 채권관리팀",
@@ -376,9 +446,9 @@ func mails() -> Array:
 			"id": "fare",
 			"from": "택시 호출",
 			"subject": "하차 영수증",
-			"time": "12월 23일 02:40",
+			"time": "12월 23일 02:41",
 			"locked": false,
-			"body": "완료 시각 02:40\n완료 장소 망원동\n위치 기록의 마지막 지점은 합정입니다.",
+			"body": "완료 시각 02:41\n완료 장소 망원동\n위치 기록의 마지막 지점은 합정입니다.",
 		},
 	]
 
@@ -397,7 +467,7 @@ func cloud_files() -> Array:
 			"size": "텍스트 · 2KB",
 			"title": "오늘 밤",
 			"locked": false,
-			"body": "00:42 상수동 오피스텔 인근.\n01:28 빈 방.\n01:36 402호 문. 이후 삭제됨.\n01:49 거울.\n02:18 승차. 목적지 망원.\n02:40 합정에서 하차. 완료 장소는 망원으로 기록됨.",
+			"body": "00:42 상수동 오피스텔 인근.\n01:28 빈 방.\n01:36 402호 문. 이후 삭제됨.\n01:49 거울.\n02:18 승차. 목적지 망원.\n02:41 망원 도착으로 처리됨. 이 폰의 마지막 위치는 합정.",
 		},
 		{
 			"id": "vault",
@@ -431,7 +501,7 @@ func morning_mail() -> Dictionary:
 		"subject": "상수동 402호",
 		"time": "12월 24일 09:12",
 		"locked": false,
-		"body": "12월 24일 아침, 마포구 상수동 오피스텔 402호에서 20대 여성이 숨진 채 발견되었습니다.\n경찰은 출입 기록을 확보했습니다.\n\n같은 밤 호출은 02:40에 망원 완료로 처리되었지만, 위치 기록의 마지막 지점은 합정입니다.",
+		"body": "12월 24일 아침, 마포구 상수동 오피스텔 402호에서 20대 여성이 숨진 채 발견되었습니다.\n경찰은 출입 기록을 확보했습니다.\n\n같은 밤 호출은 02:41에 망원 완료로 처리되었지만, 위치 기록의 마지막 지점은 합정입니다.",
 	}
 
 
@@ -468,7 +538,6 @@ func _brush(tid: String) -> String:
 func _said(tid: String, item: String) -> String:
 	var lines := {
 		"sister": {
-			"dash": "02:40이요. 그때 합정에 멈췄더군요. 망원으로 와 주세요.",
 			"mirror": "뒷길이 비어 있다고요. 폰만 가져다 주세요.",
 			"face": "그 사진은 지안이 거예요. 폰만 주세요.",
 			"bath": "칫솔이 두 개라고요. 그건 집안일이에요.",
@@ -482,7 +551,6 @@ func _said(tid: String, item: String) -> String:
 			"mail:debt": "지안이 빚은 제가 막고 있어요.",
 		},
 		"unknown": {
-			"dash": "02:40에 합정에서 내린 거예요. 망원 도착은 호출 기록일 뿐이에요.",
 			"face": "그 사진의 사람이 저예요. 긴 머리예요.",
 			"selfie": "그날 밤 그 코트를 입고 있었어요. 망원에는 주지 마세요.",
 			"coat": "비에 젖어서 벗어 둔 거예요.",
@@ -496,40 +564,111 @@ func _said(tid: String, item: String) -> String:
 	return str(lines.get(tid, {}).get(item, ""))
 
 
+func scene(ending_id: String) -> Array:
+	match ending_id:
+		"taxi_dokyeong":
+			return [
+				[0.5, "clock", [23, 4, 5]],
+				[0.5, "hear", "car_door", "[망원 골목 끝 편의점. 뒷문이 열린다.]", -13.0, 0],
+				[2.0, "voice", "(도경) 고맙습니다. 이거 드세요. 밤새 고생하셨어요."],
+				[2.4, "taxi_delete_voicemail"],
+				[2.6, "taxi_delete_chat"],
+				[2.6, "taxi_look_at_note"],
+				[3.0, "voice", "(도경) 기사님 차 카메라요. 시계 맞아요?"],
+				[2.0, "paper", {"title": "백미러 너머", "office": "망원", "button": "안 맞아요."}],
+				[0.5, "paper_off"],
+				[0.4, "voice", "(도경) …다행이네요."],
+				[2.8, "off"],
+			]
+		"taxi_police":
+			return [
+				[0.5, "clock", [23, 4, 12]],
+				[0.5, "paper", {"title": "습득물 접수증", "office": "지구대", "rows": [["물품", "휴대전화 1대"], ["습득 장소", "택시 뒷좌석"]]}],
+				[3.2, "paper_off"],
+				[0.8, "paper", {"title": "운행일지", "office": "12월 23일", "rows": [["04:20", "홍대"], ["04:55", "공덕"], ["05:30", "서울역"]]}],
+				[3.5, "paper_off"],
+				[0.5, "clock", [23, 6, 18]],
+				[1.1, "voice", "[블랙박스. 오래된 실내 영상부터 덮어쓰는 중.]"],
+				[2.5, "clock", [23, 7, 40]],
+				[0.6, "voice", "(남 형사) 폰이 택시에 있었다는 건 압니다. 사람이 있었다는 건 뭐로 압니까?"],
+				[2.4, "taxi_overwritten"],
+			]
+		"taxi_keep":
+			return [
+				[0.5, "clock", [23, 4, 3]],
+				[0.5, "hear", "door", "[빨래방 앞. 뒷문이 열렸다 닫히는 소리]", -13.0, 0],
+				[2.0, "voice", "(지안) …왜 오셨어요."],
+				[2.0, "paper", {"title": "빨래방 앞", "office": "합정", "button": "아직 덜 내려 드려서요."}],
+				[0.5, "paper", {"title": "기사석", "office": "실내 영상은 시동이 켜져 있는 동안 덮어씁니다.", "button": "시동 끄기"}],
+				[0.4, "paper_off"],
+				[0.5, "taxi_engine_off"],
+				[1.4, "clock", [23, 4, 18]],
+				[0.5, "voice", "(119) 402호 신고하신 분이죠. 문을 열었습니다. …한 분 계셨는데, 신고하시기 한참 전에 이미 숨지신 것 같습니다."],
+				[5.0, "voice", "(지안) 살아 있다면서요."],
+			]
+		"taxi_morning_dokyeong":
+			return [
+				[0.5, "clock", [23, 8, 10]],
+				[0.6, "paper", {"title": "진술서", "office": "참고인 제출", "rows": [["진술인", "택시 기사"], ["승차", "상수동 골목"], ["탑승자", "임지안"], ["하차", "합정역 뒷길"], ["실내 영상", "남 형사에게 제출"], ["음성 메시지", "남 형사에게 제출"]]}],
+				[4.2, "paper_off"],
+				[0.5, "say", "detective", "임도경 씨는 402호 일을 인정했습니다."],
+				[2.5, "say", "detective", "9월 사고는 부인합니다. 운전은 동생이 했다고 합니다. 임지안 씨는 아무 말도 안 합니다."],
+				[2.4, "taxi_show_insurance"],
+				[3.6, "voice", "(지안) 기사님이 다 말해 주셨잖아요. 저는 됐어요."],
+			]
+		"taxi_morning_jian":
+			return [
+				[0.5, "clock", [23, 8, 5]],
+				[0.6, "hear", "car_door", "[망원동 집 앞. 뒷문이 닫힌다.]", -11.0, 0],
+				[2.0, "voice", "(이서) 이모! 트리 불 켜 줘!"],
+				[2.4, "voice", "(도경) 지안아. 나 잠깐 못 들어가. 이서 유치원 좀 데려다줘."],
+				[3.4, "voice", "(도경) …그리고 그날 운전, 그거는 그냥 두자. 이서한테는 나밖에 없어."],
+				[4.0, "voice", "(지안) …응."],
+				[2.2, "clock", [23, 8, 42]],
+				[0.5, "say", "ondam", "예약 이체가 취소되었습니다."],
+			]
+		"taxi_morning_dark":
+			return [
+				[0.5, "clock", [23, 7, 52]],
+				[0.6, "hear", "switch", "[시동이 켜지는 소리]", -12.0, 0],
+				[0.6, "paper", {"title": "증거 목록", "office": "남기철 형사에게 제출", "rows": [], "button": "목록 확인"}],
+				[0.4, "paper_off"],
+				[0.5, "clock", [23, 8, 0]],
+				[0.5, "taxi_reserved_message"],
+				[4.0, "hear", "taxi_horn", "[뒤차가 짧게 경적을 울린다.]", -13.0, 0],
+				[1.4, "paper", {"title": "신호가 바뀌었습니다", "office": "합정", "button": "출발"}],
+				[0.4, "paper_off"],
+				[0.5, "clock", [23, 8, 7]],
+				[0.7, "voice", "(지안) 이 폰, 여기 두고 내릴게요. 이따 형사님이 가지러 오신대요."],
+				[2.6, "paper", {"title": "경찰서 앞", "office": "뒷좌석", "button": "또 두고 내리세요?"}],
+				[0.4, "paper_off"],
+				[0.6, "voice", "(지안) 어젯밤에도 두고 내린 거 아니에요. 기사님한테 드린 거예요."],
+				[3.6, "taxi_unlock_notice"],
+				[1.8, "voice", "(지안) 이름도 안 물어보시고, 들어갈 때까지 불 켜 두신다고 했잖아요. 그런 사람은 안 버릴 것 같았어요. …이번에는 제 자리에 앉을게요."],
+				[4.6, "hear", "car_door", "[뒷문이 닫히는 소리]", -11.0, 0],
+				[0.7, "taxi_headlights"],
+				[1.5, "clock", [23, 9, 20]],
+				[0.5, "taxi_insurance_update"],
+				[2.6, "clock", [23, 9, 30]],
+				[0.5, "taxi_relation_call"],
+				[0.9, "paper", {"title": "참고인 확인", "office": "남 형사", "rows": [["관계", ""]], "button": "방금 내린 손님입니다."}],
+				[0.5, "paper_off"],
+				[0.5, "taxi_final_reply"],
+			]
+	return []
+
+
 func ending(ending_id: String) -> Dictionary:
 	match ending_id:
 		"taxi_dokyeong":
-			return {
-				"title": "지워진 뒷좌석",
-				"body": "임도경은 폰을 받아 들고 화면이 잠겨 있었는지 물었습니다. 뒷면의 미열을 엄지로 짚고, 따뜻하다고만 했습니다.\n\n숨긴 메모와 숨긴 앨범은 그 자리에서 지워졌습니다. 뒷좌석에는 두툼한 흰 봉투만 남았습니다.\n\n다음 날 아침, 상수동 오피스텔 402호에서 여성이 숨진 채 발견되었다는 소식이 왔습니다. 당신이 건넨 폰의 기록은, 이제 그녀의 손에 있습니다.",
-			}
-		"taxi_jian":
-			return {
-				"title": "잘못된 손",
-				"body": "젖은 검은 후드 코트를 입은 임지안이 뒷문을 열고 폰을 받아 갔습니다. 고맙다는 말만 남기고 골목 안으로 뛰었습니다.\n\n멀리서 다른 차의 전조등이 코너를 돌기 직전이었습니다.\n\n잠시 뒤 뒷좌석 틈에서 작은 은색 열쇠가 나왔습니다. 태그에는 402가 적혀 있었습니다.",
-			}
+			return {"title": "지워진 2시 24분", "body": "아침 여덟 시, 임지안은 경찰서에서 자기가 하지 않은 일을 말했습니다. 언니가 옆에서 손을 잡아 주었습니다. 이번이 두 번째였습니다."}
 		"taxi_police":
-			return {
-				"title": "빗길의 우회전",
-				"body": "두 번호에 5분 뒤 간다고 답한 뒤, 당신은 지구대로 방향을 꺾었습니다.\n\n위치 공유는 합정 쪽이 아니라 한강대로 쪽으로 방향을 바꿨습니다. 백미러 안의 길은 여전히 비어 있었습니다.\n\n경찰은 뒷좌석에서 주운 폰을 받았습니다. 01:21의 캡처와 잠긴 메모는 그 폰 안에 남아 있었습니다.",
-			}
+			return {"title": "덮어쓴 밤", "body": "당신은 본 대로 말했습니다. 임지안은 하지 않은 대로 말했습니다. 기록이 남은 쪽은 임지안의 말이었습니다."}
 		"taxi_keep":
-			return {
-				"title": "조수석의 보관함",
-				"body": "폰을 보관함에 넣었습니다. 망원 쪽 번호는 아침을 기다린다고 했습니다.\n\n합정 골목에서는 발소리가 한 번 멈췄다가 멀어졌습니다. 아침이 되기 전, 젖은 뒷좌석에는 태그 402가 달린 열쇠가 남아 있었습니다.\n\n402호의 기록은, 아직 아침까지 이 폰 안에 있습니다.",
-			}
+			return {"title": "꺼진 시동", "body": "그 사람은 밤새 뒷좌석에 있었습니다. 당신은 라디오를 켜 주고 싶었지만, 시동을 걸 수 없었습니다."}
 		"taxi_morning_dokyeong":
-			return {
-				"title": "아침의 망원",
-				"body": "아침에도 망원 쪽 번호는 폰을 달라고 했습니다. 건네자 그녀는 숨긴 메모부터 열었습니다.\n\n402호 소식은 이미 나와 있었습니다. 먼저 본 기록은, 이제 그녀의 말이 됩니다.",
-			}
+			return {"title": "대신 앉은 사람", "body": "당신은 본 것을 모두 말했습니다. 9월의 운전석은 보지 못했습니다. 그 자리에는 아직 임지안의 이름이 앉아 있습니다."}
 		"taxi_morning_jian":
-			return {
-				"title": "아침의 합정",
-				"body": "임지안은 아침에도 젖은 코트 차림으로 왔습니다. 폰을 받아 들고 긴 머리를 쓸어 넘겼습니다.\n\n망원 쪽 번호는 그 모습을 보고도, 어젯밤 자신을 하린이라고 한 말을 거두지 않았습니다.",
-			}
+			return {"title": "불 켜진 집 앞", "body": "당신은 손님을 집 앞까지 모셨습니다. 들어갈 때까지 불도 켜 두었습니다. 그 집에서 무슨 부탁을 받는지는, 전조등이 닿지 않는 곳이었습니다."}
 		_:
-			return {
-				"title": "빈 백미러",
-				"body": "01:21 캡처와 메모를 남긴 뒤 폰을 껐습니다. 위치 공유도, 두 번호의 알림도 한꺼번에 멎었습니다.\n\n112는 합정과 망원 사이의 이면도로를 확인했습니다.\n\n비가 그친 아침, 백미러에는 젖은 골목이 아니라 출근길이 비쳤습니다.",
-			}
+			return {"title": "방금 내린 손님입니다", "body": "당신은 한 사람을 두 번 태웠습니다. 두 번째에는, 그 사람이 가려던 곳에서 내려 주었습니다."}

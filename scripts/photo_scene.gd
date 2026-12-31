@@ -7,7 +7,16 @@ const GRAIN := preload("res://assets/shaders/photo.gdshader")
 var kind := "":
 	set(value):
 		kind = value
-		var asset := "room_desk" if value == "room_front_note" else value
+		var asset := value
+		match value:
+			"taxi_sister_capture":
+				asset = ""
+			"room_front_note":
+				asset = "room_desk"
+			"dorm_duty_log":
+				asset = "dorm_office"
+			"dorm_button_done":
+				asset = "dorm_button"
 		_texture = load("res://assets/photos/%s.jpg" % asset) if asset != "" else null
 		queue_redraw()
 var gain := 1.0:
@@ -60,6 +69,12 @@ func _shape() -> void:
 
 
 func _draw() -> void:
+	if kind == "taxi_sister_capture":
+		draw_rect(Rect2(Vector2.ZERO, size), Color("f3f3f8"))
+		var font_size := maxi(5, int(size.x / 22.0))
+		draw_multiline_string(Ui.font(500), Vector2(font_size, font_size * 2), TaxiCase.SISTER_CAPTURE,
+			HORIZONTAL_ALIGNMENT_LEFT, size.x - font_size * 2, font_size, -1, Ui.INK)
+		return
 	if _texture == null or size.x < 1.0 or size.y < 1.0:
 		return
 	var full := _texture.get_size()
@@ -67,15 +82,30 @@ func _draw() -> void:
 	var zoom := minf(size.x / full.x, size.y / full.y) if whole or (full.x / full.y > size.x / size.y and not covers) else maxf(size.x / full.x, size.y / full.y)
 	var shown := full * zoom
 	var corner := (size - shown) * 0.5
-	draw_texture_rect(_texture, Rect2(corner, shown), false)
+	if kind == "dorm_button_done":
+		var crop := Rect2(full * Vector2(0.13, 0.14), full * Vector2(0.76, 0.76))
+		draw_texture_rect_region(_texture, Rect2(corner, shown), crop, Color(1.2, 1.2, 1.2))
+	else:
+		draw_texture_rect(_texture, Rect2(corner, shown), false)
 	if kind == "room_front_note":
 		var note := Rect2(size * Vector2(0.14, 0.58), size * Vector2(0.72, 0.24))
 		draw_rect(note, Color("f6e9b7"))
 		var text_size := maxi(4, int(note.size.x * 0.052))
 		draw_multiline_string(Ui.font(600), note.position + Vector2(text_size, text_size * 1.45), str(CaseFile.current.camera.get("caption", "")).replace("? 확인", "?\n확인"), HORIZONTAL_ALIGNMENT_LEFT, note.size.x - text_size * 2, text_size, -1, Color("343021"))
+	if kind == "dorm_duty_log":
+		_draw_duty_log(corner, shown / Vector2(720, 1280))
 	var plate := CaseFile.current.plate if CaseFile.current else {}
 	if plate.get("scene", "") == kind and EndingRecord.plate_name() != "":
 		_engrave(EndingRecord.plate_name(), plate["at"], corner, zoom)
+
+
+func _draw_duty_log(corner: Vector2, scale_to_photo: Vector2) -> void:
+	draw_set_transform(corner + Vector2(535, 816) * scale_to_photo, 0.25, scale_to_photo)
+	var lines := ["12월 22일 (화)", "00:57  518호 재실 2", "문밖에서 대답 확인", "01:00  전원 재실 · 순찰 생략",
+		"정문 · 세탁실 · 옥상 잠금", "01:24  주방에서 폰 습득", "특이 사항: 이상 없음"]
+	for i in lines.size():
+		draw_string(Ui.font(500), Vector2(0, i * 15), lines[i], HORIZONTAL_ALIGNMENT_LEFT, 146, 10, Color("3e342c"))
+	draw_set_transform(Vector2.ZERO)
 
 
 ## The player's name, cut into the blank plate: a light lower edge under dark letters.

@@ -25,10 +25,7 @@ func _ready() -> void:
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(back)
 	_player = VideoStreamPlayer.new()
-	_player.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_player.expand = true
-	_player.position = Vector2.ZERO
-	_player.size = size
 	_player.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var stream := load("res://assets/intro.ogv")
 	if stream is VideoStream:
@@ -57,8 +54,10 @@ func _ready() -> void:
 
 func _place_skip(skip_button: Button) -> void:
 	if _player:
-		_player.position = Vector2.ZERO
-		_player.size = size
+		var frame := Vector2(720, 1280)
+		var fit := minf(size.x / frame.x, size.y / frame.y)
+		_player.size = frame * fit
+		_player.position = (size - _player.size) * 0.5
 	skip_button.position = Vector2(size.x - 108, 18)
 
 

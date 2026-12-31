@@ -19,6 +19,9 @@ func opened(what: Dictionary) -> void:
 	if what.get("page", "") == "location":
 		pop_all()
 		_location()
+	elif what.get("page", "") == "screen_wake" and os.run is TaxiRun:
+		pop_all()
+		_screen_wake()
 
 
 func page_popped() -> void:
@@ -50,7 +53,7 @@ func refresh() -> void:
 	])
 	y = group(content, y, [
 		{"icon": "sun", "tint": Ui.BLUE, "title": "디스플레이 및 밝기", "action": _display},
-	] + ([] if CaseFile.current.wall_notes.is_empty() else [{"icon": "sun", "tint": Color("30b0c7"), "title": "배경화면", "action": _walls}]) + [
+	] + ([{"icon": "clock", "tint": Ui.BLUE, "title": "화면 켜짐 기록", "action": _screen_wake}] if os.run is TaxiRun else []) + ([] if CaseFile.current.wall_notes.is_empty() else [{"icon": "sun", "tint": Color("30b0c7"), "title": "배경화면", "action": _walls}]) + [
 		{"icon": "speaker", "tint": Color("ff2d55"), "title": "무음 모드", "toggle": os.sound.silent, "change": func(_on: bool) -> bool:
 			os.toggle_silent()
 			return true},
@@ -67,6 +70,27 @@ func refresh() -> void:
 		{"icon": "info", "tint": Ui.BLUE, "title": "조작 방법", "action": _guide},
 	])
 	_pan.set_extent(maxf(y + 50.0, Ui.H + 1.0))
+
+
+func _screen_wake() -> void:
+	os.director.pocket_seen("phone:wake")
+	var made := list_page("화면 켜짐 기록", "설정", Ui.PAPER)
+	var content: Control = made["pan"].content
+	var rows: Array = []
+	for entry: Dictionary in TaxiCase.SCREEN_WAKE:
+		rows.append({"title": entry["time"], "sub": entry["cause"]})
+	var y := group(content, 160, rows)
+	var run := os.run as TaxiRun
+	if run.morning and run.engine_off:
+		y = group(content, y + 16.0, [{"title": "기사석에서 실내 영상 보기", "action": _go_to_cabin}])
+	made["pan"].set_extent(maxf(y + 44.0, Ui.H))
+	push(made["page"])
+
+
+func _go_to_cabin() -> void:
+	os.open_driver()
+	if os.driver_seat.visible:
+		os.driver_seat.show_interior()
 
 
 func _walls() -> void:

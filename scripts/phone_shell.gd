@@ -2,9 +2,11 @@ class_name PhoneShell
 extends Control
 ## The phone itself: layers, touch routing, app windows and system gestures.
 
-enum Mode { IDLE, WAIT, AREA, HOME, SHADE, SHADE_UP, UNLOCK, BACK, DEAD, PINCH }
+enum Mode { IDLE, WAIT, AREA, HOME, SHADE, SHADE_UP, UNLOCK, BACK, DRIVER, DEAD, PINCH }
 
 const APPS := {
+	"voicemail": preload("res://scripts/apps/taxi_voicemail.gd"),
+	"residence": preload("res://scripts/apps/dorm_records_app.gd"), "observatory": preload("res://scripts/apps/dorm_records_app.gd"),
 	"messages": preload("res://scripts/apps/messages_app.gd"), "phone": preload("res://scripts/apps/phone_app.gd"),
 	"photos": preload("res://scripts/apps/photos_app.gd"), "camera": preload("res://scripts/apps/camera_app.gd"),
 	"notes": preload("res://scripts/apps/notes_app.gd"), "settings": preload("res://scripts/apps/settings_app.gd"),
@@ -18,7 +20,7 @@ const APPS := {
 	"browser": preload("res://scripts/apps/kept_app.gd"), "clock": preload("res://scripts/apps/kept_app.gd"),
 	"contacts": preload("res://scripts/apps/phone_app.gd"), "feed": preload("res://scripts/apps/kept_app.gd"), "voice": preload("res://scripts/apps/kept_app.gd"),
 }
-const POCKET_APPS := ["lodging", "private_chat", "securities", "navigation", "property"]
+const POCKET_APPS := ["lighting", "shared_wallet", "lodging", "private_chat", "securities", "navigation", "property"]
 const POCKET_VIEW := preload("res://scripts/apps/extra_app.gd")
 
 const SLOP := 9.0
@@ -46,6 +48,8 @@ var alert: AlertBox
 var status: StatusBar
 var hint_ad: HintAd
 var guide: HintGuide
+var driver_seat: TaxiDriverSeat
+var _driver_button: TouchArea
 
 var locked := true
 ## The hint already paid for with an ad. It opens again without one until the next hint.
@@ -137,7 +141,8 @@ func _ready() -> void:
 	StoryClock.running = true
 	if not saved.is_empty():
 		run.restore(saved["run"])
-		StoryClock.restore(saved["clock"])
+		var morning_limit := CaseFile.current.morning_until if run.morning and run.scene == "" and run.morning_ending == "" else []
+		StoryClock.restore(saved["clock"], morning_limit)
 	sound = PhoneSound.new()
 	add_child(sound)
 	sound.busy = func() -> bool: return phone_call.visible or ending.visible or hint_ad.visible
@@ -170,6 +175,12 @@ func _ready() -> void:
 	_windows.tapped.connect(func() -> void:
 		if switching:
 			go_home())
+	if run is TaxiRun:
+		_driver_button = Ui.text_button(self, "기사석 ›", Rect2(15, 58, 76, 32), Color.WHITE, open_driver, 14, 600)
+		driver_seat = TaxiDriverSeat.new()
+		add_child(driver_seat)
+		driver_seat.setup(self)
+		driver_seat.hide()
 	_windows_hint = Ui.label(_windows, "", Rect2(0, 400, Ui.W, 40), 17, Color(1, 1, 1, 0.8), 500, HORIZONTAL_ALIGNMENT_CENTER)
 	lock = LockScreen.new()
 	add_child(lock)
@@ -214,6 +225,10 @@ func _ready() -> void:
 	StoryClock.charging_changed.connect(_on_charging)
 	lock.sleep()
 	if saved.is_empty():
+		if CaseFile.current.passcode == "":
+			locked = false
+			lock.visible = false
+			sound.silent = true
 		director.start()
 	else:
 		_resume(saved["phone"])
@@ -284,6 +299,8 @@ func _process(_delta: float) -> void:
 		_bar.self_modulate = bar
 	_bar.visible = not alert.visible and not ending.visible and not hands.covers()
 	status.visible = ending.visible or not hands.covers()
+	if _driver_button != null:
+		_driver_button.visible = not locked and front == "" and not switching and not driver_seat.visible and not shades.any_open() and not phone_call.visible and not ending.visible and not hands.covers()
 	_wall.visible = home.visible or locked
 	_place_leave()
 	if _mode == Mode.WAIT and _from.y < 54.0 and _from.x < 130.0 and Time.get_ticks_msec() - _down_at > 550:
@@ -303,7 +320,7 @@ func state() -> Dictionary:
 
 ## Comes back to the home screen, or to the lock screen if the phone was left locked.
 func _resume(saved: Dictionary) -> void:
-	locked = saved["locked"]
+	locked = saved["locked"] and CaseFile.current.passcode != ""
 	notices = saved["notices"]
 	bluetooth_on = saved["bluetooth"]
 	sound.silent = saved["silent"]
@@ -525,7 +542,7 @@ func ring(who: String, on_answer: Callable) -> void:
 func _place_leave() -> void:
 	var on_call := phone_call.visible
 	var on_lock := locked and lock.visible and lock.stage == LockScreen.Stage.COVER
-	var on_home := not locked and front == "" and not switching
+	var on_home := not locked and front == "" and not switching and (driver_seat == null or not driver_seat.visible)
 	_leave.visible = not hands.holding() and not paper.showing and not alert.visible and not ending.visible and not hint_ad.visible and not guide.showing() and (on_call or on_lock or on_home)
 	if not _leave.visible:
 		return
@@ -698,6 +715,8 @@ func _on_charging(on: bool) -> void:
 func _wants_light() -> bool:
 	if ending.visible or phone_call.visible or shades.any_open():
 		return true
+	if driver_seat != null and driver_seat.visible:
+		return driver_seat.is_dark()
 	if locked:
 		return lock.light_text()
 	if front == "" or switching or _mode == Mode.HOME:
@@ -719,7 +738,16 @@ class Deck:
 		dropped.emit(velocity.x)
 
 
+func open_driver() -> void:
+	if driver_seat == null or locked or switching or shades.any_open() or not can_ring() or hands.covers():
+		return
+	_hide_banner()
+	driver_seat.opened({})
+
+
 func open_app(app_id: String, what := {}) -> void:
+	if driver_seat != null:
+		driver_seat.hide()
 	## The game's own reminder points at a conversation without being one of its messages.
 	if what.has("at"):
 		notices = notices.filter(func(notice: Dictionary) -> bool: return not notice.get("stall", false))
@@ -727,6 +755,8 @@ func open_app(app_id: String, what := {}) -> void:
 	if locked:
 		lock.ask_passcode({"app": app_id}.merged(what))
 		return
+	if run is DormRun and what.get("record") == "watch_finder":
+		run.finder_notice_read = true
 	if shades.any_open():
 		shades.close()
 	clear_notices(app_id, what.get("thread", ""))
@@ -775,7 +805,7 @@ func open_app(app_id: String, what := {}) -> void:
 
 
 func _warm_lists() -> void:
-	if CaseFile.current.id == CaseShelf.FREE_ID:
+	if AdSlot.enabled_for(CaseFile.current.id):
 		Ads.warm_lists()
 
 
@@ -938,6 +968,8 @@ class Banner:
 
 
 func _show_banner(notice: Dictionary) -> void:
+	if driver_seat != null and driver_seat.visible:
+		return
 	if guide.showing():
 		## A reminder is already in the notification list, and the guide says more.
 		if bool(notice.get("stall", false)):
@@ -1152,7 +1184,8 @@ func _active_pad() -> LockPad:
 	if locked:
 		return lock.pad if lock.stage == LockScreen.Stage.PASSCODE else null
 	if front != "" and not cards[front].view.pages.is_empty():
-		return cards[front].view.pages.back().get_meta("pad", null)
+		var page: TouchArea = cards[front].view.pages.back()
+		return page.get_meta("pad") if page.has_meta("pad") else null
 	return null
 
 
@@ -1232,6 +1265,17 @@ func _claim(total: Vector2) -> void:
 	_mode = Mode.DEAD
 	var upright := absf(total.y) > absf(total.x)
 	var modal := phone_call.visible or ending.visible or alert.visible or hint_ad.visible
+	if driver_seat != null and driver_seat.visible and not modal:
+		if _from.y > Ui.H - HOME_EDGE and total.y < 0.0 and upright:
+			_mode = Mode.DRIVER
+			return
+		for area in _chain:
+			if is_instance_valid(area) and area.wants(total):
+				_area = area
+				_mode = Mode.AREA
+				area.drag_begin(_from)
+				return
+		return
 	if not modal:
 		if _from.y > Ui.H - HOME_EDGE and total.y < 0.0 and upright:
 			_mode = _home_mode()
@@ -1243,6 +1287,9 @@ func _claim(total: Vector2) -> void:
 		if not locked and front != "" and not switching and _from.x < 26.0 and total.x > 0.0 and not upright and cards[front].view.pages.size() > 1:
 			_mode = Mode.BACK
 			return
+	if not modal and driver_seat != null and not locked and not switching and not shades.any_open() and _from.x < 26.0 and total.x > 0.0 and not upright:
+		_mode = Mode.DRIVER
+		return
 	for area in _chain:
 		if is_instance_valid(area) and area.wants(total):
 			_area = area
@@ -1308,6 +1355,11 @@ func _up() -> void:
 			lock.lift_end(-total.y, _speed.y)
 		Mode.BACK:
 			cards[front].view.swipe_back_end(total.x, _speed.x)
+		Mode.DRIVER:
+			if driver_seat.visible:
+				driver_seat.hide()
+			elif total.x >= 55.0:
+				open_driver()
 	_area = null
 	_chain.clear()
 	_redraw_stale()

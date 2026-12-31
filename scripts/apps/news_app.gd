@@ -75,7 +75,8 @@ func _front() -> void:
 			y = _rows_of(items.filter(func(item: Dictionary) -> bool: return item.get("near", false)), y)
 		2:
 			y = _rows_of(items.filter(func(item: Dictionary) -> bool: return item.has("saved")), y, "saved")
-			y = _reading_note(y)
+			if _pocket.has("draft"):
+				y = _reading_note(y)
 	_pan.set_extent(maxf(y + 44.0, Ui.H + 1.0))
 
 
@@ -96,17 +97,27 @@ func _main_tab(items: Array, y: float) -> float:
 			Ui.panel(band, Rect2(Ui.W - 58, 25, 9, 9), Color.WHITE, 4.5)
 		y += 70.0
 	var plain := items.filter(func(each: Dictionary) -> bool: return not each.get("flash", false))
+	if plain.is_empty():
+		return y
 	y = _hero(plain[0], y)
+	if _pocket.get("compact_feed", false):
+		y = _rows_of(plain.slice(1, 3), y)
+		y = _feed_ad(y)
+		return _rows_of(plain.slice(3), y)
 	y = _rows_of(plain.slice(1, 5), y)
 	y = _luck(y)
 	## Between the fortune and the ranking, away from the breaking news and from the stories that lead to other cases.
-	if AdSlot.wanted(os, self):
-		AdSlot.make(_content, os, self, Rect2(16, y, Ui.W - 32, AdSlot.TALL), 54.0, 16.0, 16.0, TINT)
-		y += AdSlot.TALL + 12.0
+	y = _feed_ad(y)
 	y = _ranking(items, y)
 	y = _rows_of(plain.slice(5), y)
 	return y
 
+
+func _feed_ad(y: float) -> float:
+	if not AdSlot.wanted(os, self):
+		return y
+	AdSlot.make(_content, os, self, Rect2(16, y, Ui.W - 32, AdSlot.TALL), 54.0, 16.0, 16.0, TINT)
+	return y + AdSlot.TALL + 12.0
 
 func _hero(item: Dictionary, y: float) -> float:
 	var node := Ui.touch(_content, Rect2(16, y, Ui.W - 32, 20), _read.bind(item))

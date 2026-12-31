@@ -1,5 +1,7 @@
 class_name TaxiStory
 extends StoryDirector
+
+const RELATION_QUESTION := "서류에 적어야 해서요. 임지안 씨하고는 어떤 관계십니까?"
 ## 010-****-9012 comes for the phone. 010-****-7741 asks for it from Mangwon.
 
 enum Step { TEXTS, COME, SILENCE, ARRIVE, DONE }
@@ -7,31 +9,207 @@ enum Step { TEXTS, COME, SILENCE, ARRIVE, DONE }
 const NEVER := -1
 
 
-## The lock lights on the notices already there. Jian writes only after the call.
 func start() -> void:
-	later(3.0, _wake_for_the_night)
+	_call_armed = true
+	later(0.6, _preview_driver_log)
+	later(4.6, _try_call)
 
 
-func _wake_for_the_night() -> void:
-	if os.locked and os.lock.asleep:
-		os.lock.wake()
-		os.lock.refresh()
+func _preview_driver_log() -> void:
+	if os.driver_seat != null:
+		os.driver_seat.preview()
+		later(3.8, _dismiss_driver_log)
+
+
+func _dismiss_driver_log() -> void:
+	if os.driver_seat != null:
+		os.driver_seat.dismiss_preview()
+
+
+const REPORT_WORDS := "(나) 상수동 오피스텔 402호에 사람이 쓰러져 있을 수 있습니다."
+
+
+func driver_line_confirmed(index: int) -> void:
+	if index == 3:
+		later(1.5, _offer_driver_report)
+	progressed()
+
+
+func _offer_driver_report() -> void:
+	if run.report_made or run.morning or run.ending_id != "":
+		return
+	if not os.can_ring() or os.paper.showing:
+		later(1.0, _offer_driver_report)
+		return
+	os.paper.lay({"title": "402호 신고", "office": "상수동 오피스텔",
+		"foot": "402호에 사람이 쓰러져 있을 수 있습니다. 먼저 알려야 합니다.", "button": "119에 연락하기"})
+	os.paper.pressed_button.connect(_dial_driver_report, CONNECT_ONE_SHOT)
+
+
+func _dial_driver_report() -> void:
+	os.paper.take_away()
+	run.log_call("119", "발신")
+	os.phone_call.closed.connect(_driver_report_closed, CONNECT_ONE_SHOT)
+	os.phone_call.speak_to("119", ["네, 119입니다. 어디세요?", REPORT_WORDS,
+		"신고자분은 지금 현장에 계세요?", "(나) 아니요. 택시 안입니다.", "바로 보내겠습니다. 이 번호로 다시 연락드릴게요."])
+
+
+func _driver_report_closed() -> void:
+	if REPORT_WORDS not in os.phone_call.said:
+		later(1.0, _offer_driver_report)
+		return
+	run.report_made = true
+	progressed()
+
+
+func thread_seen(tid: String) -> void:
+	super(tid)
+	if tid == "ondam" and os.is_reading(tid):
+		run.bank_return_read = true
+	if tid == "sister" and os.is_reading(tid):
+		if run.thread_by_id(tid)["messages"].any(func(entry: Dictionary) -> bool: return entry["text"].contains("제 우산")):
+			pocket_seen("driver:first_call")
+
+
+func resume() -> void:
+	super()
+	if run.morning and run.ending_id == CaseFile.current.continues:
+		run.engine_off = true
+		progressed()
+	elif not run.morning and run.ending_id == "" and run.driver_lines.size() == 4 and not run.report_made and not is_coming(_offer_driver_report):
+		later(1.0, _offer_driver_report)
+
+
+func _begin_morning() -> void:
+	super()
+	progressed()
+
+
+func _offer_choice() -> void:
+	if StoryClock.total() < 23 * 1440 + 235:
+		StoryClock.skip_to([23, 3, 55])
+	super()
+
+
+func _ask_morning() -> void:
+	if StoryClock.total() < 23 * 1440 + 470:
+		StoryClock.skip_to([23, 7, 50])
+	message("detective", "하린 씨 책상에 ‘아침에 낼 것, 9월 22일 영상’이라고 적힌 쪽지가 있었습니다. 봉투는 없습니다. 그날 조수석에 있던 사람이 말해 주지 않으면 사고는 지금 적힌 이름 그대로 남습니다.")
+	os.hear("(지안) 기사님. 저 이제 어디로 가야 돼요?")
+	super()
+
+
+func _own_beat(beat: Array) -> bool:
+	match beat[1]:
+		"taxi_engine_off":
+			run.engine_off = true
+			os.sound.stop_song()
+			os.sound.play("switch", -8.0)
+			os.hear("[시동과 와이퍼가 멈춘다. 빗소리만 남는다.]")
+		"taxi_reserved_message":
+			if not run.reservation_delivered:
+				run.reservation_delivered = true
+				message("harin", "일어났어? 혼자 가면 무섭잖아. 오늘 같이 가 줄게. 택시비는 내가 낸다.")
+				run.thread_by_id("harin")["messages"].back()["scheduled"] = "12월 22일 23:10에 예약한 메시지"
+				os.open_app("messages", {"thread": "harin"})
+		"taxi_unlock_notice":
+			os.notify({"app": "settings", "title": "02:39 · 어젯밤 알림", "body": "화면 잠금 암호가 꺼졌습니다."})
+		"taxi_insurance_update":
+			run.correction_received = true
+			os.refresh_app("mail")
+			os.notify({"app": "mail", "title": "다온손해보험", "body": "운전자 정정 요청이 접수되었습니다. 상태: 확인 중", "mail": "insurance_correction"})
+		"taxi_final_reply":
+			run.send_reply("detective", "방금 내린 손님입니다.", StoryClock.clock_text())
+			os.open_app("messages", {"thread": "detective"})
+		"taxi_show_insurance":
+			os.open_app("mail", {"mail": "insurance"})
+		"taxi_delete_voicemail":
+			run.voicemail_erased = true
+			run.pocket_read.erase("voicemail:night")
+			run.pocket_read.erase("voicemail:clear")
+			os.open_app("voicemail")
+		"taxi_delete_chat":
+			run.restored_chat_erased = true
+			run.cloud_read.erase("vault")
+			run.pocket_read.erase("taxi:restored_chat")
+			os.open_app("photos", {"album": "deleted"})
+		"taxi_look_at_note":
+			os.open_app("notes", {"note": "leave"})
+		"taxi_overwritten":
+			run.footage_overwritten = true
+			os.driver_seat.show_overwritten()
+	return true
+
+
+func _long_beat(beat: Array) -> bool:
+	match beat[1]:
+		"taxi_headlights":
+			if run.headlights_progress >= 1.0:
+				_next_beat()
+				return true
+			var view := TaxiHeadlights.new()
+			os.add_child(view)
+			os.move_child(view, os.ending.get_index())
+			view.setup(run)
+			view.finished.connect(func() -> void:
+				view.queue_free()
+				_next_beat(), CONNECT_ONE_SHOT)
+			return true
+		"taxi_relation_call":
+			if not os.can_ring():
+				later(1.0, _beat.bind(run.scene_step))
+				return true
+			place_call("남 형사", [RELATION_QUESTION], _relation_call_closed)
+			return true
+	return false
+
+
+func _relation_call_closed(accepted: bool) -> void:
+	if not accepted or run.call_cut:
+		message("detective", RELATION_QUESTION)
+	_next_beat()
+
+
+func _show_card(kind: String) -> void:
+	if os.driver_seat != null:
+		os.driver_seat.hide()
+	super(kind)
+
+
+func _lead_in() -> void:
+	if run.inquiry_moment == "morning" and run.inquiry_step == 1:
+		os.hear("(지안) 하린이라고 떠 있네요. …저 눈 감고 있었어요.")
+		if not run.voicemail_clear:
+			later(5.5, _ask_for_voicemail)
+		later(10.0, _ask_step)
+		return
+	super()
+
+
+func inquiry_closed(moment: String) -> void:
+	if moment == "morning":
+		message("detective", "임도경 씨는 지금 저희 서 1층에 앉아 있습니다. 임지안 씨는 이제 피의자가 아닙니다.")
+		os.hear("(지안) 언니가 늦었다고 했어요. 제가 어떻게 안 믿어요.")
+
+
+func _ask_for_voicemail() -> void:
+	os.hear("(지안) 음성 메시지도 와 있던데요. 기사님이 한번 들어 봐 주실래요?")
 
 
 func photo_seen(pid: String) -> void:
 	run.photo_marks(pid)
 	super(pid)
 	_refresh_questions()
-	_watch()
 
 
 func note_opened() -> void:
 	super()
 	_refresh_questions()
-	_watch()
 
 
 func call_finished(accepted: bool) -> void:
+	if accepted and run.heard.any(func(line: String) -> bool: return line.contains("제 우산")):
+		pocket_seen("driver:first_call")
 	super(accepted)
 	later(5.0, _watch)
 
@@ -136,7 +314,7 @@ func _arrive() -> void:
 	message("unknown", TaxiCase.HERE)
 	var close := TaxiCase.SISTER_CLOSE if run.expose_truth else "기사님, 지금 어디세요? 망원 골목으로 오고 계시죠?"
 	later(1.6, message.bind("sister", close))
-	os.notify({"app": "map", "title": "위치 공유", "body": "임도경 님의 위치가 망원동을 출발해 합정 방면으로 이동 중입니다."})
+
 	progressed()
 
 
@@ -159,20 +337,24 @@ func _wait_in_the_morning(now: int) -> void:
 
 ## Contradiction questions appear only after the matching record has been opened.
 func _refresh_questions() -> void:
-	if run.choice_offered or run.morning or run.ending_id != "":
+	if run.choice_offered or run.morning or run.ending_id != "" or not run.call_handled:
 		return
-	var thread: Dictionary = run.thread_by_id("sister")
+	var thread := run.thread_by_id("sister")
 	if thread.is_empty():
 		return
 	var next: Array = []
-	if not _said("sister", TaxiCase.SAFE_REPLY["label"]):
+	var earned := [
+		{"label": "합정에서 내려 드렸는데요.", "answer": "네? 아… 내려서 망원까지 걸어왔어요. 제가 정신이 없어서요."},
+		{"label": "제 차에 우산은 없었어요.", "answer": "아, 우산은 안 가져왔나 봐요. 폰만 가져다 주세요."},
+		{"label": "제가 태운 분은 임지안 씨였어요.", "answer": "…그분 이름까지 보셨어요? 기사님. 지금은 제 말을 들어 주세요."},
+		{"label": "임도경 씨죠.", "answer": "번호까지 보셨구나. 저는 지안이 언니예요.", "expose": true},
+	]
+	for i in range(mini(earned.size(), run.driver_lines.size()) - 1, -1, -1):
+		if not _said("sister", earned[i]["label"]):
+			next.append(earned[i])
+	if next.size() < 3 and not _said("sister", TaxiCase.SAFE_REPLY["label"]):
 		next.append(TaxiCase.SAFE_REPLY.duplicate(true))
-	if run.saw_face and not _said("sister", TaxiCase.NAME_REPLY["label"]):
-		next.append(TaxiCase.NAME_REPLY.duplicate(true))
-	if (run.saw_dash or run.saw_hapjeong) and not _said("sister", TaxiCase.DROP_REPLY["label"]):
-		next.append(TaxiCase.DROP_REPLY.duplicate(true))
-	if run.note_opened and run.saw_chat and not _said("sister", TaxiCase.EXPOSE_REPLY["label"]):
-		next.append(TaxiCase.EXPOSE_REPLY.duplicate(true))
+	next = next.slice(0, 3)
 	if _same_labels(thread["replies"], next):
 		return
 	thread["replies"] = next
@@ -197,17 +379,7 @@ func _same_labels(have: Array, want: Array) -> bool:
 
 ## Location sharing stays on, so opening a hidden record draws a text.
 func _watch() -> void:
-	if not run.call_handled or run.ending_id != "" or run.morning or os.phone_call.visible:
+	if run.shared_watch or not run.call_handled or run.ending_id != "" or run.morning:
 		return
-	if not run.shared_watch and (run.hidden_seen or run.saw_chat or run.note_opened):
-		run.shared_watch = true
-		os.notify({"app": "settings", "title": "위치 공유", "body": "임도경 님과 위치 공유 중 · 현재 합정"})
-	if run.hidden_seen and not run.watched_hidden:
-		run.watched_hidden = true
-		later(2.2, type_message.bind("sister", TaxiCase.SAW_HIDDEN))
-	if run.saw_chat and not run.watched_chat:
-		run.watched_chat = true
-		later(2.6, type_message.bind("sister", TaxiCase.SAW_CHAT))
-	if run.note_opened and not run.watched_note:
-		run.watched_note = true
-		later(2.4, type_message.bind("sister", TaxiCase.SAW_NOTE))
+	run.shared_watch = true
+	os.notify({"app": "settings", "title": "위치 공유", "body": "위치 공유 중 · 현재 합정"})
