@@ -1,29 +1,32 @@
 diff --git a/platforms/ios/src/ads/PoingGodotAdMob.h b/platforms/ios/src/ads/PoingGodotAdMob.h
-index 1668ecc..caf7c81 100644
+index 1668ecc..0401971 100644
 --- a/platforms/ios/src/ads/PoingGodotAdMob.h
 +++ b/platforms/ios/src/ads/PoingGodotAdMob.h
-@@ -57,6 +57,8 @@ public:
+@@ -57,6 +57,10 @@ public:
      void disable_sdk_crash_reporting();
      String get_platform_version();
      void open_ad_inspector();
 +    int get_tracking_status();
 +    void request_tracking();
++    int get_charging();
++    bool share_image(String path);
  
      static PoingGodotAdMob *get_singleton();
  
 diff --git a/platforms/ios/src/ads/PoingGodotAdMob.mm b/platforms/ios/src/ads/PoingGodotAdMob.mm
-index 70b8044..e045f1c 100644
+index 70b8044..d3f579c 100644
 --- a/platforms/ios/src/ads/PoingGodotAdMob.mm
 +++ b/platforms/ios/src/ads/PoingGodotAdMob.mm
-@@ -21,6 +21,7 @@
+@@ -21,6 +21,8 @@
  // SOFTWARE.
  
  #import "PoingGodotAdMob.h"
 +#import <AppTrackingTransparency/AppTrackingTransparency.h>
++#import <UIKit/UIKit.h>
  
  PoingGodotAdMob *PoingGodotAdMob::instance = NULL;
  
-@@ -189,7 +190,30 @@ void PoingGodotAdMob::open_ad_inspector() {
+@@ -189,7 +191,61 @@ void PoingGodotAdMob::open_ad_inspector() {
      }];
  }
  
@@ -47,7 +50,38 @@ index 70b8044..e045f1c 100644
 +    emit_signal("on_tracking_answered", 3);
 +}
 +
++// 1 while the phone is on a charger, 0 on battery, -1 when iOS does not say. Nothing is stored or sent.
++int PoingGodotAdMob::get_charging() {
++    UIDevice *device = [UIDevice currentDevice];
++    device.batteryMonitoringEnabled = YES;
++    switch (device.batteryState) {
++        case UIDeviceBatteryStateCharging:
++        case UIDeviceBatteryStateFull:
++            return 1;
++        case UIDeviceBatteryStateUnplugged:
++            return 0;
++        default:
++            return -1;
++    }
++}
++
++// Opens the share sheet for one image file. False when there is nothing to share or nowhere to show it.
++bool PoingGodotAdMob::share_image(String path) {
++    UIImage *image = [UIImage imageWithContentsOfFile:[NSString stringWithUTF8String:path.utf8().get_data()]];
++    UIViewController *rootViewController = [UIApplication sharedApplication].keyWindow.rootViewController;
++    if (image == nil || rootViewController == nil) {
++        return false;
++    }
++    UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:@[image] applicationActivities:nil];
++    sheet.popoverPresentationController.sourceView = rootViewController.view;
++    sheet.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(rootViewController.view.bounds), CGRectGetMaxY(rootViewController.view.bounds), 1, 1);
++    [rootViewController presentViewController:sheet animated:YES completion:nil];
++    return true;
++}
++
  void PoingGodotAdMob::_bind_methods() {
++    ClassDB::bind_method(D_METHOD("get_charging"), &PoingGodotAdMob::get_charging);
++    ClassDB::bind_method(D_METHOD("share_image", "path"), &PoingGodotAdMob::share_image);
 +    ADD_SIGNAL(MethodInfo("on_tracking_answered", PropertyInfo(Variant::INT, "status")));
 +    ClassDB::bind_method(D_METHOD("get_tracking_status"), &PoingGodotAdMob::get_tracking_status);
 +    ClassDB::bind_method(D_METHOD("request_tracking"), &PoingGodotAdMob::request_tracking);

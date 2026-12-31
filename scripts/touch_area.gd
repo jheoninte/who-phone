@@ -5,6 +5,8 @@ extends Control
 
 signal tapped
 signal tapped_at(pos: Vector2)
+## How much two fingers have spread since they came down. 1 means not at all.
+signal pinched(spread: float)
 
 enum Claims { NONE, HORIZONTAL, VERTICAL, BOTH }
 enum Feedback { NONE, FADE, SHADE }
@@ -12,6 +14,8 @@ enum Feedback { NONE, FADE, SHADE }
 var claims := Claims.NONE
 var tappable := true
 var sealed := false
+## Two fingers on this target belong to it instead of to the page.
+var pinchable := false
 var feedback := Feedback.FADE
 ## Passcode keys take the digit on touch-down and keep it if the finger drifts.
 var commits_on_press := false
@@ -25,6 +29,7 @@ var _shade := 0.0:
 		_shade = value
 		queue_redraw()
 var _feel: Tween
+var _spread := 1.0
 
 
 func _init() -> void:
@@ -71,6 +76,21 @@ func drag(_total: Vector2, _step: Vector2) -> void:
 
 
 func drag_end(_total: Vector2, _velocity: Vector2) -> void:
+	pass
+
+
+func pinch_begin() -> void:
+	_spread = 1.0
+	pinched.emit(1.0)
+
+
+## focus is the point between the fingers in this target's own space, last is where it was before.
+func pinch_move(_focus: Vector2, _last: Vector2, factor: float) -> void:
+	_spread *= factor
+	pinched.emit(_spread)
+
+
+func pinch_end() -> void:
 	pass
 
 

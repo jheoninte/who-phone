@@ -1,0 +1,440 @@
+diff --git a/platforms/ios/src/ads/PoingGodotAdMobModule.h b/platforms/ios/src/ads/PoingGodotAdMobModule.h
+index ef4b0e53..1e38f513 100644
+--- a/platforms/ios/src/ads/PoingGodotAdMobModule.h
++++ b/platforms/ios/src/ads/PoingGodotAdMobModule.h
+@@ -32,6 +32,7 @@
+ #include "PoingGodotAdMobConsentInformation.h"
+ #include "PoingGodotAdMobAppOpenAd.h"
+ #include "PoingGodotAdMobNativeOverlayAd.h"
++#include "PoingGodotAdMobNativeCell.h"
+ #include "PoingGodotAdMobUserMessagingPlatform.h"
+ 
+ void register_poing_godot_admob_ads_types();
+diff --git a/platforms/ios/src/ads/PoingGodotAdMobModule.mm b/platforms/ios/src/ads/PoingGodotAdMobModule.mm
+index 0a4abb88..d2e56fc5 100644
+--- a/platforms/ios/src/ads/PoingGodotAdMobModule.mm
++++ b/platforms/ios/src/ads/PoingGodotAdMobModule.mm
+@@ -32,6 +32,7 @@ PoingGodotAdMobRewardedAd *poing_godot_admob_rewarded_ad;
+ PoingGodotAdMobRewardedInterstitialAd *poing_godot_admob_rewarded_interstitial_ad;
+ PoingGodotAdMobAppOpenAd *poing_godot_admob_app_open_ad;
+ PoingGodotAdMobNativeOverlayAd *poing_godot_admob_native_overlay_ad;
++PoingGodotAdMobNativeCell *poing_godot_admob_native_cell;
+ PoingGodotAdMobConsentInformation *poing_godot_admob_consent_information;
+ PoingGodotAdMobUserMessagingPlatform *poing_godot_admob_user_messaging_platform;
+ 
+@@ -59,6 +60,9 @@ void register_poing_godot_admob_ads_types() {
+ 
+     poing_godot_admob_native_overlay_ad = memnew(PoingGodotAdMobNativeOverlayAd);
+     Engine::get_singleton()->add_singleton(Engine::Singleton("PoingGodotAdMobNativeOverlayAd", poing_godot_admob_native_overlay_ad));
++
++    poing_godot_admob_native_cell = memnew(PoingGodotAdMobNativeCell);
++    Engine::get_singleton()->add_singleton(Engine::Singleton("PoingGodotAdMobNativeCell", poing_godot_admob_native_cell));
+     
+     poing_godot_admob_consent_information = memnew(PoingGodotAdMobConsentInformation);
+     Engine::get_singleton()->add_singleton(Engine::Singleton("PoingGodotAdMobConsentInformation", poing_godot_admob_consent_information));
+@@ -92,6 +96,9 @@ void unregister_poing_godot_admob_ads_types() {
+     if (poing_godot_admob_native_overlay_ad) {
+         memdelete(poing_godot_admob_native_overlay_ad);
+     }
++    if (poing_godot_admob_native_cell) {
++        memdelete(poing_godot_admob_native_cell);
++    }
+     if (poing_godot_admob_consent_information) {
+         memdelete(poing_godot_admob_consent_information);
+     }
+diff --git a/platforms/ios/src/ads/PoingGodotAdMobNativeCell.h b/platforms/ios/src/ads/PoingGodotAdMobNativeCell.h
+new file mode 100644
+index 00000000..0df54ea6
+--- /dev/null
++++ b/platforms/ios/src/ads/PoingGodotAdMobNativeCell.h
+@@ -0,0 +1,32 @@
++// Added by who-phone. A native ad drawn as one row of a list that Godot scrolls.
++
++#ifndef PoingGodotAdMobNativeCell_h
++#define PoingGodotAdMobNativeCell_h
++
++#include "core/object/class_db.h"
++#include "core/object/object.h"
++#import <Foundation/Foundation.h>
++
++@class NativeCell;
++
++class PoingGodotAdMobNativeCell : public Object {
++    GDCLASS(PoingGodotAdMobNativeCell, Object);
++
++    static PoingGodotAdMobNativeCell *instance;
++    static void _bind_methods();
++
++    NSMutableDictionary<NSString *, NativeCell *> *cells;
++
++public:
++    void load_ad(String slot, String ad_unit_id);
++    void place(String slot, Rect2 row, Rect2 window, Dictionary style);
++    void hide(String slot);
++    void drop(String slot);
++
++    static PoingGodotAdMobNativeCell *get_singleton();
++
++    PoingGodotAdMobNativeCell();
++    ~PoingGodotAdMobNativeCell();
++};
++
++#endif /* PoingGodotAdMobNativeCell_h */
+diff --git a/platforms/ios/src/ads/PoingGodotAdMobNativeCell.mm b/platforms/ios/src/ads/PoingGodotAdMobNativeCell.mm
+new file mode 100644
+index 00000000..a6af10da
+--- /dev/null
++++ b/platforms/ios/src/ads/PoingGodotAdMobNativeCell.mm
+@@ -0,0 +1,69 @@
++// Added by who-phone. A native ad drawn as one row of a list that Godot scrolls.
++
++#import "PoingGodotAdMobNativeCell.h"
++#import "adformats/NativeCell.h"
++
++PoingGodotAdMobNativeCell *PoingGodotAdMobNativeCell::instance = NULL;
++
++static NSString *slot_name(const String &slot) {
++    return [NSString stringWithUTF8String:slot.utf8().get_data()];
++}
++
++PoingGodotAdMobNativeCell::PoingGodotAdMobNativeCell() {
++    instance = this;
++    cells = [NSMutableDictionary dictionary];
++}
++
++PoingGodotAdMobNativeCell::~PoingGodotAdMobNativeCell() {
++    for (NSString *name in cells) {
++        [cells[name] drop];
++    }
++    cells = nil;
++    if (instance == this) {
++        instance = NULL;
++    }
++}
++
++PoingGodotAdMobNativeCell *PoingGodotAdMobNativeCell::get_singleton() {
++    return instance;
++}
++
++void PoingGodotAdMobNativeCell::_bind_methods() {
++    ClassDB::bind_method(D_METHOD("load_ad", "slot", "ad_unit_id"), &PoingGodotAdMobNativeCell::load_ad);
++    ClassDB::bind_method(D_METHOD("place", "slot", "row", "window", "style"), &PoingGodotAdMobNativeCell::place);
++    ClassDB::bind_method(D_METHOD("hide", "slot"), &PoingGodotAdMobNativeCell::hide);
++    ClassDB::bind_method(D_METHOD("drop", "slot"), &PoingGodotAdMobNativeCell::drop);
++
++    ADD_SIGNAL(MethodInfo("on_native_cell_loaded", PropertyInfo(Variant::STRING, "slot")));
++    ADD_SIGNAL(MethodInfo("on_native_cell_failed_to_load", PropertyInfo(Variant::STRING, "slot"), PropertyInfo(Variant::INT, "code")));
++}
++
++void PoingGodotAdMobNativeCell::load_ad(String slot, String ad_unit_id) {
++    NSString *name = slot_name(slot);
++    [cells[name] drop];
++    NativeCell *cell = [[NativeCell alloc] initWithSlot:name];
++    cells[name] = cell;
++    [cell loadWithAdUnitId:[NSString stringWithUTF8String:ad_unit_id.utf8().get_data()]];
++}
++
++// Both rects are fractions of the game view, so points and pixels never mix.
++void PoingGodotAdMobNativeCell::place(String slot, Rect2 row, Rect2 window, Dictionary style) {
++    CGRect rowRect = CGRectMake(row.position.x, row.position.y, row.size.x, row.size.y);
++    CGRect windowRect = CGRectMake(window.position.x, window.position.y, window.size.x, window.size.y);
++    [cells[slot_name(slot)] placeRow:rowRect
++                              window:windowRect
++                                wide:(CGFloat)(double)style["wide"]
++                               inset:(CGFloat)(double)style["inset"]
++                              radius:(CGFloat)(double)style["radius"]
++                                tint:(int)style["tint"]];
++}
++
++void PoingGodotAdMobNativeCell::hide(String slot) {
++    [cells[slot_name(slot)] hide];
++}
++
++void PoingGodotAdMobNativeCell::drop(String slot) {
++    NSString *name = slot_name(slot);
++    [cells[name] drop];
++    [cells removeObjectForKey:name];
++}
+diff --git a/platforms/ios/src/ads/adformats/NativeCell.h b/platforms/ios/src/ads/adformats/NativeCell.h
+new file mode 100644
+index 00000000..cc44f53f
+--- /dev/null
++++ b/platforms/ios/src/ads/adformats/NativeCell.h
+@@ -0,0 +1,20 @@
++// Added by who-phone. A native ad drawn as one row of a list that Godot scrolls.
++
++#ifndef NativeCell_h
++#define NativeCell_h
++
++#import <Foundation/Foundation.h>
++#import <UIKit/UIKit.h>
++#import <GoogleMobileAds/GoogleMobileAds.h>
++
++@interface NativeCell : NSObject <GADNativeAdLoaderDelegate>
++
++- (instancetype)initWithSlot:(NSString *)slot;
++- (void)loadWithAdUnitId:(NSString *)adUnitId;
++- (void)placeRow:(CGRect)row window:(CGRect)window wide:(CGFloat)wide inset:(CGFloat)inset radius:(CGFloat)radius tint:(int)tint;
++- (void)hide;
++- (void)drop;
++
++@end
++
++#endif /* NativeCell_h */
+diff --git a/platforms/ios/src/ads/adformats/NativeCell.mm b/platforms/ios/src/ads/adformats/NativeCell.mm
+new file mode 100644
+index 00000000..cc06c2b4
+--- /dev/null
++++ b/platforms/ios/src/ads/adformats/NativeCell.mm
+@@ -0,0 +1,251 @@
++// Added by who-phone. A native ad drawn as one row of a list that Godot scrolls.
++//
++// The row sits in a window that clips it where the game's bars are. Both are children of the game's own view and
++// handle no touches themselves, so a drag that starts on the ad reaches Godot and scrolls the list. A tap on an
++// asset goes to the ad SDK.
++
++#import "NativeCell.h"
++#import "../PoingGodotAdMobNativeCell.h"
++#import "../helpers/WindowHelper.h"
++
++static const CGFloat kMediaSide = 130.0;
++
++static UIColor *colorOf(int rgb) {
++    return [UIColor colorWithRed:((rgb >> 16) & 0xff) / 255.0 green:((rgb >> 8) & 0xff) / 255.0 blue:(rgb & 0xff) / 255.0 alpha:1.0];
++}
++
++static UIView *findGameView(UIView *view) {
++    Class gameClass = NSClassFromString(@"GDTView");
++    if (view == nil || gameClass == nil) {
++        return nil;
++    }
++    if ([view isKindOfClass:gameClass]) {
++        return view;
++    }
++    for (UIView *child in view.subviews) {
++        UIView *found = findGameView(child);
++        if (found) {
++            return found;
++        }
++    }
++    return nil;
++}
++
++@implementation NativeCell {
++    NSString *_slot;
++    GADAdLoader *_loader;
++    GADNativeAd *_ad;
++    UIView *_window;
++    GADNativeAdView *_row;
++    GADMediaView *_media;
++    UIImageView *_icon;
++    UILabel *_name;
++    UILabel *_badge;
++    UILabel *_headline;
++    UILabel *_action;
++    UILabel *_arrow;
++    CGSize _laidOut;
++}
++
++- (instancetype)initWithSlot:(NSString *)slot {
++    if ((self = [super init])) {
++        _slot = [slot copy];
++    }
++    return self;
++}
++
++- (void)loadWithAdUnitId:(NSString *)adUnitId {
++    GADNativeAdViewAdOptions *choices = [[GADNativeAdViewAdOptions alloc] init];
++    choices.preferredAdChoicesPosition = GADAdChoicesPositionTopRightCorner;
++    GADNativeAdMediaAdLoaderOptions *shape = [[GADNativeAdMediaAdLoaderOptions alloc] init];
++    shape.mediaAspectRatio = GADMediaAspectRatioSquare;
++    GADVideoOptions *video = [[GADVideoOptions alloc] init];
++    video.startMuted = YES;
++    _loader = [[GADAdLoader alloc] initWithAdUnitID:adUnitId
++                                rootViewController:[WindowHelper getCurrentRootViewController]
++                                           adTypes:@[ GADAdLoaderAdTypeNative ]
++                                           options:@[ choices, shape, video ]];
++    _loader.delegate = self;
++    [_loader loadRequest:[GADRequest request]];
++}
++
++- (void)adLoader:(GADAdLoader *)adLoader didReceiveNativeAd:(GADNativeAd *)nativeAd {
++    if (adLoader != _loader) {
++        return;
++    }
++    _ad = nativeAd;
++    PoingGodotAdMobNativeCell *plugin = PoingGodotAdMobNativeCell::get_singleton();
++    if (plugin) {
++        plugin->emit_signal("on_native_cell_loaded", String::utf8([_slot UTF8String]));
++    }
++}
++
++- (void)adLoader:(GADAdLoader *)adLoader didFailToReceiveAdWithError:(NSError *)error {
++    if (adLoader != _loader) {
++        return;
++    }
++    PoingGodotAdMobNativeCell *plugin = PoingGodotAdMobNativeCell::get_singleton();
++    if (plugin) {
++        plugin->emit_signal("on_native_cell_failed_to_load", String::utf8([_slot UTF8String]), (int)error.code);
++    }
++}
++
++- (void)placeRow:(CGRect)row window:(CGRect)window wide:(CGFloat)wide inset:(CGFloat)inset radius:(CGFloat)radius tint:(int)tint {
++    if (_ad == nil || wide <= 0.0) {
++        return;
++    }
++    UIView *game = findGameView([WindowHelper getCurrentWindow]);
++    if (game == nil) {
++        game = [WindowHelper getCurrentRootViewController].view;
++    }
++    if (game == nil) {
++        return;
++    }
++    if (_window == nil) {
++        [self build];
++    }
++    if (_window.superview != game) {
++        [game addSubview:_window];
++    }
++    CGSize full = game.bounds.size;
++    CGRect cut = CGRectMake(window.origin.x * full.width, window.origin.y * full.height, window.size.width * full.width, window.size.height * full.height);
++    CGRect frame = CGRectMake(row.origin.x * full.width - cut.origin.x, row.origin.y * full.height - cut.origin.y, row.size.width * full.width, row.size.height * full.height);
++    _window.frame = cut;
++    _row.frame = frame;
++    if (!CGSizeEqualToSize(_laidOut, frame.size)) {
++        _laidOut = frame.size;
++        _row.layer.cornerRadius = radius * frame.size.width / wide;
++        _action.textColor = colorOf(tint);
++        _arrow.textColor = colorOf(tint);
++        [self layOutWithUnit:frame.size.width / wide wide:wide tall:frame.size.height * wide / frame.size.width inset:inset];
++    }
++    _window.hidden = NO;
++}
++
++- (UILabel *)label {
++    UILabel *label = [[UILabel alloc] init];
++    label.userInteractionEnabled = NO;
++    [_row addSubview:label];
++    return label;
++}
++
++- (void)build {
++    _window = [[UIView alloc] init];
++    _window.clipsToBounds = YES;
++    _window.backgroundColor = [UIColor clearColor];
++    _row = [[GADNativeAdView alloc] init];
++    _row.backgroundColor = [UIColor whiteColor];
++    [_window addSubview:_row];
++
++    _icon = [[UIImageView alloc] init];
++    _icon.contentMode = UIViewContentModeScaleAspectFill;
++    _icon.clipsToBounds = YES;
++    _icon.image = _ad.icon.image;
++    _icon.hidden = _ad.icon.image == nil;
++    [_row addSubview:_icon];
++
++    // App install ads have a store in place of an advertiser.
++    _name = [self label];
++    _name.text = _ad.advertiser ?: _ad.store;
++    _name.textColor = colorOf(0x3c3c43);
++
++    _badge = [self label];
++    _badge.text = @"광고";
++    _badge.textAlignment = NSTextAlignmentCenter;
++    _badge.textColor = colorOf(0x55555b);
++    _badge.backgroundColor = colorOf(0xe4e4e9);
++    _badge.clipsToBounds = YES;
++
++    _headline = [self label];
++    _headline.text = _ad.headline;
++    _headline.numberOfLines = 3;
++    _headline.textColor = [UIColor blackColor];
++
++    _action = [self label];
++    _action.text = _ad.callToAction;
++    _action.hidden = _ad.callToAction == nil;
++    _arrow = [self label];
++    _arrow.text = @"›";
++    _arrow.hidden = _action.hidden;
++
++    _media = [[GADMediaView alloc] init];
++    _media.contentMode = UIViewContentModeScaleAspectFit;
++    _media.backgroundColor = colorOf(0xf2f2f7);
++    _media.clipsToBounds = YES;
++    [_row addSubview:_media];
++
++    if (!_icon.hidden) {
++        _row.iconView = _icon;
++    }
++    if (_ad.advertiser) {
++        _row.advertiserView = _name;
++    } else if (_ad.store) {
++        _row.storeView = _name;
++    }
++    _row.headlineView = _headline;
++    if (_ad.callToAction) {
++        _row.callToActionView = _action;
++    }
++    _row.mediaView = _media;
++    _media.mediaContent = _ad.mediaContent;
++}
++
++// Every number is in the game's own units. The media keeps clear of the right edge, where the SDK puts AdChoices.
++- (void)layOutWithUnit:(CGFloat)unit wide:(CGFloat)wide tall:(CGFloat)tall inset:(CGFloat)inset {
++    CGRect (^at)(CGFloat, CGFloat, CGFloat, CGFloat) = ^CGRect(CGFloat x, CGFloat y, CGFloat w, CGFloat h) {
++        return CGRectMake(x * unit, y * unit, w * unit, h * unit);
++    };
++    CGFloat mediaLeft = wide - 24.0 - kMediaSide;
++    CGFloat textWide = mediaLeft - 12.0 - inset;
++    _media.frame = at(mediaLeft, (tall - kMediaSide) * 0.5, kMediaSide, kMediaSide);
++    _media.layer.cornerRadius = 10.0 * unit;
++
++    CGFloat x = inset;
++    if (!_icon.hidden) {
++        _icon.frame = at(x, 13, 24, 24);
++        _icon.layer.cornerRadius = 6.0 * unit;
++        x += 31.0;
++    }
++    CGFloat badgeWide = 32.0;
++    _name.font = [UIFont systemFontOfSize:13.0 * unit weight:UIFontWeightMedium];
++    CGFloat nameWide = 0.0;
++    if (_name.text.length > 0) {
++        nameWide = ceil([_name sizeThatFits:CGSizeMake(CGFLOAT_MAX, 24.0 * unit)].width / unit);
++        nameWide = MIN(nameWide, inset + textWide - x - badgeWide - 6.0);
++        _name.frame = at(x, 13, nameWide, 24);
++        nameWide += 6.0;
++    }
++    _badge.font = [UIFont systemFontOfSize:11.0 * unit weight:UIFontWeightSemibold];
++    _badge.frame = at(x + nameWide, 16, badgeWide, 18);
++    _badge.layer.cornerRadius = 4.0 * unit;
++
++    _headline.font = [UIFont systemFontOfSize:16.0 * unit weight:UIFontWeightSemibold];
++    CGFloat headTall = MIN(ceil([_headline sizeThatFits:CGSizeMake(textWide * unit, CGFLOAT_MAX)].height / unit), 64.0);
++    _headline.frame = at(inset, 44, textWide, headTall);
++
++    _action.font = [UIFont systemFontOfSize:15.0 * unit weight:UIFontWeightSemibold];
++    _arrow.font = _action.font;
++    CGFloat actionWide = MIN(ceil([_action sizeThatFits:CGSizeMake(CGFLOAT_MAX, 26.0 * unit)].width / unit), textWide - 14.0);
++    _action.frame = at(inset, tall - 38, actionWide, 26);
++    _arrow.frame = at(inset + actionWide + 4.0, tall - 38, 10, 26);
++
++    // The SDK wants the ad last, once every asset has its place.
++    if (_row.nativeAd != _ad) {
++        _row.nativeAd = _ad;
++    }
++}
++
++- (void)hide {
++    _window.hidden = YES;
++}
++
++- (void)drop {
++    [_window removeFromSuperview];
++    _window = nil;
++    _row = nil;
++    _ad = nil;
++    _loader.delegate = nil;
++    _loader = nil;
++}
++
++@end

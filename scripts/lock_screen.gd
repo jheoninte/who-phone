@@ -21,6 +21,12 @@ var _pass: Control
 var _sheet: TouchArea
 var _dim: ColorRect
 var _motion: Tween
+var _padlock: Control
+## 0 shut, 1 swung open.
+var _open := 0.0:
+	set(value):
+		_open = value
+		_padlock.queue_redraw()
 
 
 func setup(shell: PhoneShell) -> void:
@@ -47,6 +53,9 @@ func setup(shell: PhoneShell) -> void:
 	_hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 	_pass = Ui.layer(self)
 	_pass.visible = false
+	_padlock = Ui.blank(self, Rect2(Ui.W * 0.5 - 12, 46, 24, 26))
+	_padlock.pivot_offset = Vector2(12, 14)
+	_padlock.draw.connect(_draw_padlock)
 	tapped.connect(func() -> void:
 		if asleep:
 			wake())
@@ -60,13 +69,17 @@ func refresh() -> void:
 	_torch.add_theme_stylebox_override("panel", Ui.box(Color.WHITE if os.torch_on else Color(0.42, 0.45, 0.55, 0.5), 26))
 	_torch_icon.modulate = Color("2b6cff") if os.torch_on else Color.WHITE
 	Ui.clear(_list)
-	var tall := NoticeList.stack(_list, os.notices.slice(0, 5), Ui.W - 24, func(notice: Dictionary) -> void:
+	var shy := CaseFile.current.hide_previews
+	var shown: Array = os.notices.slice(0, 2 if shy else 5)
+	if shy:
+		shown = shown.map(func(notice: Dictionary) -> Dictionary: return notice.merged({"body": "메시지"}, true) if notice["app"] == "messages" and not notice.has("icon") else notice)
+	var tall := NoticeList.stack(_list, shown, Ui.W - 24, func(notice: Dictionary) -> void:
 		if asleep:
 			wake()
 			return
 		ask_passcode(notice))
 	_list.size.y = tall
-	_list.position.y = 712.0 - tall
+	_list.position.y = (728.0 if shy else 712.0) - tall
 
 
 func sleep() -> void:
@@ -77,6 +90,14 @@ func sleep() -> void:
 
 func wake() -> void:
 	asleep = false
+	## The picture settles back while the light comes up, and the clock rises into place.
+	_wall.pivot_offset = size * 0.5
+	_wall.scale = Vector2.ONE * 1.09
+	create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).tween_property(_wall, "scale", Vector2.ONE, 0.9)
+	for part: Label in [_clock, _date]:
+		var home := 92.0 if part == _clock else 76.0
+		part.position.y = home + 12.0
+		create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).tween_property(part, "position:y", home, 0.6)
 	_animate_light(0.0, 1.0, 0.45)
 
 
@@ -93,6 +114,9 @@ func show_cover() -> void:
 	_cover.modulate.a = 1.0
 	modulate.a = 1.0
 	scale = Vector2.ONE
+	_wall.scale = Vector2.ONE
+	_open = 0.0
+	_padlock.modulate.a = 1.0
 	refresh()
 
 
@@ -140,12 +164,21 @@ func back() -> void:
 	_glide(420.0, 0.0, show_cover)
 
 
+## The padlock swings open, the keys drop away towards the viewer, and the home screen comes through the blur.
+const SWING := 0.17
+
 func leave() -> void:
 	if _motion:
 		_motion.kill()
 	_motion = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_motion.tween_property(self, "modulate:a", 0.0, 0.32)
-	_motion.tween_property(self, "scale", Vector2.ONE * 1.08, 0.32)
+	_motion.tween_property(self, "_open", 1.0, SWING + 0.05).set_trans(Tween.TRANS_BACK)
+	_motion.tween_property(_padlock, "modulate:a", 0.0, 0.2).set_delay(SWING + 0.12)
+	if pad != null:
+		pad.pivot_offset = Vector2(Ui.W * 0.5, pad.size.y * 0.45)
+		_motion.tween_property(pad, "scale", Vector2.ONE * 1.16, 0.3).set_delay(SWING * 0.6)
+		_motion.tween_property(pad, "modulate:a", 0.0, 0.18).set_delay(SWING * 0.6)
+	_motion.tween_property(self, "modulate:a", 0.0, 0.34).set_delay(SWING)
+	_motion.tween_property(self, "scale", Vector2.ONE * 1.05, 0.34).set_delay(SWING)
 	_motion.chain().tween_callback(func() -> void:
 		visible = false
 		show_cover())
@@ -170,7 +203,25 @@ func _animate_light(dark: float, extras: float, seconds: float) -> void:
 	fade.tween_property(_list, "modulate:a", maxf(extras, 0.25), seconds)
 
 
+func _draw_padlock() -> void:
+	var ink := Color(1, 1, 1, 0.95)
+	_padlock.draw_style_box(Ui.box(ink, 3), Rect2(5, 12, 14, 11))
+	## The shackle lifts and turns around its right leg.
+	var foot := Vector2(16, 13 - _open * 2.5)
+	_padlock.draw_set_transform(foot, _open * 0.55)
+	_padlock.draw_arc(Vector2(-4, -4), 4.0, PI, TAU, 16, ink, 2.0, true)
+	_padlock.draw_line(Vector2(0, -4), Vector2(0, 1), ink, 2.0, true)
+	_padlock.draw_line(Vector2(-8, -4), Vector2(-8, 0), ink, 2.0, true)
+	_padlock.draw_set_transform(Vector2.ZERO)
+
+
 func _set_lift(distance: float) -> void:
+	var share := ease(clampf(distance / 320.0, 0.0, 1.0), 0.6)
+	if pad != null:
+		## The keys come up from a little further away, behind the leaving clock.
+		pad.pivot_offset = Vector2(Ui.W * 0.5, pad.size.y * 0.5)
+		pad.scale = Vector2.ONE * lerpf(0.9, 1.0, share)
+		pad.position.y = 150.0 + lerpf(46.0, 0.0, share)
 	_cover.position.y = -distance
 	_cover.modulate.a = clampf(1.0 - distance / 300.0, 0.0, 1.0)
 	_pass.modulate.a = clampf(distance / 220.0, 0.0, 1.0)
@@ -190,11 +241,12 @@ func _build_pass() -> void:
 	pad = LockPad.new()
 	_pass.add_child(pad)
 	pad.build("암호 입력", CaseFile.current.passcode, "암호가 틀렸습니다", true, os.sound)
+	pad.decoys = CaseFile.current.decoys.get("lock", {})
 	pad.position.y = 150
 	pad.accepted.connect(os.unlock)
 	pad.rejected.connect(func(count: int) -> void:
 		Analytics.track("unlock_fail", CaseFile.current.id, str(count))
-		if count >= 2:
+		if count >= 2 and not pad.decoys.has(pad.last_try):
 			pad._title.text = "긴급에서 의료 정보를 볼 수 있습니다")
 	Ui.text_button(_pass, "긴급", Rect2(34, 752, 90, 40), Color.WHITE, _open_emergency, 17)
 	Ui.text_button(_pass, "취소", Rect2(Ui.W - 124, 752, 90, 40), Color.WHITE, back, 17)

@@ -5,6 +5,7 @@ extends AppView
 
 func build() -> void:
 	var pocket: Dictionary = CaseFile.current.pockets.get(kind, {"title": HomeScreen.NAMES.get(kind, kind), "rows": []})
+	os.director.pocket_seen(kind)
 	match kind:
 		"music":
 			_music(pocket)
@@ -78,9 +79,43 @@ func _health(pocket: Dictionary) -> void:
 		Ui.label(card, str(stat[0]), Rect2(16, 10, 160, 22), 13, Ui.GRAY, 600)
 		Ui.label(card, str(stat[1]), Rect2(16, 32, 300, 28), 22, Ui.INK, 700)
 	var top := 158.0 + stats.size() * 78.0 + 8.0
+	if pocket.has("chart"):
+		_chart(content, pocket["chart"], top)
+		top += 168.0
 	var y := group(content, top, _rows(pocket), str(pocket.get("footer", "")))
 	made["pan"].set_extent(maxf(y + 36.0, Ui.H + 1.0))
 	push(made["page"])
+
+
+## Steps for each hour of one day. The marked hour stands out.
+func _chart(content: Control, chart: Dictionary, top: float) -> void:
+	var card := Ui.panel(content, Rect2(16, top, Ui.W - 32, 156), Color.WHITE, 14)
+	Ui.label(card, str(chart["title"]), Rect2(16, 10, 300, 22), 13, Ui.GRAY, 600)
+	var bars: Array = chart["bars"]
+	var tallest: int = bars.max()
+	var gap := (card.size.x - 32.0) / bars.size()
+	for i in bars.size():
+		var tall := maxf(82.0 * bars[i] / tallest, 2.0)
+		var marked: bool = i == chart["mark"]
+		Ui.panel(card, Rect2(16 + i * gap, 126 - tall, gap - 3.0, tall), Ui.RED if marked else Color("ffc9b8"), 2)
+		if marked:
+			Ui.label(card, "%d시 %d걸음" % [i, bars[i]], Rect2(card.size.x - 116, 10, 100, 22), 13, Ui.RED, 600, HORIZONTAL_ALIGNMENT_RIGHT)
+	for hour: int in [0, 6, 12, 18]:
+		Ui.label(card, "%d시" % hour, Rect2(16 + hour * gap, 130, 40, 18), 11, Ui.GRAY)
+
+
+## One row opened: an article, a playlist or a calendar entry.
+func _detail(row: Array, back: String) -> void:
+	var node := page(Color.WHITE)
+	var pan := Pan.make(node, Rect2(0, 98, Ui.W, Ui.H - 98))
+	back_button(node, back)
+	var y := 14.0
+	Ui.label(pan.content, str(row[0]), Rect2(20, y, Ui.W - 40, 22), 14, Ui.RED, 700)
+	y += 28.0
+	y += Ui.para(pan.content, str(row[1]), Vector2(20, y), Ui.W - 40, 23, Ui.INK, 700, HORIZONTAL_ALIGNMENT_LEFT, 3).size.y + 18.0
+	y += Ui.para(pan.content, str(row[2]), Vector2(20, y), Ui.W - 40, 17, Ui.INK, 400, HORIZONTAL_ALIGNMENT_LEFT, 7).size.y
+	pan.set_extent(maxf(y + 60.0, pan.size.y + 1.0))
+	push(node)
 
 
 func _bank(pocket: Dictionary) -> void:
@@ -125,7 +160,8 @@ func _news(pocket: Dictionary) -> void:
 	var content: Control = made["pan"].content
 	var y := 156.0
 	for row in pocket.get("rows", []):
-		var card := Ui.panel(content, Rect2(16, y, Ui.W - 32, 86), Color.WHITE, 14)
+		var node := Ui.touch(content, Rect2(16, y, Ui.W - 32, 86), _detail.bind(row, "뉴스") if row.size() > 2 else Callable())
+		var card := Ui.panel(node, Rect2(0, 0, Ui.W - 32, 86), Color.WHITE, 14)
 		Ui.label(card, str(row[0]), Rect2(16, 12, 200, 20), 12, Ui.RED, 700)
 		Ui.para(card, str(row[1]), Vector2(16, 34), Ui.W - 64, 16, Ui.INK, 600)
 		y += 96.0
@@ -151,5 +187,8 @@ func _seconds(stamp: String) -> float:
 func _rows(pocket: Dictionary) -> Array:
 	var rows: Array = []
 	for row in pocket.get("rows", []):
-		rows.append({"title": str(row[0]), "sub": str(row[1])})
+		var line := {"title": str(row[0]), "sub": str(row[1])}
+		if row.size() > 2:
+			line["action"] = _detail.bind(row, str(pocket["title"]))
+		rows.append(line)
 	return rows

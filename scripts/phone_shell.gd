@@ -2,7 +2,7 @@ class_name PhoneShell
 extends Control
 ## The phone itself: layers, touch routing, app windows and system gestures.
 
-enum Mode { IDLE, WAIT, AREA, HOME, SHADE, SHADE_UP, UNLOCK, BACK, DEAD }
+enum Mode { IDLE, WAIT, AREA, HOME, SHADE, SHADE_UP, UNLOCK, BACK, DEAD, PINCH }
 
 const APPS := {
 	"messages": preload("res://scripts/apps/messages_app.gd"), "phone": preload("res://scripts/apps/phone_app.gd"),
@@ -11,15 +11,22 @@ const APPS := {
 	"map": preload("res://scripts/apps/map_app.gd"), "mail": preload("res://scripts/apps/mail_app.gd"),
 	"cloud": preload("res://scripts/apps/cloud_app.gd"), "weather": preload("res://scripts/apps/weather_app.gd"),
 	"calculator": preload("res://scripts/apps/calculator_app.gd"),
-	"music": preload("res://scripts/apps/extra_app.gd"), "calendar": preload("res://scripts/apps/extra_app.gd"),
-	"health": preload("res://scripts/apps/extra_app.gd"), "bank": preload("res://scripts/apps/extra_app.gd"),
-	"transit": preload("res://scripts/apps/extra_app.gd"), "delivery": preload("res://scripts/apps/extra_app.gd"),
-	"news": preload("res://scripts/apps/extra_app.gd"),
+	"music": preload("res://scripts/apps/music_app.gd"), "calendar": preload("res://scripts/apps/extra_app.gd"),
+	"health": preload("res://scripts/apps/extra_app.gd"), "bank": preload("res://scripts/apps/bank_app.gd"), "store": preload("res://scripts/apps/store_app.gd"),
+	"transit": preload("res://scripts/apps/life_app.gd"), "delivery": preload("res://scripts/apps/life_app.gd"),
+	"news": preload("res://scripts/apps/news_app.gd"), "market": preload("res://scripts/apps/life_app.gd"), "home": preload("res://scripts/apps/life_app.gd"),
+	"browser": preload("res://scripts/apps/kept_app.gd"), "clock": preload("res://scripts/apps/kept_app.gd"),
+	"contacts": preload("res://scripts/apps/phone_app.gd"), "feed": preload("res://scripts/apps/kept_app.gd"), "voice": preload("res://scripts/apps/kept_app.gd"),
 }
 const SLOP := 9.0
 const HOME_EDGE := 88.0
 const CARD_SCALE := 0.66
 const CARD_STEP := 274.0
+
+## Battery levels at which the phone asks for a charger.
+const LOW_STEPS := [20, 10, 5]
+## Apps whose page changed while a finger was on the screen.
+var _stale := {}
 
 var run: CaseRuntime
 var director: StoryDirector
@@ -30,11 +37,16 @@ var shades: Shades
 var phone_call: CallScreen
 var _leave: Control
 var ending: EndingScreen
+var hands: PhoneHands
+var paper: StationPaper
 var alert: AlertBox
 var status: StatusBar
 var hint_ad: HintAd
+var guide: HintGuide
 
 var locked := true
+## The hint already paid for with an ad. It opens again without one until the next hint.
+var _hint_seen := ""
 ## Story minutes with no call, message, or scheduled visit, while a record is still unopened.
 var _stall_quiet := 0
 var _stall_sent := ""
@@ -58,10 +70,16 @@ var _banner_motion: Tween
 var _bar: Panel
 var _night: ColorRect
 var _hud: Panel
+var _heard: Control
 var _home_motion: Tween
 var _switch_at := 0.0
 
 var _mode := Mode.IDLE
+var _fingers := {}
+## Middle x, middle y and distance of the fingers at the last move.
+var _pinch_from := Vector3.ONE
+var _magnified: TouchArea
+var _magnify_turn := 0
 var _chain: Array[TouchArea] = []
 var _pressed: TouchArea
 var _area: TouchArea
@@ -119,6 +137,7 @@ func _ready() -> void:
 		StoryClock.restore(saved["clock"])
 	sound = PhoneSound.new()
 	add_child(sound)
+	sound.busy = func() -> bool: return phone_call.visible or ending.visible or hint_ad.visible
 	director = CaseFile.current.new_story()
 	director.os = self
 	director.run = run
@@ -126,6 +145,8 @@ func _ready() -> void:
 	notices = CaseFile.current.notices()
 	status = StatusBar.new()
 	_wall = Ui.wallpaper(self)
+	if CaseFile.current.home_wallpaper != "":
+		_wall.texture = load("res://assets/photos/%s.jpg" % CaseFile.current.home_wallpaper)
 	_wall.pivot_offset = size * 0.5
 	_wall.modulate = Color.WHITE.darkened(CaseFile.current.home_dim)
 	home = HomeScreen.new()
@@ -157,6 +178,13 @@ func _ready() -> void:
 	add_child(phone_call)
 	phone_call.setup(self)
 	_banner_layer = Ui.layer(self)
+	hands = PhoneHands.new()
+	add_child(hands)
+	hands.setup()
+	paper = StationPaper.new()
+	add_child(paper)
+	paper.setup()
+	_heard = Ui.layer(self)
 	_leave = Ui.layer(self)
 	Ui.panel(_leave, Rect2(0, 0, 108, 30), Color(0, 0, 0, 0.42), 15)
 	Ui.text_button(_leave, "사건 목록", Rect2(0, 0, 108, 30), Color.WHITE, put_down, 14, 600)
@@ -168,6 +196,9 @@ func _ready() -> void:
 	add_child(alert)
 	alert.setup()
 	add_child(status)
+	guide = HintGuide.new()
+	add_child(guide)
+	guide.setup(self)
 	hint_ad = HintAd.new()
 	add_child(hint_ad)
 	hint_ad.setup()
@@ -177,24 +208,79 @@ func _ready() -> void:
 	_hud.modulate.a = 0.0
 	_night = _veil(self)
 	StoryClock.minute_changed.connect(_on_minute)
+	StoryClock.charging_changed.connect(_on_charging)
 	lock.sleep()
 	if saved.is_empty():
 		director.start()
 	else:
 		_resume(saved["phone"])
+	_play_air()
 	var autosave := AutoSave.new()
 	autosave.os = self
 	add_child(autosave)
 
 
+## Story time waits during a call, a story card, an ad, and while the locked letter is on screen.
+func _time_stands_still() -> bool:
+	if phone_call.visible or ending.visible or hint_ad.visible or hands.covers() or paper.showing:
+		return true
+	return front == "mail" and not locked and not cards["mail"].view.pages.is_empty() and cards["mail"].view.pages.back().get_meta("letter", false)
+
+
+## Writes a sound from outside the phone on screen for a moment.
+func hear(text: String, seconds := 3.4) -> void:
+	Ui.clear(_heard)
+	var wide := minf(Ui.measure(text, 15, 500).x + 32.0, Ui.W - 40.0)
+	var note := Ui.panel(_heard, Rect2((Ui.W - wide) * 0.5, 596, wide, 34), Color(0.05, 0.05, 0.06, 0.92), 17)
+	var words := Ui.para(note, text, Vector2(16, 6), wide - 32.0, 15, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	note.size.y = maxf(words.size.y + 13.0, 34.0)
+	note.position.y = 630.0 - note.size.y
+	note.modulate.a = 0.0
+	var show := note.create_tween()
+	show.tween_property(note, "modulate:a", 1.0, 0.25)
+	show.tween_interval(seconds)
+	show.tween_property(note, "modulate:a", 0.0, 0.5)
+	show.tween_callback(note.queue_free)
+
+
+## The phone leaves the player's hands: whatever they were doing stops, and the screen is open.
+func taken() -> void:
+	_release_press(false)
+	_mode = Mode.IDLE
+	_fingers.clear()
+	shades.close_now()
+	alert.visible = false
+	_hide_banner()
+	if switching:
+		go_home()
+	if locked:
+		after_unlock = {}
+		unlock()
+
+
+## Notices pass in front of whatever the hands are doing, or go back behind it.
+func banners_in_front(front_most: bool) -> void:
+	if front_most != (_banner_layer.get_index() > hands.get_index()):
+		move_child(_banner_layer, hands.get_index())
+
+
+func _play_air() -> void:
+	var air: Array = CaseFile.current.air
+	sound.set_air("" if air.is_empty() else air[1 if run.morning else 0])
+
+
 func _process(_delta: float) -> void:
+	if _mode != Mode.WAIT and not _stale.is_empty():
+		_redraw_stale()
+	StoryClock.running = not _time_stands_still()
 	var light := _wants_light()
 	status.ink = Color.WHITE if light else Ui.INK
 	status.show_clock = not (locked and lock.stage == LockScreen.Stage.COVER) and not shades.notice_open or phone_call.visible
 	var bar := Color(1, 1, 1, 0.92) if light else Color(0, 0, 0, 0.88)
 	if _bar.self_modulate != bar:
 		_bar.self_modulate = bar
-	_bar.visible = not alert.visible and not ending.visible
+	_bar.visible = not alert.visible and not ending.visible and not hands.covers()
+	status.visible = ending.visible or not hands.covers()
 	_wall.visible = home.visible or locked
 	_place_leave()
 	if _mode == Mode.WAIT and _from.y < 54.0 and _from.x < 130.0 and Time.get_ticks_msec() - _down_at > 550:
@@ -244,14 +330,17 @@ func _settle_at_home() -> void:
 func unlock() -> void:
 	locked = false
 	sound.play("unlock", -10.0)
-	status.announce("lock", "잠금 해제됨")
 	lock.leave()
 	notices = notices.filter(func(notice: Dictionary) -> bool: return notice["app"] != "phone")
-	if front == "":
-		home.scale = Vector2.ONE * 1.16
-		home.modulate.a = 0.0
-		_move_home(1.0, 1.0, 0.5)
+	if front == "" and not after_unlock.has("app"):
+		home.scale = Vector2.ONE
+		home.modulate.a = 1.0
+		_home_veil.color.a = 0.0
+		home.arrive(LockScreen.SWING)
+		_wall.scale = Vector2.ONE * 1.18
+		create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).tween_property(_wall, "scale", Vector2.ONE, 0.85).set_delay(LockScreen.SWING)
 	home.refresh()
+	_warm_lists()
 	director.unlocked()
 	var what := after_unlock
 	after_unlock = {}
@@ -284,6 +373,8 @@ func side_button() -> void:
 
 
 func start_morning() -> void:
+	sound.stop_song()
+	_play_air()
 	_leave_switcher_now()
 	for id in cards.keys():
 		_drop_card(id)
@@ -334,13 +425,15 @@ func nudge_volume(step: float) -> void:
 
 
 func notify(notice: Dictionary) -> void:
-	if not bool(notice.get("stall", false)):
+	if not bool(notice.get("stall", false)) and not notice.has("product"):
 		_stall_quiet = 0
 		_stall_sent = ""
 	notice["time"] = StoryClock.clock_text()
 	notices = notices.filter(func(old: Dictionary) -> bool: return old.get("thread", "") != notice.get("thread", "-"))
+	if bool(notice.get("stall", false)):
+		notices = notices.filter(func(old: Dictionary) -> bool: return not old.get("stall", false))
 	notices.push_front(notice)
-	sound.alert("receive")
+	sound.alert("guide" if bool(notice.get("stall", false)) else "mail" if notice["app"] == "mail" else "receive")
 	if locked:
 		lock.refresh()
 		if lock.asleep:
@@ -375,7 +468,11 @@ func show_typing(tid: String, on: bool) -> void:
 		cards["messages"].view.set_typing(tid, on)
 
 
+## A page redrawn under a finger would lose the tap, so it waits for the finger to lift.
 func refresh_app(app_id: String) -> void:
+	if _mode == Mode.WAIT:
+		_stale[app_id] = true
+		return
 	if cards.has(app_id) and cards[app_id].view.has_method("refresh"):
 		cards[app_id].view.refresh()
 
@@ -384,8 +481,37 @@ func can_ring() -> bool:
 	return not (ending.visible or alert.visible or phone_call.visible or hint_ad.visible or _mode != Mode.IDLE)
 
 
+## Whether the clock is on screen with nothing covering it, so the guide can point there.
+func can_guide() -> bool:
+	if not can_ring() or not status.show_clock or shades.any_open():
+		return false
+	if _banner == null or not is_instance_valid(_banner):
+		return true
+	## The guide takes the place of a quiet reminder, never of a message from the story.
+	if _banner.get_meta("stall", false):
+		_hide_banner()
+		return true
+	return false
+
+
+## The part of the screen where only the app's own first page is drawn, for the ad in a list. Empty while the app
+## moves or anything of the phone lies over it.
+func list_window(app_id: String) -> Rect2:
+	if locked or lock.visible or switching or front != app_id or shades.on_screen() or guide.showing() or hands.holding() or hands.covers():
+		return Rect2()
+	if phone_call.visible or ending.visible or alert.visible or hint_ad.visible or _heard.get_child_count() > 0 or _night.color.a > 0.0:
+		return Rect2()
+	if not cards[app_id].frame.is_equal_approx(AppCard.FULL) or cards[app_id].radius > 0.0:
+		return Rect2()
+	var top := 54.0
+	for banner: Control in _banner_layer.get_children():
+		top = maxf(top, banner.position.y + banner.size.y)
+	return Rect2(0, top, Ui.W, Ui.H - 24.0 - top)
+
+
 func ring(who: String, on_answer: Callable) -> void:
 	shades.close()
+	_hide_banner()
 	if front != "" and cards.has(front) and cards[front].sealed:
 		go_home()
 	phone_call.answered.connect(on_answer, CONNECT_ONE_SHOT)
@@ -397,7 +523,7 @@ func _place_leave() -> void:
 	var on_call := phone_call.visible
 	var on_lock := locked and lock.visible and lock.stage == LockScreen.Stage.COVER
 	var on_home := not locked and front == "" and not switching
-	_leave.visible = not alert.visible and not ending.visible and (on_call or on_lock or on_home)
+	_leave.visible = not hands.holding() and not paper.showing and not alert.visible and not ending.visible and not hint_ad.visible and not guide.showing() and (on_call or on_lock or on_home)
 	if not _leave.visible:
 		return
 	_leave.position = Vector2(Ui.W - 122, 52) if on_home and not on_call else Vector2(14, 56)
@@ -407,30 +533,58 @@ func _place_leave() -> void:
 func call_out(who: String, label := "", result := "응답 없음") -> void:
 	if label == "":
 		run.log_call(who, "발신")
-		result = CaseFile.current.call_results.get(who, result)
+		result = run.dial_answer(who, result)["result"]
+	phone_call.closed.connect(func() -> void: director.after(1.6, director.call_unanswered.bind(who)), CONNECT_ONE_SHOT)
 	phone_call.dial(who, label, result)
 	refresh_app("phone")
 
 
 func open_menu() -> void:
 	sound.key()
+	if not _hint_is_free():
+		Ads.warm()
 	var lines := run.clue_lines()
 	var body := "아직 맞춘 기록이 없습니다." if lines.is_empty() else "맞춘 기록\n" + " · ".join(lines)
 	var choices := [
-		["힌트 보기", _show_hint],
-		["조작 방법", func() -> void: alert.present("조작 방법", "화면 아래쪽을 위로 쓸면 홈.\n천천히 끌다 멈추면 앱 전환.\n왼쪽 가장자리를 밀면 뒤로.\n위 왼쪽을 내리면 알림, 오른쪽을 내리면 제어 센터.\n대화의 ＋ 에서 열어 본 기록을 보낼 수 있습니다.\n사건 목록은 잠금 화면과 홈 화면의 버튼, 또는 시계를 길게 눌러 엽니다.\n키보드에서는 Esc가 홈입니다.", [["확인", Callable()]])],
+		["힌트 보기", _show_hint, "" if _hint_is_free() else "ad_play"],
+		["조작 방법", func() -> void: alert.present("조작 방법", "화면 아래쪽을 위로 쓸면 홈.\n천천히 끌다 멈추면 앱 전환.\n왼쪽 가장자리를 밀면 뒤로.\n시계를 길게 누르면 힌트와 이 메뉴.\n위 왼쪽을 내리면 알림, 오른쪽을 내리면 제어 센터.\n대화의 ＋ 에서 열어 본 기록을 보낼 수 있습니다.\n사건 목록은 잠금 화면과 홈 화면의 버튼, 또는 시계를 길게 눌러 엽니다.\n키보드에서는 Esc가 홈입니다.", [["확인", Callable()]])],
 		["사건 목록", put_down],
 		["처음부터", ask_restart],
 		["닫기", Callable()],
 	]
+	if not run.facts().is_empty():
+		body = ""
+		choices.insert(1, ["확인한 사실", ending.open_facts])
 	if EndingRecord.can_rewind():
 		choices.insert(1, ["결말 기록", ending.open_record])
 	alert.present("수사 메뉴", body, choices)
 
 
 func _show_hint() -> void:
+	if _hint_is_free():
+		_open_hint()
+	else:
+		hint_ad.present(_open_hint)
+
+
+## One ad opens one hint, both its first push and the rest. Reading it again is free,
+## and so is a note that only says to wait or that the case is over.
+func _hint_is_free() -> bool:
+	return run.is_over() or (not locked and not run.call_handled) or _hint_seen == run.hint_key(not locked)
+
+
+func _open_hint() -> void:
+	_hint_seen = run.hint_key(not locked)
 	Analytics.track("hint_open", CaseFile.current.id)
-	alert.present("힌트", run.hint_text(not locked), [["확인", Callable()]])
+	var nudge: String = "" if locked else run.nudge()
+	if nudge == "":
+		_show_full_hint()
+	else:
+		alert.present("힌트", nudge, [["더 자세히 보기", _show_full_hint], ["확인", Callable()]])
+
+
+func _show_full_hint() -> void:
+	alert.present("힌트", run.hint(not locked), [["확인", Callable()]])
 
 
 ## Corner mark on a four-digit pad. The code is shown only after the ad finishes.
@@ -449,11 +603,11 @@ func passcode_ad(parent: Control, dark: bool, top: float, code: String) -> void:
 func _watch_stall() -> void:
 	## A locked phone still needs the reminder. notify() wakes the lock screen and leaves the notice there.
 	var blocked := ending.visible or phone_call.visible or alert.visible or hint_ad.visible
-	var hint: Dictionary = run.stall_hint()
+	var hint: Dictionary = run.quiet_hint()
 	## An unread message used to hold the quiet timer at zero, so a phone left alone
 	## never raised the reminder. The reminder itself waits until the story has gone quiet.
 	if run.unread_count() > 0:
-		hint = run.stall_note("messages", "메시지", "읽지 않은 문자가 있습니다. 열어서 확인하세요.")
+		hint = run.stall_note("messages", "읽지 않은 문자가 있습니다. 열어서 확인하세요.")
 	var key := str(hint.get("body", ""))
 	## A missing record can be pointed out while the next contact is still on the way.
 	## A reply or a question waits until the story itself has gone quiet.
@@ -485,16 +639,54 @@ func _stall_notice_up(body: String) -> bool:
 func _on_minute(_hour: int, _minute: int) -> void:
 	if director.is_coming(director._show_card):
 		return
+	## While an ending is happening nobody else writes. Only a name still owed is worth a reminder.
+	if run.scene != "":
+		if run.hands == "" and run.scene_waits():
+			_watch_stall()
+		return
 	director.minute_passed()
 	_watch_stall()
-	if StoryClock.battery == 20 and StoryClock.minute % 4 == 0 and not status.low_power and can_ring() and not locked:
-		sound.alert("low")
-		alert.present("배터리 부족", "배터리 잔량이 20%입니다.", [
-			["저전력 모드", func() -> void:
-				status.low_power = true
-				status.queue_redraw()],
-			["닫기", Callable()],
-		])
+	_watch_battery()
+
+
+## Nothing covers the answer that decides the ending.
+func _choosing() -> bool:
+	return front == "messages" and cards["messages"].view.deciding()
+
+
+## Each step is told once, and again only after the phone has been charged past it.
+func _watch_battery() -> void:
+	var left := StoryClock.battery
+	if StoryClock.charging() or left > LOW_STEPS[0]:
+		run.low_told = 100
+		return
+	var step: int = LOW_STEPS.filter(func(mark: int) -> bool: return left <= mark).back()
+	if step >= run.low_told or locked or not can_ring() or _choosing():
+		return
+	run.low_told = step
+	if step == LOW_STEPS[0] and status.low_power:
+		return
+	sound.alert("low")
+	Input.vibrate_handheld(200)
+	var buttons := [["닫기", Callable()]]
+	if step < LOW_STEPS[0] and CaseFile.current.cable != "":
+		buttons.push_front([CaseFile.current.cable, func() -> void: StoryClock.cable = true])
+	elif not status.low_power:
+		buttons.push_front(["저전력 모드", func() -> void:
+			status.low_power = true
+			status.queue_redraw()])
+	alert.present("배터리 부족", "배터리 잔량이 %d%%입니다." % left + ("" if step == LOW_STEPS[0] else "\n곧 전원이 꺼집니다."), buttons)
+
+
+func _on_charging(on: bool) -> void:
+	home.refresh()
+	refresh_app("settings")
+	if not on:
+		return
+	sound.play("charge", -8.0)
+	Input.vibrate_handheld(40)
+	ChargePop.show_on(_heard)
+	director.plugged_in()
 
 
 func _wants_light() -> bool:
@@ -522,12 +714,17 @@ class Deck:
 
 
 func open_app(app_id: String, what := {}) -> void:
+	## The game's own reminder points at a conversation without being one of its messages.
+	if what.has("at"):
+		notices = notices.filter(func(notice: Dictionary) -> bool: return not notice.get("stall", false))
+		what = {"thread": what["at"]}
 	if locked:
 		lock.ask_passcode({"app": app_id}.merged(what))
 		return
 	if shades.any_open():
 		shades.close()
 	clear_notices(app_id, what.get("thread", ""))
+	_warm_lists()
 	if front == app_id and not switching:
 		cards[app_id].view.opened(what)
 		return
@@ -559,16 +756,21 @@ func open_app(app_id: String, what := {}) -> void:
 	card.frame = start
 	card.radius = 14.0
 	card.icon_mix = 1.0 if start.size.x < 100.0 else 0.0
-	home.set_icon_visible(app_id, false)
+	home.hide_icon(app_id)
 	card.fly(AppCard.FULL, 54.0, 0.0, 0.46, func() -> void:
 		card.radius = 0.0
 		for id in cards:
 			cards[id].visible = id == front
-		home.set_icon_visible(app_id, true)
+		home.hide_icon()
 		home.visible = front == "")
 	_move_home(0.88, 0.5, 0.46)
 	card.view.opened(what)
 	home.refresh()
+
+
+func _warm_lists() -> void:
+	if CaseFile.current.id == CaseShelf.FREE_ID:
+		Ads.warm_lists()
 
 
 func go_home() -> void:
@@ -594,15 +796,16 @@ func go_home() -> void:
 	if goal.size.x < 1.0:
 		goal = Rect2(Ui.W * 0.5 - 20, Ui.H * 0.5, 40, 86)
 		mix = 0.0
-		card.create_tween().tween_property(card, "modulate:a", 0.0, 0.25)
 	else:
-		home.set_icon_visible(app_id, false)
+		home.hide_icon(app_id)
 	card.fly(goal, radius, mix, 0.44, func() -> void:
 		card.visible = false
 		card.modulate.a = 1.0
-		home.set_icon_visible(app_id, true)
+		home.hide_icon()
 		if front == "" and not switching:
 			_windows.visible = false)
+	if mix < 0.5:
+		card.fade_out()
 	director.stepped_away()
 
 
@@ -622,6 +825,7 @@ func _move_home(zoom: float, bright: float, seconds: float) -> void:
 
 func _enter_switcher() -> void:
 	switching = true
+	home.hide_icon()
 	_switch_at = 0.0
 	home.visible = true
 	_windows.visible = true
@@ -728,6 +932,11 @@ class Banner:
 
 
 func _show_banner(notice: Dictionary) -> void:
+	if guide.showing():
+		## A reminder is already in the notification list, and the guide says more.
+		if bool(notice.get("stall", false)):
+			return
+		guide.hide_guide()
 	Ui.clear(_banner_layer)
 	var width := Ui.W - 20.0
 	var tall := NoticeList.height(notice, width)
@@ -742,6 +951,7 @@ func _show_banner(notice: Dictionary) -> void:
 	NoticeList.card(holder, shown, Rect2(0, 0, width, tall), func() -> void: close_banner_and_open(notice), Color(0.15, 0.16, 0.2, 0.97))
 	holder.flicked.connect(_hide_banner)
 	holder.set_meta("thread", notice.get("thread", ""))
+	holder.set_meta("stall", notice.get("stall", false))
 	_banner = holder
 	if _banner_motion:
 		_banner_motion.kill()
@@ -751,6 +961,10 @@ func _show_banner(notice: Dictionary) -> void:
 	if not bool(notice.get("stall", false)):
 		_banner_motion.tween_interval(4.6)
 		_banner_motion.tween_callback(_hide_banner)
+
+
+func has_banner() -> bool:
+	return _banner != null and is_instance_valid(_banner)
 
 
 func _hide_banner() -> void:
@@ -769,7 +983,16 @@ func _hide_banner() -> void:
 # --- Touch routing ----------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
+	if hands.holding() and not ending.visible:
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventScreenTouch:
+		_finger(event.index, event.position, event.pressed)
+	elif event is InputEventScreenDrag:
+		_finger_moved(event.index, event.position)
+	elif event is InputEventMagnifyGesture:
+		_magnify(event.position, event.factor)
+	elif event is InputEventMouseButton:
 		var local := _local(event.position)
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed and Rect2(Vector2.ZERO, size).has_point(local):
@@ -780,6 +1003,9 @@ func _input(event: InputEvent) -> void:
 				_up()
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			var way := -1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0
+			if event.ctrl_pressed:
+				_magnify(event.position, 1.0 - way * 0.08)
+				return
 			_wheel(event.position, way * 46.0 * maxf(event.factor, 0.2))
 	elif event is InputEventPanGesture:
 		_wheel(event.position, event.delta.y * 24.0)
@@ -788,6 +1014,106 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		_stall_quiet = 0
 		_key(event)
+
+
+## A finger that was down when the game lost the screen never reports going up.
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		_fingers.clear()
+		if _mode == Mode.PINCH:
+			_pinch_stop()
+
+
+## The first finger also arrives as the mouse and drives everything else. A second one on something that can be
+## pinched takes the gesture over until every finger is up.
+func _finger(index: int, pos: Vector2, down: bool) -> void:
+	if down:
+		_fingers[index] = pos
+		if _mode == Mode.PINCH:
+			_pinch_from = _pinch_now()
+		elif _fingers.size() == 2:
+			_pinch_start()
+		return
+	_fingers.erase(index)
+	if _mode != Mode.PINCH:
+		return
+	if _fingers.is_empty():
+		_pinch_stop()
+	else:
+		_pinch_from = _pinch_now()
+
+
+func _finger_moved(index: int, pos: Vector2) -> void:
+	if not _fingers.has(index):
+		return
+	_fingers[index] = pos
+	if _mode != Mode.PINCH or not is_instance_valid(_area):
+		return
+	var now := _pinch_now()
+	var inward := _area.get_global_transform().affine_inverse()
+	_area.pinch_move(inward * Vector2(now.x, now.y), inward * Vector2(_pinch_from.x, _pinch_from.y), now.z / _pinch_from.z if _fingers.size() > 1 else 1.0)
+	_pinch_from = now
+
+
+## The middle of the first two fingers and the distance between them.
+func _pinch_now() -> Vector3:
+	var spots := _fingers.values()
+	if spots.size() < 2:
+		return Vector3(spots[0].x, spots[0].y, 1.0)
+	var middle: Vector2 = (spots[0] + spots[1]) * 0.5
+	return Vector3(middle.x, middle.y, maxf(spots[0].distance_to(spots[1]), 12.0))
+
+
+func _pinch_target(pos: Vector2) -> TouchArea:
+	for area in TouchArea.chain_at(self, pos):
+		if area.pinchable:
+			return area
+	return null
+
+
+func _pinch_start() -> void:
+	if not _mode in [Mode.IDLE, Mode.WAIT, Mode.AREA, Mode.DEAD]:
+		return
+	var now := _pinch_now()
+	var target := _pinch_target(Vector2(now.x, now.y))
+	if target == null:
+		return
+	_release_press(false)
+	if _mode == Mode.AREA and is_instance_valid(_area):
+		_area.drag_end(Vector2.ZERO, Vector2.ZERO)
+	_mode = Mode.PINCH
+	_area = target
+	_pinch_from = now
+	target.pinch_begin()
+
+
+func _pinch_stop() -> void:
+	_mode = Mode.IDLE
+	if is_instance_valid(_area):
+		_area.pinch_end()
+	_area = null
+	_chain.clear()
+
+
+## A trackpad pinch, or the wheel with Ctrl held, on a computer.
+func _magnify(pos: Vector2, factor: float) -> void:
+	if _mode != Mode.IDLE:
+		return
+	var target := _pinch_target(pos)
+	if target == null:
+		return
+	var spot := target.get_global_transform().affine_inverse() * pos
+	if _magnified != target:
+		_magnified = target
+		target.pinch_begin()
+	target.pinch_move(spot, spot, factor)
+	_magnify_turn += 1
+	var turn := _magnify_turn
+	await get_tree().create_timer(0.16).timeout
+	if turn == _magnify_turn:
+		_magnified = null
+		if is_instance_valid(target):
+			target.pinch_end()
 
 
 func _local(pos: Vector2) -> Vector2:
@@ -932,7 +1258,7 @@ func _home_mode() -> Mode:
 		return Mode.UNLOCK if lock.stage == LockScreen.Stage.COVER else Mode.HOME
 	if front != "" and not switching:
 		home.visible = true
-		home.set_icon_visible(front, false)
+		home.hide_icon(front)
 		cards[front].hold()
 		cards[front].sealed = true
 	return Mode.HOME
@@ -953,6 +1279,8 @@ func _home_follow(total: Vector2) -> void:
 
 
 func _up() -> void:
+	if _mode == Mode.PINCH:
+		return
 	var mode := _mode
 	var total := _at - _from
 	_mode = Mode.IDLE
@@ -976,6 +1304,14 @@ func _up() -> void:
 			cards[front].view.swipe_back_end(total.x, _speed.x)
 	_area = null
 	_chain.clear()
+	_redraw_stale()
+
+
+func _redraw_stale() -> void:
+	var waiting := _stale.keys()
+	_stale.clear()
+	for app_id: String in waiting:
+		refresh_app(app_id)
 
 
 func _home_release(total: Vector2) -> void:
@@ -997,7 +1333,7 @@ func _home_release(total: Vector2) -> void:
 		card.sealed = false
 		card.fly(AppCard.FULL, 54.0, 0.0, 0.3, func() -> void:
 			card.radius = 0.0
-			home.set_icon_visible(card.app_id, true)
+			home.hide_icon()
 			home.visible = front == "")
 
 

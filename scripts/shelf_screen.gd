@@ -7,6 +7,9 @@ signal chosen(case: CaseFile)
 const TALL := Vector2(390, 844)
 const WIDE := Vector2(980, 640)
 
+## Shown wherever a case is sold, so nobody learns it only after paying.
+const AD_NOTE := "힌트를 볼 때는 광고가 나옵니다."
+
 var _board: Control
 var _wide := false
 var _pan: Pan
@@ -21,6 +24,8 @@ var _veil: Control
 var _sheet_case: CaseFile
 var _status: Label
 var _ad_privacy := false
+## The case an epilogue just led to, while its own page is open.
+var _rack_id := ""
 
 
 func _ready() -> void:
@@ -32,6 +37,9 @@ func _ready() -> void:
 	CaseStore.refresh()
 	_build()
 	resized.connect(_fit)
+	if CaseShelf.next_up != "":
+		_open_rack(CaseShelf.next_up)
+		CaseShelf.next_up = ""
 
 
 func _build() -> void:
@@ -90,6 +98,7 @@ func _build() -> void:
 
 func _store_changed() -> void:
 	var asked := _sheet_case
+	var rack := _rack_id
 	_close_sheet()
 	if not visible:
 		return
@@ -97,6 +106,8 @@ func _store_changed() -> void:
 	# The sheet may show an old price.
 	if asked != null and not CaseShelf.can_open(asked):
 		_open_sheet(asked)
+	elif rack != "":
+		_open_rack(rack)
 
 
 func _ads_changed() -> void:
@@ -190,7 +201,7 @@ func _card(host: Control, case: CaseFile, spot: Rect2) -> void:
 	var y := 14.0 if compact else 22.0
 	Ui.label(paper, case.title, Rect2(x, y, width, 28 if compact else 34), 20 if compact else 24, Color.WHITE, 700)
 	y += 30.0 if compact else 40.0
-	var catalog := case.catalog_line()
+	var catalog := (case.subtitle + " · " if case.subtitle != "" else "") + case.catalog_line()
 	if catalog != "":
 		Ui.label(paper, catalog, Rect2(x, y, width, 18), 11 if compact else 12, Color(1, 1, 1, 0.52))
 		y += 20.0
@@ -206,21 +217,59 @@ func _card(host: Control, case: CaseFile, spot: Rect2) -> void:
 		Ui.label(paper, case.notice, Rect2(x, y, width, 18), 11, Color("e0a880"))
 	var low := spot.size.y - (12.0 if compact else 20.0)
 	var facts: Array[String] = [CaseShelf.price_label(case)]
-	var seen := EndingRecord.seen_in(case).size()
-	if seen > 0:
-		facts.append("결말 %d/%d" % [seen, case.ending_ids().size()])
-	Ui.label(paper, " · ".join(facts), Rect2(x, low - (58.0 if compact else 76.0), width, 20), 12 if compact else 13, Color(1, 1, 1, 0.55))
+	var reached := CaseShelf.progress(case, saved)
+	facts.append(reached["text"])
+	if EndingRecord.letter_waiting(case):
+		facts.append("읽지 않은 편지 1통")
+	if AfterScreen.ready_for(case):
+		facts.pop_front()
+		facts.append("새 문자" if AfterScreen.waiting(case) else case.after()["seal"])
+		_after_button(paper, case, phone)
+	Ui.label(paper, " · ".join(facts), Rect2(x, low - (67.0 if compact else 85.0), width, 20), 12 if compact else 13, Color(1, 1, 1, 0.55))
+	var rail := Rect2(x, low - (45.0 if compact else 59.0), width, 3)
+	Ui.panel(paper, rail, Color(1, 1, 1, 0.13), 2)
+	if reached["share"] > 0.0:
+		Ui.panel(paper, Rect2(rail.position, Vector2(maxf(width * reached["share"], 6.0), 3)), Color("e8b45a"), 2)
 	var action := "해금"
 	if CaseShelf.can_open(case):
 		action = "이어하기" if not saved.is_empty() else "폰 열기"
-	_open_button(paper, action, Rect2(x, low - (36.0 if compact else 46.0), width, 36 if compact else 46), case)
+	var button_h := 36.0 if compact else 46.0
+	var people_w := 74.0 if PeopleCards.ready(case) else 0.0
+	_open_button(paper, action, Rect2(x, low - button_h, width - people_w - (8.0 if people_w > 0.0 else 0.0), button_h), case)
+	if people_w > 0.0:
+		_text_button(paper, "인물", Rect2(x + width - people_w, low - button_h, people_w, button_h), _open_people.bind(case))
+
+
+## A later message shows on the drawn phone itself, with a red dot until it is answered.
+func _after_button(paper: Control, case: CaseFile, phone: Rect2) -> void:
+	var news := AfterScreen.waiting(case)
+	var spot := Rect2(phone.position.x + 6.0, phone.end.y - 52.0, phone.size.x - 12.0, 36.0)
+	var button := _text_button(paper, "새 문자" if news else "문자", spot, _open_after.bind(case))
+	button.add_theme_color_override("font_color", Color.WHITE)
+	button.add_theme_stylebox_override("normal", Ui.box(Color(0.2, 0.22, 0.28, 0.94), 12))
+	button.add_theme_stylebox_override("hover", Ui.box(Color(0.28, 0.31, 0.38, 0.96), 12))
+	if news:
+		var dot := Ui.panel(paper, Rect2(spot.end.x - 9.0, spot.position.y - 5.0, 14, 14), Ui.RED, 7)
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _open_after(case: CaseFile) -> void:
+	_close_sheet()
+	_make_veil(1.0)
+	var room := size if size.x > 1.0 else get_viewport_rect().size
+	var zoom := minf(minf(room.x / TALL.x, room.y / TALL.y), 1.5)
+	AfterScreen.make(_veil, case, Rect2((room - TALL * zoom) * 0.5, TALL), zoom).closed.connect(func() -> void:
+		_close_sheet()
+		_build())
 
 
 ## The lock screen as it was left, so a started case shows its own time.
 func _phone(parent: Control, case: CaseFile, spot: Rect2, saved: Dictionary) -> void:
 	Ui.panel(parent, spot.grow(4), Color("4a4d55"), 24)
 	Ui.panel(parent, spot.grow(3), Color("050506"), 23)
-	PhotoScene.make(parent, case.wallpaper, spot).radius = 20.0
+	var wall := PhotoScene.make(parent, case.wallpaper, spot)
+	wall.radius = 20.0
+	wall.covers = true
 	var clock: Dictionary = saved.get("clock", {"day": case.clock[0], "hour": case.clock[1], "minute": case.clock[2]})
 	var zoom := spot.size.x / Ui.W
 	Ui.label(parent, StoryClock.date_of(clock["day"]), Rect2(spot.position + Vector2(0, 66) * zoom, Vector2(spot.size.x, 40 * zoom)), 10, Color(1, 1, 1, 0.9), 600, HORIZONTAL_ALIGNMENT_CENTER)
@@ -268,21 +317,104 @@ func _text_button(parent: Control, text: String, spot: Rect2, action: Callable) 
 	return button
 
 
+## Who everyone was, for a case that already has an ending.
+func _open_people(case: CaseFile) -> void:
+	_close_sheet()
+	_make_veil(1.0)
+	var space := WIDE if _wide else TALL
+	var zoom := minf(minf(size.x / space.x, size.y / space.y), 1.5)
+	var sheet := Ui.blank(_veil, Rect2((size - space * zoom) * 0.5, space))
+	sheet.scale = Vector2.ONE * zoom
+	var left := 40.0 if _wide else 24.0
+	Ui.label(sheet, "인물 정리", Rect2(left, 40, 400, 44), 28, Color.WHITE, 700)
+	Ui.label(sheet, case.title, Rect2(left, 82, 400, 22), 14, Color(1, 1, 1, 0.6))
+	PeopleCards.build(sheet, case, Vector2(left, 120), space.x - left * 2.0, 2 if _wide else 1, 190.0 if _wide else 140.0, func(card: Control, text: String, spot: Rect2, id: String) -> void:
+		_text_button(card, text, spot, _open_by_id.bind(id)))
+	_sheet_button(sheet, "닫기", Rect2(left, space.y - 86.0, space.x - left * 2.0, 46), false, _close_sheet)
+
+
+## After the last card: five phones in a row, the next one lit, and what it costs to open it.
+func _open_rack(id: String) -> void:
+	_close_sheet()
+	_rack_id = id
+	_make_veil(1.0)
+	var zoom_room := size if size.x > 1.0 else get_viewport_rect().size
+	var zoom := minf(minf(zoom_room.x / TALL.x, zoom_room.y / TALL.y), 1.5)
+	var sheet := Ui.blank(_veil, Rect2((zoom_room - TALL * zoom) * 0.5, TALL))
+	sheet.scale = Vector2.ONE * zoom
+	Ui.label(sheet, "다음 폰", Rect2(24, 56, 342, 44), 30, Color.WHITE, 700)
+	var cases := CaseShelf.cases()
+	var next: CaseFile
+	var step := 342.0 / cases.size()
+	for i in cases.size():
+		var lit := cases[i].id == id
+		if lit:
+			next = cases[i]
+		var wide := step - 12.0
+		var tall := wide * Ui.H / Ui.W
+		var holder := Ui.blank(sheet, Rect2(24 + i * step + 6.0, 140.0 - (14.0 if lit else 0.0), wide, tall))
+		var wall := PhotoScene.make(holder, cases[i].wallpaper, Rect2(Vector2.ZERO, holder.size))
+		wall.radius = 9.0
+		wall.covers = true
+		if lit:
+			var ring := Ui.box(Color.TRANSPARENT, 12)
+			ring.border_color = Color.WHITE
+			ring.set_border_width_all(2)
+			Ui.panel(holder, Rect2(Vector2.ZERO, holder.size).grow(4), Color.TRANSPARENT).add_theme_stylebox_override("panel", ring)
+		else:
+			holder.modulate = Color(1, 1, 1, 0.34)
+	var y := 292.0
+	Ui.label(sheet, next.title, Rect2(24, y, 342, 40), 28, Color.WHITE, 700)
+	y += 44.0
+	Ui.label(sheet, next.catalog_line(), Rect2(24, y, 342, 20), 13, Color(1, 1, 1, 0.55))
+	y += 30.0
+	y += Ui.para(sheet, next.blurb, Vector2(24, y), 342, 16, Color(1, 1, 1, 0.84), 400, HORIZONTAL_ALIGNMENT_LEFT, 4).size.y + 10.0
+	Ui.para(sheet, next.notice, Vector2(24, y), 342, 13, Color("e0a880"))
+	if CaseShelf.can_open(next):
+		_open_button(sheet, "폰 열기", Rect2(24, 616, 342, 50), next)
+	else:
+		Ui.label(sheet, AD_NOTE, Rect2(24, 530, 342, 20), 13, Color(1, 1, 1, 0.62), 400, HORIZONTAL_ALIGNMENT_CENTER)
+		_sheet_button(sheet, "「%s」만 열기 · %s" % [next.title, CaseStore.price_of(CaseShelf.product_of(next))], Rect2(24, 560, 342, 50), true, func() -> void:
+			CaseStore.buy(CaseShelf.product_of(next)))
+		_sheet_button(sheet, "%s 사건 모두 열기 · %s" % ["남은" if CaseShelf.owns_any_paid() else "네", CaseStore.price_of(CaseShelf.PACK_ID)], Rect2(24, 620, 342, 50), true, func() -> void:
+			CaseStore.buy(CaseShelf.PACK_ID))
+	_sheet_button(sheet, "사건 목록", Rect2(24, 682, 342, 46), false, _close_sheet)
+	_status = Ui.para(sheet, _note, Vector2(24, 744), 342, 13, Color(1, 1, 1, 0.62), 400, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _open_by_id(id: String) -> void:
+	_close_sheet()
+	for case in CaseShelf.cases():
+		if case.id == id:
+			if CaseShelf.can_open(case):
+				chosen.emit(case)
+			else:
+				_open_sheet(case)
+
+
 func _open_sheet(case: CaseFile) -> void:
 	_close_sheet()
 	_sheet_case = case
+	_make_veil(0.64)
+	var room := size if size.x > 1.0 else get_viewport_rect().size
+	_sheet(case, room)
+
+
+func _make_veil(shade: float) -> void:
 	_veil = Control.new()
 	_veil.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_veil)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.64)
+	dim.color = Color(0, 0, 0, shade)
 	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_veil.add_child(dim)
-	var room := size if size.x > 1.0 else get_viewport_rect().size
+
+
+func _sheet(case: CaseFile, room: Vector2) -> void:
 	var card_w := minf(342.0, room.x - 28.0)
-	var card_h := 548.0 if OS.is_debug_build() and not CaseStore.store_ready() else 510.0
+	var card_h := 568.0 if OS.is_debug_build() and not CaseStore.store_ready() else 530.0
 	var card := Ui.panel(_veil, Rect2((room - Vector2(card_w, card_h)) * 0.5, Vector2(card_w, card_h)), Color("171a21"), 22)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	Ui.label(card, case.title, Rect2(20, 18, card_w - 40.0, 32), 22, Color.WHITE, 700)
@@ -293,7 +425,9 @@ func _open_sheet(case: CaseFile) -> void:
 	if case.notice != "":
 		sheet_y += Ui.para(card, case.notice, Vector2(20, sheet_y), card_w - 40.0, 13, Color("e0a880")).size.y + 8.0
 	Ui.para(card, "이 사건은 한 번 열면 이 기기에서 계속 플레이할 수 있습니다.", Vector2(20, sheet_y), card_w - 40.0, 14, Color(1, 1, 1, 0.72))
-	var y := sheet_y + 64.0
+	sheet_y += 44.0
+	Ui.para(card, AD_NOTE, Vector2(20, sheet_y), card_w - 40.0, 14, Color(1, 1, 1, 0.72))
+	var y := sheet_y + 40.0
 	_sheet_button(card, "이 사건 열기 · %s" % CaseStore.price_of(CaseShelf.product_of(case)), Rect2(20, y, card_w - 40.0, 46), true, func() -> void:
 		CaseStore.buy(CaseShelf.product_of(case)))
 	y += 56.0
@@ -328,6 +462,7 @@ func _sheet_button(parent: Control, text: String, spot: Rect2, primary: bool, ac
 
 func _close_sheet() -> void:
 	_sheet_case = null
+	_rack_id = ""
 	_status = null
 	if _veil != null:
 		_veil.queue_free()

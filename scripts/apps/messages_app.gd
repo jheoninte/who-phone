@@ -3,6 +3,10 @@ extends AppView
 
 const THREAD_TOP := 106.0
 const BUBBLE_WIDTH := 252.0
+## Shown while someone waits for the record behind an answer.
+const RECORD_APPS := {"대화": "messages", "문자": "messages", "방문 기록": "browser"}
+const RECORD_TONE := Color("c96a00")
+const RECORD_CHIP := "근거가 되는 기록 고르기"
 
 var open_thread := ""
 
@@ -11,12 +15,23 @@ var _thread_pan: Pan
 var _tray: Control
 var _bar: Control
 var _field: Label
+var _edge: Control
+## How much taller the field is than one line, for words the owner left in it.
+var _tall := 0.0
 var _send: TouchArea
 var _keys: Keyboard
 var _raise := 0.0
 var _raise_motion: Tween
 var _draft := {}
 var _typing := {}
+var _dots: TypingBubble
+## At a fork in the story the page darkens and the answers become a sheet of cards. A card is picked first and
+## sent by a second touch.
+## The player is being asked for their own name, and how far that field is lifted above the keyboard.
+var _naming := false
+var _name_lift := 0.0
+var _veil: Control
+var _picked := ""
 
 
 func build() -> void:
@@ -32,6 +47,9 @@ func opened(what: Dictionary) -> void:
 		pop()
 	if tid == "" or tid == open_thread:
 		_mark_read()
+		## Something read in another app may have given the player new words.
+		if open_thread != "" and _draft.is_empty():
+			_fill_tray()
 		return
 	if open_thread != "":
 		pop_all()
@@ -67,14 +85,26 @@ func refresh() -> void:
 
 
 func set_typing(tid: String, on: bool) -> void:
+	if on == _typing.get(tid, false):
+		return
 	_typing[tid] = on
-	if open_thread == tid:
+	if open_thread != tid:
+		return
+	if on:
 		_fill_thread(true)
+	elif _dots != null and is_instance_valid(_dots):
+		## Left in place while it fades. If a message is what ended it, the next fill clears it at once.
+		_dots.fade_out()
+		_dots = null
 
 
 func _forget_thread() -> void:
 	open_thread = ""
 	_draft = {}
+	_picked = ""
+	_veil = null
+	_naming = false
+	_name_lift = 0.0
 	_raise = 0.0
 
 
@@ -105,7 +135,8 @@ func _fill_list() -> void:
 		var stamp: String = thread["time"] if day == StoryClock.day else StoryClock.day_name(day)
 		Ui.label(row, stamp, Rect2(Ui.W - 126, 10, 92, 24), 15, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
 		Ui.symbol(row, "forward", Rect2(Ui.W - 30, 15, 15, 15), Color("c4c4c8"))
-		var preview := Ui.para(row, thread["preview"], Vector2(92, 32), Ui.W - 122, 15, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_LEFT, -2)
+		var draft := "" if thread["unread"] else os.run.draft(tid)
+		var preview := Ui.para(row, thread["preview"] if draft == "" else "작성 중: " + draft, Vector2(92, 32), Ui.W - 122, 15, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_LEFT, -2)
 		preview.max_lines_visible = 2
 		preview.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		Ui.panel(row, Rect2(92, 79.3, Ui.W - 92, 0.7), Ui.LINE)
@@ -116,6 +147,10 @@ func _fill_list() -> void:
 func _open(tid: String) -> void:
 	open_thread = tid
 	_draft = {}
+	_picked = ""
+	_veil = null
+	_naming = false
+	_name_lift = 0.0
 	_raise = 0.0
 	var thread := os.run.thread_by_id(tid)
 	var node := page(Color.WHITE)
@@ -132,14 +167,22 @@ func _open(tid: String) -> void:
 	Ui.label(head, thread["name"], Rect2(80, 84, Ui.W - 160, 20), 12, Ui.INK, 500, HORIZONTAL_ALIGNMENT_CENTER)
 	var others := os.run.unread_count() - int(thread["unread"])
 	back_button(node, str(others) if others > 0 else "")
-	var dial := Ui.touch(node, Rect2(Ui.W - 54, 54, 44, 40), func() -> void: os.call_out(thread["name"]))
-	Ui.symbol(dial, "phone", Rect2(9, 8, 24, 24), Ui.BLUE)
-	Ui.panel(_bar, Rect2(0, 0, Ui.W, 90), Color.WHITE)
+	Ui.panel(_bar, Rect2(0, 0, Ui.W, 112), Color.WHITE)
+	if thread.has("service"):
+		## A company's number: nothing to write back to, and nobody to ring.
+		Ui.label(_bar, "이 번호로는 답장할 수 없습니다.", Rect2(0, 8, Ui.W, 38), 14, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
+		_bar.position.y = Ui.H - 82.0
+		## The writing field still exists for the rest of this page, out of sight.
+		_bar = Ui.blank(Ui.blank(node, Rect2(Ui.W * 2.0, 0, 10, 10)), Rect2(0, 0, Ui.W, 60))
+	else:
+		var dial := Ui.touch(node, Rect2(Ui.W - 54, 54, 44, 40), func() -> void: os.call_out(thread["name"]))
+		Ui.symbol(dial, "phone", Rect2(9, 8, 24, 24), Ui.BLUE)
 	var plus := Ui.touch(_bar, Rect2(8, 8, 36, 38), _open_records)
 	Ui.panel(plus, Rect2(2, 3, 32, 32), Color("e9e9eb"), 16)
 	Ui.symbol(plus, "plus", Rect2(8, 9, 20, 20), Ui.GRAY)
 	Ui.label(plus, "＋", Rect2(0, 0, 36, 38), 1, Color(0, 0, 0, 0))
 	var edge := Ui.panel(_bar, Rect2(48, 8, Ui.W - 62, 38), Color.WHITE, 19)
+	_edge = edge
 	var border := Ui.box(Color.WHITE, 19)
 	border.border_color = Color("c9c9ce")
 	border.set_border_width_all(1)
@@ -163,14 +206,40 @@ func _open(tid: String) -> void:
 
 
 func _set_field(text: String) -> void:
-	_field.text = text if text != "" else "메시지"
+	## Until the first record is sent, the empty field explains the ＋ beside it.
+	var draft := os.run.draft(open_thread)
+	if text == "" and draft != "":
+		text = draft
+	var rest := "메시지" if os.run.scene != "" or os.run.has_sent_record() or os.run.evidence().is_empty() else "＋ 를 눌러 본 기록 보내기"
+	_field.text = text if text != "" else rest
 	_field.add_theme_color_override("font_color", Ui.INK if text != "" else Color("b9b9bf"))
+	var left := text != "" and text == draft
+	var lines := Ui.measure(text, 16, 400, _field.size.x).y / Ui.measure("가", 16, 400, _field.size.x).y if left else 1.0
+	_field.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY if lines > 1.5 else TextServer.AUTOWRAP_OFF
+	_tall = 22.0 if lines > 1.5 else 0.0
+	_field.size.y = 38.0 + _tall
+	_edge.size.y = 38.0 + _tall
+	_layout(_raise)
 
 
 ## Replies the player can choose. They stay visible until one is really sent.
 func _fill_tray() -> void:
+	## A name half typed stays where it is.
+	if _naming and os.run.name_asked == open_thread:
+		return
 	Ui.clear(_tray)
-	var replies: Array = os.run.thread_by_id(open_thread)["replies"]
+	var replies := os.run.open_replies(open_thread)
+	var forked := replies.any(_decides)
+	_darken(forked)
+	if forked:
+		_fill_fork(replies)
+		return
+	if _naming != (os.run.name_asked == open_thread):
+		_naming = not _naming
+		_bar.visible = not _naming
+	if _naming:
+		_fill_name()
+		return
 	var y := 4.0
 	for reply in replies:
 		var text: String = reply["label"]
@@ -183,8 +252,152 @@ func _fill_tray() -> void:
 		Ui.panel(chip, Rect2(0, 0, wide, 38), Color.WHITE, 19).add_theme_stylebox_override("panel", style)
 		Ui.label(chip, text, Rect2(0, 0, wide, 38), 16, Ui.BLUE, 400, HORIZONTAL_ALIGNMENT_CENTER)
 		y += 44.0
+	if os.run.awaits_record(open_thread):
+		## Not a bubble of the player's own, so it is not blue.
+		var wide := Ui.measure(RECORD_CHIP, 16, 600).x + 58.0
+		var chip := Ui.touch(_tray, Rect2(Ui.W - 14 - wide, y, wide, 38), _open_records)
+		Ui.panel(chip, Rect2(0, 0, wide, 38), RECORD_TONE, 19)
+		Ui.symbol(chip, "search", Rect2(15, 10, 18, 18))
+		Ui.label(chip, RECORD_CHIP, Rect2(40, 0, wide - 56, 38), 16, Color.WHITE, 600)
+		y += 44.0
 	_tray.size.y = y
 	_layout(_raise)
+
+
+## Someone has asked who is holding the phone. This is the one line the player writes themselves.
+func _fill_name() -> void:
+	var field := LineEdit.new()
+	field.max_length = 8
+	field.text = EndingRecord.plate_name()
+	field.placeholder_text = "이름 또는 별명"
+	field.context_menu_enabled = false
+	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	field.add_theme_font_override("font", Ui.font(400))
+	field.add_theme_font_size_override("font_size", 17)
+	field.add_theme_color_override("font_color", Ui.INK)
+	field.add_theme_color_override("font_placeholder_color", Color("b9b9bf"))
+	field.add_theme_color_override("caret_color", Ui.BLUE)
+	for look in ["normal", "focus"]:
+		var shape := Ui.box(Color.WHITE, 20)
+		shape.border_color = Ui.BLUE
+		shape.set_border_width_all(1)
+		shape.content_margin_left = 16
+		field.add_theme_stylebox_override(look, shape)
+	var row := Ui.touch(_tray, Rect2(16, 6, Ui.W - 104, 42), func() -> void:
+		field.grab_focus()
+		field.edit())
+	row.add_child(field)
+	field.size = row.size
+	var send := func(_typed := "") -> void:
+		var name := field.text.strip_edges()
+		if name != "":
+			_name_done(name)
+	field.text_submitted.connect(send)
+	## The device's own keyboard comes up over the lower part of the screen.
+	field.focus_entered.connect(func() -> void: _lift_name(300.0))
+	field.focus_exited.connect(func() -> void: _lift_name(0.0))
+	Ui.fill_button(_tray, "보내기", Rect2(Ui.W - 80, 6, 66, 42), Ui.BLUE, send)
+	Ui.text_button(_tray, "나중에 말할게요", Rect2(16, 54, 150, 32), Ui.BLUE, func() -> void: _name_done(""), 15)
+	Ui.label(_tray, "이름은 이 기기에만 저장됩니다.", Rect2(166, 54, Ui.W - 184, 32), 12, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
+	_tray.size.y = 96.0
+	_name_lift = 0.0
+	_layout(0.0)
+
+
+func _name_done(name: String) -> void:
+	_name_lift = 0.0
+	os.director.name_given(name)
+
+
+func _lift_name(to: float) -> void:
+	if not _naming:
+		return
+	_name_lift = to
+	_layout(0.0)
+
+
+## Only these answers lead to an ending.
+static func _decides(reply: Dictionary) -> bool:
+	return reply.has("ending") or reply.has("morning")
+
+
+func deciding() -> bool:
+	return _veil != null
+
+
+func _darken(on: bool) -> void:
+	var node := _tray.get_parent() as Control
+	_bar.visible = not on
+	if on == (_veil != null):
+		return
+	node.set_meta("dark", on)
+	if not on:
+		_picked = ""
+		var old := _veil
+		_veil = null
+		var fade := old.create_tween()
+		fade.tween_property(old, "modulate:a", 0.0, 0.5)
+		fade.tween_callback(old.queue_free)
+		return
+	_draft = {}
+	_keys.stop()
+	_veil = Ui.gradient(node, Rect2(0, 0, Ui.W, Ui.H), Color(0.03, 0.04, 0.08, 0.66), Color(0.03, 0.04, 0.08, 0.9))
+	node.move_child(_tray, -1)
+	for part: Control in [_veil, _tray]:
+		part.modulate.a = 0.0
+		part.create_tween().tween_property(part, "modulate:a", 1.0, 0.7)
+	os.sound.play("guide", -10.0)
+	Input.vibrate_handheld(70)
+
+
+## The question again, large, and one wide card for every answer.
+func _fill_fork(replies: Array) -> void:
+	var gold := Color("e8b45a")
+	var asked := ""
+	for entry in os.run.thread_by_id(open_thread)["messages"]:
+		if entry["from"] == "them" and str(entry["text"]) != "":
+			asked = entry["text"]
+	var sheet := Ui.panel(_tray, Rect2(0, 0, Ui.W, 10), Color("12141d"), 30)
+	Ui.panel(sheet, Rect2(Ui.W * 0.5 - 18, 24, 36, 2), gold, 1)
+	var y := 42.0
+	asked = asked.replace(". ", ".\n").replace("? ", "?\n")
+	y += Ui.para(sheet, asked, Vector2(30, y), Ui.W - 60, 21, Color.WHITE, 600, HORIZONTAL_ALIGNMENT_CENTER, 4).size.y + 20.0
+	for reply in replies:
+		var text: String = reply["label"]
+		var picked := _picked == text
+		var card := Ui.touch(sheet, Rect2(20, y, Ui.W - 40, 62), _touch_card.bind(reply), TouchArea.Feedback.SHADE)
+		card.shade_radius = 18.0
+		card.shade_color = Color(1, 1, 1, 0.12)
+		var style := Ui.box(Color(gold, 0.16) if picked else Color(1, 1, 1, 0.07), 18)
+		style.border_color = gold if picked else Color(1, 1, 1, 0.2)
+		style.set_border_width_all(2 if picked else 1)
+		var face := Ui.panel(card, Rect2(Vector2.ZERO, card.size), Color.WHITE, 18)
+		face.add_theme_stylebox_override("panel", style)
+		face.show_behind_parent = true
+		Ui.label(card, text, Rect2(20, 0, card.size.x - 40, 62), 18, Color.WHITE, 600)
+		if picked:
+			Ui.panel(card, Rect2(card.size.x - 88, 14, 74, 34), gold, 17)
+			Ui.label(card, "보내기", Rect2(card.size.x - 88, 14, 74, 34), 15, Color("241a08"), 700, HORIZONTAL_ALIGNMENT_CENTER)
+		elif _picked != "":
+			card.modulate.a = 0.42
+		y += 72.0
+	Ui.label(sheet, "보낸 답은 취소할 수 없습니다.", Rect2(0, y + 2, Ui.W, 22), 13, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_CENTER)
+	y += 60.0
+	sheet.size.y = y + 30.0
+	_tray.size.y = y
+	_layout(0.0)
+
+
+func _touch_card(reply: Dictionary) -> void:
+	if _picked != reply["label"]:
+		_picked = reply["label"]
+		os.sound.key()
+		Input.vibrate_handheld(25)
+		_fill_tray()
+		return
+	Input.vibrate_handheld(90)
+	_picked = ""
+	os.director.reply_sent(open_thread, reply)
 
 
 func _choose(reply: Dictionary) -> void:
@@ -197,7 +410,7 @@ func _choose(reply: Dictionary) -> void:
 
 ## A half-typed reply goes away when the conversation has moved past it.
 func _drop_stale_draft() -> void:
-	var replies: Array = os.run.thread_by_id(open_thread)["replies"]
+	var replies := os.run.open_replies(open_thread)
 	if _draft.is_empty() or replies.any(func(reply: Dictionary) -> bool: return reply["label"] == _draft["label"]):
 		return
 	_draft = {}
@@ -230,8 +443,7 @@ func _open_records() -> void:
 		if item.has("scene") and str(item["scene"]) != "":
 			PhotoScene.make(row, item["scene"], Rect2(10, 10, 52, 52)).radius = 8.0
 		else:
-			var chip := Ui.panel(row, Rect2(10, 16, 40, 40), Color("8e8e93"), 8)
-			Ui.symbol(chip, "file", Rect2(8, 8, 24, 24))
+			Ui.image(row, "icons/" + _app_of(item), Rect2(12, 12, 48, 48))
 		Ui.label(row, item["title"], Rect2(74, 12, Ui.W - 120, 26), 16, Ui.INK, 600)
 		Ui.label(row, item["kind"], Rect2(74, 38, Ui.W - 120, 22), 13, Ui.GRAY)
 		y += 80.0
@@ -239,9 +451,18 @@ func _open_records() -> void:
 	push(node)
 
 
+## The app a record comes from, so each kind wears the icon it has on the home screen.
+static func _app_of(item: Dictionary) -> String:
+	var app := str(item["id"]).get_slice(":", 1) if str(item["id"]).begins_with("app:") else str(RECORD_APPS.get(item["kind"], HomeScreen.NAMES.find_key(item["kind"])))
+	if app == "calls":
+		app = "phone"
+	return app if HomeScreen.NAMES.has(app) else "notes"
+
+
 func _send_record(item_id: String) -> void:
 	pop()
 	os.director.evidence_sent(open_thread, item_id)
+	_set_field("")
 
 
 func _send_draft() -> void:
@@ -266,9 +487,12 @@ func _lift_keys(to: float) -> void:
 func _layout(raise: float) -> void:
 	_raise = raise
 	_keys.position.y = Ui.H - Keyboard.TALL * raise
-	_bar.position.y = _keys.position.y - lerpf(82.0, 54.0, raise)
-	_tray.position.y = _bar.position.y - _tray.size.y
-	var stuck := _thread_pan.offset >= _thread_pan.limit() - 4.0
+	_bar.position.y = _keys.position.y - lerpf(82.0, 54.0, raise) - _tall
+	if _naming:
+		_tray.position.y = Ui.H - 34.0 - _tray.size.y - _name_lift
+	else:
+		_tray.position.y = Ui.H - _tray.size.y if _veil != null else _bar.position.y - _tray.size.y
+	var stuck := _thread_pan.at_end()
 	_thread_pan.size.y = _tray.position.y - THREAD_TOP
 	if stuck or raise > 0.0:
 		_thread_pan.jump_to(_thread_pan.limit())
@@ -277,8 +501,10 @@ func _layout(raise: float) -> void:
 func _fill_thread(animated: bool) -> void:
 	var content := _thread_pan.content
 	var before := content.get_meta("count", 0) as int
-	var at_end := _thread_pan.offset >= _thread_pan.limit() - 4.0
+	var at_end := _thread_pan.at_end()
+	var writing := _dots != null and is_instance_valid(_dots) and _dots.get_parent() == content and not _dots.is_queued_for_deletion()
 	Ui.clear(content)
+	_dots = null
 	var messages: Array = os.run.thread_by_id(open_thread)["messages"]
 	var y := 8.0
 	var last_mine := -1
@@ -311,10 +537,10 @@ func _fill_thread(animated: bool) -> void:
 			Ui.label(content, "읽음" if answered else "전송됨", Rect2(0, y - 7, Ui.W - 18, 18), 11, Ui.GRAY, 500, HORIZONTAL_ALIGNMENT_RIGHT)
 			y += 16.0
 	if _typing.get(open_thread, false):
-		var dots := _bubble(content, "      ", false, true, y)
-		_animate_dots(dots)
-		_pop_in(dots, false)
-		y += dots.size.y + 8.0
+		_dots = TypingBubble.make(content, Vector2(16, y))
+		if not writing:
+			_dots.appear()
+		y += _dots.size.y + 10.0
 	content.set_meta("count", messages.size())
 	_thread_pan.set_extent(y + 6.0)
 	if animated and (at_end or messages.size() > before and messages.back()["from"] == "me"):
@@ -356,7 +582,8 @@ func _sent_record(parent: Node, message: Dictionary, y: float) -> Control:
 	var extent := Vector2(220, 78)
 	var card := Ui.blank(parent, Rect2(Vector2(Ui.W - 16 - extent.x, y), extent))
 	Ui.panel(card, Rect2(Vector2.ZERO, extent), Color("dcebff"), 16)
-	Ui.label(card, item["kind"], Rect2(14, 8, extent.x - 28, 18), 12, Ui.BLUE, 600)
+	Ui.image(card, "icons/" + _app_of(item), Rect2(12, 9, 17, 17))
+	Ui.label(card, item["kind"], Rect2(34, 8, extent.x - 48, 18), 12, Ui.BLUE, 600)
 	Ui.label(card, title, Rect2(14, 28, extent.x - 28, 24), 16, Ui.INK, 600)
 	var line := str(item["body"]).get_slice("\n", 0)
 	Ui.label(card, line, Rect2(14, 52, extent.x - 28, 18), 13, Ui.GRAY)
@@ -383,15 +610,3 @@ func _pop_in(node: Control, mine: bool) -> void:
 	var pop_tween := node.create_tween().set_parallel().set_ease(Tween.EASE_OUT)
 	pop_tween.tween_property(node, "scale", Vector2.ONE, 0.34).set_trans(Tween.TRANS_BACK)
 	pop_tween.tween_property(node, "modulate:a", 1.0, 0.14)
-
-
-func _animate_dots(bubble: Control) -> void:
-	for i in 3:
-		var dot := Ui.panel(bubble, Rect2(13 + i * 13, bubble.size.y * 0.5 - 4, 8, 8), Color("8e8e93"), 4)
-		dot.modulate.a = 0.35
-		var pulse := dot.create_tween().set_loops()
-		pulse.tween_interval(0.01 + i * 0.16)
-		pulse.tween_property(dot, "modulate:a", 1.0, 0.24)
-		pulse.tween_property(dot, "modulate:a", 0.35, 0.3)
-		pulse.tween_interval(0.5 - i * 0.16)
-	bubble.custom_minimum_size.x = 60

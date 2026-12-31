@@ -9,6 +9,8 @@ const LETTERS := {"2": "ABC", "3": "DEF", "4": "GHI", "5": "JKL", "6": "MNO", "7
 
 var answer := ""
 var wrong_text := ""
+## Wrong codes with a line of their own.
+var decoys := {}
 var dark := true
 var sound: PhoneSound
 var fails := 0
@@ -99,7 +101,7 @@ func _judge() -> void:
 		return
 	fails += 1
 	last_try = _digits
-	_title.text = wrong_text
+	_title.text = decoys.get(_digits, wrong_text)
 	sound.play("error", -12.0)
 	Input.vibrate_handheld(120)
 	var home := Ui.W * 0.5 - 54

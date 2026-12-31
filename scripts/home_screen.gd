@@ -5,6 +5,7 @@ const NAMES := {
 	"messages": "메시지", "phone": "전화", "photos": "사진", "camera": "카메라", "notes": "메모", "settings": "설정",
 	"map": "지도", "mail": "메일", "cloud": "클라우드", "weather": "날씨", "calculator": "계산기",
 	"music": "음악", "calendar": "캘린더", "health": "건강", "bank": "은행", "transit": "교통", "delivery": "배달", "news": "뉴스",
+	"browser": "브라우저", "clock": "시계", "feed": "피드", "voice": "음성 메모", "market": "중고마켓", "contacts": "연락처", "store": "스토어", "home": "스마트홈",
 }
 const GRID := ["photos", "map", "notes", "cloud", "settings", "weather", "calculator"]
 const DOCK := ["phone", "messages", "mail", "camera"]
@@ -19,6 +20,9 @@ var _day: Label
 var _weekday: Label
 var _battery: Label
 var _sky: TextureRect
+var _pages := 2
+var _dock: Array[Control] = []
+var _arrival: Tween
 
 
 func setup(shell: PhoneShell) -> void:
@@ -27,23 +31,29 @@ func setup(shell: PhoneShell) -> void:
 	size = Vector2(Ui.W, Ui.H)
 	pivot_offset = size * 0.5
 	pan = Pan.make(self, Rect2(0, 0, Ui.W, 716), true, Ui.W)
-	pan.set_extent(Ui.W * 2.0)
+	_pages = 2 if CaseFile.current.everyday.is_empty() else 3
+	pan.set_extent(Ui.W * _pages)
 	pan.moved.connect(func(_offset: float) -> void: _dots.queue_redraw())
 	_first_page()
 	_second_page()
 	for i in GRID.size():
 		_icon(pan.content, GRID[i], Vector2(27 + (i % 4) * 92, 268 + (i / 4) * 98), true)
+	## With a third page, the apps that hold clues follow the shared ones without a gap.
+	var start := 8 if _pages == 2 else GRID.size()
 	for i in CaseFile.current.extras.size():
-		var extra_id: String = CaseFile.current.extras[i]
-		_icon(pan.content, extra_id, Vector2(27 + (i % 4) * 92, 464 + (i / 4) * 98), true)
+		var slot := start + i
+		_icon(pan.content, CaseFile.current.extras[i], Vector2(27 + (slot % 4) * 92, 268 + (slot / 4) * 98), true)
+	for i in CaseFile.current.everyday.size():
+		_icon(pan.content, CaseFile.current.everyday[i], Vector2(Ui.W * 2.0 + 27 + (i % 4) * 92, 112 + (i / 4) * 98), true)
 	_dots = Ui.blank(self, Rect2(0, 704, Ui.W, 12))
 	_dots.draw.connect(func() -> void:
-		for i in 2:
+		for i in _pages:
 			var near := clampf(1.0 - absf(pan.offset / Ui.W - i), 0.0, 1.0)
-			_dots.draw_circle(Vector2(Ui.W * 0.5 - 8 + i * 16, 6), 3.6, Color(1, 1, 1, lerpf(0.4, 1.0, near)), true, -1.0, true))
-	Ui.panel(self, Rect2(13, 728, Ui.W - 26, 90), Color(1, 1, 1, 0.24), 32)
+			_dots.draw_circle(Vector2(Ui.W * 0.5 - (_pages - 1) * 8 + i * 16, 6), 3.6, Color(1, 1, 1, lerpf(0.4, 1.0, near)), true, -1.0, true))
+	_dock.append(Ui.panel(self, Rect2(13, 728, Ui.W - 26, 90), Color(1, 1, 1, 0.24), 32))
 	for i in DOCK.size():
 		_icon(self, DOCK[i], Vector2(27 + i * 92, 743), false)
+		_dock.append(_icons[DOCK[i]])
 	StoryClock.minute_changed.connect(func(_h: int, _m: int) -> void: refresh())
 	refresh()
 
@@ -52,6 +62,8 @@ func refresh() -> void:
 	_badge("messages", os.run.unread_count())
 	_badge("phone", os.run.missed)
 	_badge("mail", os.run.unread_mail())
+	if badges.has("news"):
+		_badge("news", NewsApp.fresh(os.run))
 	_day.text = str(StoryClock.day)
 	_weekday.text = StoryClock.weekday() + "요일"
 	_battery.text = "%d%%" % StoryClock.battery
@@ -71,9 +83,54 @@ func icon_frame(app_id: String) -> Rect2:
 	return Rect2(icon.position - Vector2(pan.offset, 0), icon.size)
 
 
-func set_icon_visible(app_id: String, on: bool) -> void:
-	if _icons.has(app_id):
-		_icons[app_id].modulate.a = 1.0 if on else 0.0
+## After the lock opens, everything on the page falls into place from in front of the glass: the outer things first,
+## the middle last, and the dock from below.
+func arrive(wait: float) -> void:
+	if _arrival:
+		_arrival.custom_step(9.0)
+	var parts: Array = []
+	var middle := Vector2(Ui.W * 0.5, 400.0)
+	for node in pan.content.get_children():
+		var part := node as Control
+		if part == null or int(part.position.x / Ui.W) != pan.page():
+			continue
+		var rest := part.position
+		var center := rest + part.size * 0.5 - Vector2(pan.offset, 0)
+		var far := clampf(center.distance_to(middle) / 420.0, 0.0, 1.0)
+		part.pivot_offset = part.size * 0.5
+		parts.append([part, rest, center - middle, (1.0 - far) * 0.16])
+	var docked: Array = _dock.map(func(part: Control) -> Array: return [part, part.position])
+	_arrival = create_tween()
+	_arrival.tween_method(func(now: float) -> void:
+		for item: Array in parts:
+			var near := _spring((now - item[3]) / 0.72)
+			var grown := lerpf(1.75, 1.0, near)
+			item[0].scale = Vector2.ONE * grown
+			item[0].position = item[1] + item[2] * (grown - 1.0)
+			item[0].modulate.a = clampf((now - item[3]) / 0.2, 0.0, 1.0)
+		for item: Array in docked:
+			item[0].position.y = item[1].y + 130.0 * (1.0 - _spring((now - 0.06) / 0.7)), 0.0, 1.0, 1.0).set_delay(wait)
+	## Nothing is seen before its turn.
+	for item: Array in parts:
+		item[0].modulate.a = 0.0
+	for item: Array in docked:
+		item[0].position.y = item[1].y + 130.0
+
+
+## A spring that never swings back: quick at first, then a long soft landing.
+static func _spring(t: float) -> float:
+	if t <= 0.0:
+		return 0.0
+	return 1.0 if t >= 1.0 else (1.0 - exp(-8.0 * t) * (1.0 + 8.0 * t)) / (1.0 - exp(-8.0) * 9.0)
+
+
+## Only the app in flight hides its icon. Every other icon comes back at once, so a flight that was
+## interrupted before it landed can never leave a gap on the home screen.
+func hide_icon(app_id := "") -> void:
+	if _arrival and _arrival.is_running():
+		_arrival.custom_step(9.0)
+	for id: String in _icons:
+		_icons[id].modulate.a = 0.0 if id == app_id else 1.0
 
 
 func _icon(parent: Control, app_id: String, pos: Vector2, named: bool) -> void:
@@ -150,7 +207,7 @@ func _pocket_detail(pocket: Dictionary) -> String:
 
 func _second_page() -> void:
 	var calendar: Control
-	if CaseFile.current.extras.has("calendar"):
+	if CaseFile.current.extras.has("calendar") or CaseFile.current.everyday.has("calendar"):
 		calendar = _widget(Vector2(Ui.W + 27, 78), Vector2(336, 158), "calendar")
 	else:
 		calendar = Ui.blank(pan.content, Rect2(Ui.W + 27, 78, 336, 158))
@@ -168,7 +225,7 @@ func _second_page() -> void:
 	var ring := Ui.blank(power, Rect2(47, 28, 64, 64))
 	ring.draw.connect(func() -> void:
 		ring.draw_arc(Vector2(32, 32), 30, 0, TAU, 64, Color(1, 1, 1, 0.16), 7, true)
-		ring.draw_arc(Vector2(32, 32), 30, -PI / 2, -PI / 2 + TAU * StoryClock.battery / 100.0, 64, Ui.GREEN if StoryClock.battery > 20 else Ui.RED, 7, true))
+		ring.draw_arc(Vector2(32, 32), 30, -PI / 2, -PI / 2 + TAU * StoryClock.battery / 100.0, 64, Ui.GREEN if StoryClock.battery > 20 or StoryClock.charging() else Ui.RED, 7, true))
 	StoryClock.minute_changed.connect(ring.queue_redraw.unbind(2))
 	_battery = Ui.label(power, "", Rect2(0, 104, 158, 34), 24, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)
 	if not CaseFile.current.life.is_empty():
@@ -178,8 +235,9 @@ func _second_page() -> void:
 		Ui.gradient(recent, Rect2(0, 78, 158, 80), Color(0, 0, 0, 0), Color(0, 0, 0, 0.62), 22)
 		Ui.label(recent, "최근", Rect2(14, 112, 130, 20), 13, Color(1, 1, 1, 0.85), 600)
 		Ui.label(recent, kept["title"], Rect2(14, 128, 130, 22), 15, Color.WHITE, 700)
-	if not CaseFile.current.extras.is_empty():
-		var app_id: String = CaseFile.current.extras[0]
+	var installed: Array = CaseFile.current.everyday + CaseFile.current.extras
+	if not installed.is_empty():
+		var app_id: String = installed[0]
 		var pocket: Dictionary = CaseFile.current.pockets.get(app_id, {})
 		var card := _widget(Vector2(Ui.W + 205, 450), Vector2(158, 158), app_id)
 		Ui.panel(card, Rect2(0, 0, 158, 158), Color(1, 1, 1, 0.94), 22)

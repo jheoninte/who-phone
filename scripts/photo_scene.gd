@@ -3,7 +3,6 @@ extends Control
 ## Shows one photo, cropped to fill whatever rect it is given.
 
 const GRAIN := preload("res://assets/shaders/photo.gdshader")
-const NOTE_LINES := ["전원을 끄지 마.", "", "긴급 연락처는", "이 주소로 바꿔 둘 것.", "", "그 사람이 먼저 연다."]
 
 var kind := "":
 	set(value):
@@ -20,6 +19,12 @@ var radius := 0.0:
 	set(value):
 		radius = value
 		_shape()
+
+## A wallpaper covers its screen even when its sides are cropped.
+var covers := false:
+	set(value):
+		covers = value
+		queue_redraw()
 
 var _texture: Texture2D
 
@@ -55,13 +60,22 @@ func _draw() -> void:
 		return
 	var full := _texture.get_size()
 	# Wide photos stay whole, so a room number at the edge is not cropped away.
-	var zoom := minf(size.x / full.x, size.y / full.y) if full.x / full.y > size.x / size.y else maxf(size.x / full.x, size.y / full.y)
+	var zoom := minf(size.x / full.x, size.y / full.y) if full.x / full.y > size.x / size.y and not covers else maxf(size.x / full.x, size.y / full.y)
 	var shown := full * zoom
 	var corner := (size - shown) * 0.5
 	draw_texture_rect(_texture, Rect2(corner, shown), false)
-	if kind == "paper":
-		var unit := shown.x / 768.0
-		draw_set_transform(corner + Vector2(168, 216) * unit, deg_to_rad(0.6), Vector2.ONE * unit)
-		for i in NOTE_LINES.size():
-			draw_string(Ui.PEN_FONT, Vector2(0, i * 73.5), NOTE_LINES[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 66, Color(0.1, 0.14, 0.34, 0.88))
-		draw_set_transform(Vector2.ZERO)
+	var plate := CaseFile.current.plate if CaseFile.current else {}
+	if plate.get("scene", "") == kind and EndingRecord.plate_name() != "":
+		_engrave(EndingRecord.plate_name(), plate["at"], corner, zoom)
+
+
+## The player's name, cut into the blank plate: a light lower edge under dark letters.
+func _engrave(text: String, at: Rect2, corner: Vector2, zoom: float) -> void:
+	var letters := Ui.font(600)
+	var tall := 60
+	while tall > 18 and letters.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x > at.size.x - 28.0:
+		tall -= 2
+	draw_set_transform(corner, 0.0, Vector2.ONE * zoom)
+	var base := at.get_center().y + (letters.get_ascent(tall) - letters.get_descent(tall)) * 0.5
+	draw_string(letters, Vector2(at.position.x + 1.5, base + 2.0), text, HORIZONTAL_ALIGNMENT_CENTER, at.size.x, tall, Color(1.0, 0.82, 0.68, 0.4))
+	draw_string(letters, Vector2(at.position.x, base), text, HORIZONTAL_ALIGNMENT_CENTER, at.size.x, tall, Color(0.09, 0.04, 0.03, 0.94))

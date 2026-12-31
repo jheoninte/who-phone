@@ -23,17 +23,24 @@ func refresh() -> void:
 	var content := _list.content
 	for child in content.get_children().slice(1):
 		child.queue_free()
-	var rows := []
+	var week := []
+	var older := []
 	for note in CaseFile.current.notes():
 		var sealed: bool = note["locked"] and not os.run.note_opened
-		rows.append({
+		var row := {
 			"title": note["title"],
 			"sub": " ".join(str(note["when"]).split(" ").slice(0, 2)) + "   잠김" if sealed else "%s   %s" % [note["when"], str(note["body"]).get_slice("\n", 0)],
 			"action": _show.bind(note),
-		})
-	Ui.label(content, "이전 7일", Rect2(30, 156, 200, 28), 17, Ui.INK, 700)
-	group(content, 190, rows)
-	_list.set_extent(Ui.H + 1.0)
+		}
+		var day := str(note["when"]).get_slice(" ", 1).to_int()
+		(week if str(note["when"]).begins_with("12월") and StoryClock.day - day <= 7 else older).append(row)
+	var y := 156.0
+	for part: Array in [["이전 7일", week], ["이전 30일", older]]:
+		if part[1].is_empty():
+			continue
+		Ui.label(content, part[0], Rect2(30, y, 200, 28), 17, Ui.INK, 700)
+		y = group(content, y + 34.0, part[1]) + 8.0
+	_list.set_extent(maxf(y + 40.0, Ui.H + 1.0))
 
 
 func _show(note: Dictionary) -> void:
@@ -51,7 +58,10 @@ func _note_page(note: Dictionary) -> TouchArea:
 	back_button(node, "메모", Ui.YELLOW)
 	Ui.label(node, note["when"], Rect2(0, 102, Ui.W, 22), 13, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
 	Ui.label(node, note["title"], Rect2(20, 128, Ui.W - 40, 42), 27, Ui.INK, 700)
-	Ui.para(node, note["body"], Vector2(20, 178), Ui.W - 40, 18, Ui.INK, 400, HORIZONTAL_ALIGNMENT_LEFT, 5)
+	var pan := Pan.make(node, Rect2(0, 172, Ui.W, Ui.H - 172))
+	var body := Ui.para(pan.content, note["body"], Vector2(20, 6), Ui.W - 40, 18, Ui.INK, 400, HORIZONTAL_ALIGNMENT_LEFT, 5)
+	pan.set_extent(maxf(body.size.y + 60.0, pan.size.y + 1.0))
+	os.director.note_seen(note["id"])
 	if note["locked"]:
 		os.director.note_opened()
 	return node

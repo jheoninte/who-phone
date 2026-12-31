@@ -8,6 +8,8 @@ static var current: CaseFile
 var id := ""
 var save_name := ""
 var title := ""
+## The short name the shop and the list know it by, when it differs from the title.
+var subtitle := ""
 var blurb := ""
 ## Shown before opening, for subjects some players would rather avoid.
 var notice := ""
@@ -23,6 +25,10 @@ var prologue: Array = []
 var clock: Array = [1, 0, 0, 50]
 var morning_clock: Array = [2, 7, 0, 20]
 var wallpaper := ""
+## The home screen's own picture. Empty means the same one as the lock screen.
+var home_wallpaper := ""
+## [title, when it was set] for the lock screen and the home screen, shown in the settings.
+var wall_notes: Array = []
 ## Darkens the wallpaper behind the home screen so icon names stay readable on a bright photo.
 var home_dim := 0.0
 
@@ -55,9 +61,34 @@ var read_mail: Array = []
 var moments := {}
 ## The night ending that goes on to the morning.
 var continues := ""
+## "night" and "morning": thread and steps. Someone asks what the records mean, and the player answers
+## with a reply and then with the record that proves it. The story question waits until every step is solved.
+## A step has ask, choices, proof (record ids that prove it), done, weak and hint, and may have:
+## lead (lines sent first), near (record id -> a closer reply than weak), and prompt (asks for the record).
+var inquiry := {}
+## Shown once after a last ending, to point at the next case: title, body, ending (always shown after it), next, and case (the case the list then puts forward).
+var epilogue := {}
+## A nameplate the player may put a name on after one ending: ending, scene and at (the blank plate, in photo pixels).
+var plate := {}
+
+
+## What arrives once every ending has been seen: title, from, and body with a blank line between paragraphs.
+## What reaches this phone long after its case, once the endings in "needs" are seen. See AfterScreen.
+func after() -> Dictionary:
+	return {}
+
+
+## name is what the player put on the nameplate, or nothing. Empty when the case has no letter.
+func letter(_name: String) -> Dictionary:
+	return {}
+
 var continue_label := "다음 날 아침"
 var morning_photo_id := ""
 var morning_messages: Array = []
+## Other notifications waiting on the morning lock screen.
+var morning_notices: Array = []
+## One notice about a reserved app, shown once in a calm minute.
+var promo := {}
 
 var mail_passcode := ""
 var mail_home := ""
@@ -74,27 +105,106 @@ var note_prompt := ""
 var cloud_passcode := ""
 var cloud_question := ""
 var cloud_status := ""
+## Why the locked backup cannot be opened during the night. Empty means it always can.
+var cloud_wait := ""
+## Wrong codes worth an answer of their own: "lock", "mail" or "cloud", then code -> line.
+var decoys := {}
+## The clock stops showing later than this during the night, as [day, hour, minute]. Empty means it never stops.
+var night_until: Array = []
+## Room sound under the phone: [night, morning]. Empty means silence.
+var air: Array = []
 
 var map := {}
 var weather := {}
 var memory := {}
 var note_widget := {}
 var agenda := ""
+## scene, title and caption of what the camera sees. "dark" is the same room with its light off, "morning" the next day.
 var camera := {}
 var first_shot := 0
 var wifi := {}
 var charged := ""
+## Unsent words left in a conversation, as {thread: text}.
+var drafts := {}
+## What a careful reader can find, as {by, title, tease}. The record card counts them after an ending.
+## by is "read:<id>" for something opened, or "is:<name>" for something that happened in the run.
+var secrets: Array = []
+## The low battery alert offers this button when a charger lies beside the phone in the story.
+var cable := ""
 var location := {}
 ## Apps this owner installed beyond the shared set. Shown under the shared icons.
 var extras: Array = []
+## Everyday apps that hold no clue. They fill a third home page of their own.
+var everyday: Array = []
+## Shown in Settings.
+var auto_lock := "30초"
+## The alert when the player asks which other devices use this account. Empty leaves the row out.
+var other_devices := ""
+## The owner's own card on top of the contacts: rows and an optional note. Empty leaves it out.
+var my_card := {}
+var contacts_footer := ""
+## Numbers the owner blocked, as {title, sub}. Shown at the end of the recent calls.
+var blocked: Array = []
+## Text on the evidence bag at an ending. Empty uses the emergency contact.
+var seal_label := ""
+## The lock screen keeps the words of a message back, and shows only its two newest notices.
+var hide_previews := false
+var previews := "잠금 해제 시"
+## What the owner called this phone in the settings.
+var device_name := ""
+## Photos the owner gave to people, as name -> scene. Everyone else gets an initial.
+var portraits := {}
+## Shown after an ending: name, role, text, scene, needs ("any", "morning" or an ending id), and
+## later (changes for later endings), tally (adds the player's numbers) and next (a case id).
+var people: Array = []
 ## Short line under the owner's name in Settings.
 var account := "계정, 클라우드"
 ## Shown in Settings, under 이 휴대폰에 관하여.
 var storage := "128GB 중 96GB 사용"
-## Mundane library photos. They are not story evidence.
+## Mundane library photos. They are not story evidence. Those of people ("me_") can still be sent, to hear about them.
 var life: Array = []
-## Content for each extra app: title and rows of [heading, detail].
+## Content for each extra app: title and rows of [heading, detail], or [heading, detail, text] when a row opens.
 var pockets := {}
+
+
+## One search, post or voice memo that can be sent on its own. Empty when the id is not one of those.
+func pocket_entry(entry_id: String) -> Dictionary:
+	for day in pockets.get("browser", {}).get("days", []):
+		for entry in day["entries"]:
+			if entry["id"] == entry_id:
+				return entry.merged({"app": "방문 기록", "record": "%s %s 검색\n%s" % [day["day"], entry["time"], entry["hits"][0][0]]})
+	for post in pockets.get("feed", {}).get("posts", []):
+		if post["id"] == entry_id:
+			return post.merged({"app": "피드", "record": "%s\n%s: %s" % [post["text"], post["comments"][0][0], post["comments"][0][1]] if not post["comments"].is_empty() else post["text"]})
+	for memo in pockets.get("voice", {}).get("memos", []):
+		if memo["id"] == entry_id:
+			return memo.merged({"app": "음성 메모", "record": "%s\n%s" % [memo["when"], "\n".join(memo["lines"].map(func(line: Array) -> String: return str(line[1])))]})
+	for kept: Dictionary in pockets.values():
+		if kept.get("records", {}).has(entry_id):
+			return kept["records"][entry_id].merged({"app": kept["title"]})
+	return {}
+
+
+func pocket_entry_ids() -> Array:
+	var ids: Array = []
+	for day in pockets.get("browser", {}).get("days", []):
+		ids.append_array(day["entries"].map(func(entry: Dictionary) -> String: return entry["id"]))
+	for kept: Array in [["feed", "posts"], ["voice", "memos"]]:
+		ids.append_array(pockets.get(kept[0], {}).get(kept[1], []).map(func(entry: Dictionary) -> String: return entry["id"]))
+	for kept: Dictionary in pockets.values():
+		ids.append_array(kept.get("records", {}).keys())
+	return ids
+
+
+## The picture on this case's record card: the window or street it began with.
+func home_scene() -> String:
+	return "window" if id == "addressee" else wallpaper
+
+
+## What happens on the phone between an answer and its card, as [[seconds before it, what, ...], …].
+## StoryDirector._beat() lists what a beat can be. Empty goes straight to the card.
+func scene(_ending_id: String) -> Array:
+	return []
 
 
 func new_run() -> CaseRuntime:

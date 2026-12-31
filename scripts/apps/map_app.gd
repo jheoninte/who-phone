@@ -3,6 +3,30 @@ extends AppView
 
 const SHEET := 452.0
 
+const LOW := 700.0
+
+
+## The paper under the map. Its top edge can be pulled down to see more of the city.
+class Paper:
+	extends TouchArea
+
+	signal moved(step: float)
+	signal let_go(speed: float)
+
+	func _init() -> void:
+		super()
+		feedback = Feedback.NONE
+		claims = Claims.VERTICAL
+
+	func drag(_total: Vector2, step: Vector2) -> void:
+		moved.emit(step.y)
+
+	func drag_end(_total: Vector2, velocity: Vector2) -> void:
+		let_go.emit(velocity.y)
+
+
+var _paper: Paper
+var _slide_paper: Tween
 var _map: MapView
 var _sheet: Control
 
@@ -13,13 +37,18 @@ func build() -> void:
 	_map.plan = CaseFile.current.map
 	_map.places = CaseFile.current.places()
 	node.add_child(_map)
-	_map.size = Vector2(Ui.W, SHEET + 24)
+	_map.size = Vector2(Ui.W, Ui.H)
+	_map.covered = Ui.H - SHEET
 	_map.place_selected.connect(_select)
-	_map.focus_on(CaseFile.current.map["focus"], false)
-	_map.selected = ""
 	Ui.panel(node, Rect2(0, 0, Ui.W, 52), Color(1, 1, 1, 0.55))
-	var paper := TouchArea.new()
-	paper.feedback = TouchArea.Feedback.NONE
+	var here := Ui.touch(node, Rect2(Ui.W - 58, 66, 44, 44), _locate)
+	Ui.panel(here, Rect2(0, 1, 44, 44), Color(0, 0, 0, 0.1), 12)
+	Ui.panel(here, Rect2(0, 0, 44, 44), Color.WHITE, 12)
+	Ui.symbol(here, "location", Rect2(11, 11, 22, 22), Ui.BLUE)
+	var paper := Paper.new()
+	_paper = paper
+	paper.moved.connect(func(step: float) -> void: _set_paper(clampf(_paper.position.y + step, SHEET - 14.0, LOW + 14.0)))
+	paper.let_go.connect(func(speed: float) -> void: _rest_paper(LOW if speed > 300.0 or (speed > -300.0 and _paper.position.y > (SHEET + LOW) * 0.5) else SHEET))
 	node.add_child(paper)
 	paper.position.y = SHEET
 	paper.size = Vector2(Ui.W, Ui.H - SHEET)
@@ -27,7 +56,38 @@ func build() -> void:
 	Ui.panel(paper, Rect2(Ui.W * 0.5 - 18, 7, 36, 5), Color("c5c5ca"), 3)
 	_sheet = Ui.blank(paper, Rect2(0, 0, Ui.W, Ui.H - SHEET))
 	push(node)
+	_map.show_all()
 	_history()
+
+
+## The phone itself is on the move, and the map follows it.
+func opened(what: Dictionary) -> void:
+	if not what.has("travel"):
+		return
+	_history()
+	_rest_paper(LOW)
+	_map.travel(what["from"], what["travel"], 7.0)
+
+
+func _set_paper(y: float) -> void:
+	_paper.position.y = y
+	_map.covered = Ui.H - y
+	_map.queue_redraw()
+
+
+func _rest_paper(y: float) -> void:
+	if _slide_paper:
+		_slide_paper.kill()
+	_slide_paper = create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	_slide_paper.tween_method(_set_paper, _paper.position.y, y, 0.35)
+
+
+## Where the phone is now, if it is allowed to know.
+func _locate() -> void:
+	if not CaseFile.current.location["on"]:
+		os.alert.present("위치 서비스가 꺼져 있습니다", "현재 위치는 볼 수 없습니다. 저장된 방문 기록은 그대로 남아 있습니다.", [["확인", Callable()]])
+		return
+	_map.show_all()
 
 
 func _history() -> void:
@@ -35,7 +95,7 @@ func _history() -> void:
 	_map.queue_redraw()
 	_swap()
 	Ui.label(_sheet, "방문한 장소", Rect2(20, 22, 200, 30), 20, Ui.INK, 700)
-	Ui.label(_sheet, CaseFile.current.map["status"], Rect2(Ui.W - 180, 24, 160, 26), 13, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
+	Ui.label(_sheet, "위치 공유 꺼짐" if os.run.get("share_off") else str(CaseFile.current.map["status"]), Rect2(Ui.W - 180, 24, 160, 26), 13, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
 	var pan := Pan.make(_sheet, Rect2(0, 60, Ui.W, _sheet.size.y - 60))
 	var rows := []
 	for place in CaseFile.current.places():
@@ -45,6 +105,8 @@ func _history() -> void:
 
 func _select(place_id: String) -> void:
 	os.director.place_seen(place_id)
+	_paper.position.y = SHEET
+	_map.covered = Ui.H - SHEET
 	_map.focus_on(place_id)
 	_swap()
 	for place in CaseFile.current.places():

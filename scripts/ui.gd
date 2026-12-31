@@ -15,7 +15,6 @@ const PAPER := Color("f2f2f7")
 const BUBBLE := Color("e9e9eb")
 
 const BASE_FONT := preload("res://assets/fonts/NotoSansKR.ttf")
-const PEN_FONT := preload("res://assets/fonts/NanumPenScript.ttf")
 
 static var _fonts := {}
 
@@ -131,6 +130,8 @@ static func gradient(parent: Node, rect: Rect2, top: Color, bottom: Color, radiu
 		shape.set_shader_parameter("radius", radius)
 		shape.set_shader_parameter("extent", rect.size)
 		node.material = shape
+		## Cards that grow to fit their text would otherwise keep the first size's corners and lose the rest.
+		node.resized.connect(func() -> void: shape.set_shader_parameter("extent", node.size))
 	parent.add_child(node)
 	node.position = rect.position
 	node.size = rect.size
@@ -205,6 +206,9 @@ static func fill_button(parent: Node, text: String, rect: Rect2, color: Color, a
 
 static func avatar(parent: Node, who: String, center: Vector2, diameter: float) -> Control:
 	var node := blank(parent, Rect2(center - Vector2.ONE * diameter * 0.5, Vector2.ONE * diameter))
+	if CaseFile.current.portraits.has(who):
+		PhotoScene.make(node, CaseFile.current.portraits[who], Rect2(Vector2.ZERO, node.size)).radius = diameter * 0.5
+		return node
 	var known := not CaseFile.current.strangers.has(who)
 	var tone := Color("a5aab8") if not known else (Color("e58a6b") if who == "엄마" else Color("6d8fd6"))
 	panel(node, Rect2(Vector2.ZERO, node.size), tone, diameter * 0.5)

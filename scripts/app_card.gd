@@ -25,6 +25,7 @@ var _mask: Panel
 var _style: StyleBoxFlat
 var _icon: TextureRect
 var _motion: Tween
+var _fade: Tween
 
 
 static func make(parent: Node, id: String, app: AppView, shell: PhoneShell) -> AppCard:
@@ -48,12 +49,21 @@ static func make(parent: Node, id: String, app: AppView, shell: PhoneShell) -> A
 func fly(to: Rect2, to_radius: float, to_mix: float, seconds: float, done := Callable()) -> void:
 	if _motion:
 		_motion.kill()
+	if _fade:
+		_fade.kill()
+	modulate.a = 1.0
 	_motion = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	_motion.tween_property(self, "frame", to, seconds)
 	_motion.tween_property(self, "radius", to_radius, seconds)
 	_motion.tween_property(self, "icon_mix", to_mix, seconds * (0.45 if to_mix < 0.5 else 0.8))
 	if done.is_valid():
 		_motion.chain().tween_callback(done)
+
+
+## Used when the icon is on another home page. The next flight brings the card back at once.
+func fade_out() -> void:
+	_fade = create_tween()
+	_fade.tween_property(self, "modulate:a", 0.0, 0.25)
 
 
 func hold() -> void:

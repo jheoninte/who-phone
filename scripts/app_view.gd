@@ -107,6 +107,14 @@ func swipe_back_end(distance: float, speed: float) -> void:
 	_shift_under(pages[-2], _slide, 1.0, 0.25)
 
 
+## How much of the first page shows, from the left, while another page slides over it or away.
+func uncovered() -> float:
+	var edge := Ui.W
+	for node: Control in pages.slice(1) + ([_leaving] if _leaving else []):
+		edge = minf(edge, node.position.x)
+	return edge
+
+
 func _shift_under(under: Control, tween: Tween, covered: float, seconds: float) -> void:
 	tween.tween_property(under, "position:x", -110.0 * covered, seconds)
 	tween.tween_property(under, "modulate", Color(0.86, 0.86, 0.88) if covered > 0.0 else Color.WHITE, seconds)
@@ -215,6 +223,7 @@ func lock_page(title: String, message: String, code: String, wrong: String, back
 	var pad := LockPad.new()
 	node.add_child(pad)
 	pad.build(message, code, wrong, false, os.sound)
+	pad.decoys = CaseFile.current.decoys.get(kind, {})
 	pad.position.y = 194
 	node.set_meta("pad", pad)
 	pad.accepted.connect(func() -> void:

@@ -1,22 +1,55 @@
 class_name PhotosApp
 extends AppView
 
+## Photos in a row, from close up to far away. Two fingers move between them.
+const COLUMNS := [2, 3, 5]
+
 var _grid: Pan
+var _columns := 3
+## Spread already used by the last change of columns.
+var _spent := 1.0
 
 
 func build() -> void:
 	var made := list_page("보관함")
 	_grid = made["pan"]
+	_grid.pinchable = true
+	_grid.pinched.connect(_on_pinch)
 	push(made["page"])
 	refresh()
 
 
+## Opens at the newest photos, like a real library, so the night of the story is what the player sees first.
 func opened(_what: Dictionary) -> void:
 	refresh()
+	_grid.jump_to(_grid.limit())
 
 
 func page_popped() -> void:
 	refresh()
+
+
+func _on_pinch(spread: float) -> void:
+	if absf(spread - 1.0) < 0.05:
+		_spent = 1.0
+	var at := COLUMNS.find(_columns)
+	var to := at
+	if spread / _spent > 1.35:
+		to = maxi(at - 1, 0)
+	elif spread / _spent < 0.74:
+		to = mini(at + 1, COLUMNS.size() - 1)
+	else:
+		return
+	_spent = spread
+	if to == at:
+		return
+	_columns = COLUMNS[to]
+	Input.vibrate_handheld(10)
+	refresh()
+	for tile: Control in _grid.content.get_children().filter(func(node: Node) -> bool: return node.has_meta("tile") and not node.is_queued_for_deletion()):
+		tile.pivot_offset = tile.size * 0.5
+		tile.scale = Vector2.ONE * (0.8 if to < at else 1.2)
+		tile.create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).tween_property(tile, "scale", Vector2.ONE, 0.3)
 
 
 func refresh() -> void:
@@ -24,7 +57,7 @@ func refresh() -> void:
 	for child in content.get_children().slice(1):
 		child.queue_free()
 	var photos := os.run.library()
-	var y := _tiles(content, 154.0, photos)
+	var y := _tiles(content, 154.0, photos, _columns)
 	Ui.label(content, "%d장의 사진" % photos.size(), Rect2(0, y + 8, Ui.W, 24), 14, Ui.GRAY, 500, HORIZONTAL_ALIGNMENT_CENTER)
 	y += 50.0
 	Ui.label(content, "유틸리티", Rect2(18, y, 200, 30), 20, Ui.INK, 700)
@@ -45,13 +78,14 @@ func _album_row(parent: Control, y: float, symbol: String, title: String, locked
 	Ui.symbol(row, "forward", Rect2(Ui.W - 34, 18, 16, 16), Color("c4c4c8"))
 
 
-func _tiles(parent: Control, top: float, photos: Array) -> float:
-	var side := (Ui.W - 4.0) / 3.0
+func _tiles(parent: Control, top: float, photos: Array, columns := 3) -> float:
+	var side := (Ui.W - 2.0 * (columns - 1)) / columns
 	for i in photos.size():
-		var spot := Rect2((i % 3) * (side + 2.0), top + (i / 3) * (side + 2.0), side, side)
+		var spot := Rect2((i % columns) * (side + 2.0), top + (i / columns) * (side + 2.0), side, side)
 		var tile := Ui.touch(parent, spot, func() -> void: PhotoViewer.open(self, photos, i, Rect2(spot.position - Vector2(0, _grid.offset if parent == _grid.content else 0.0), spot.size)))
+		tile.set_meta("tile", true)
 		PhotoScene.make(tile, photos[i]["scene"], Rect2(0, 0, side, side))
-	return top + ceilf(photos.size() / 3.0) * (side + 2.0)
+	return top + ceilf(photos.size() / float(columns)) * (side + 2.0)
 
 
 func _open_hidden() -> void:
