@@ -7,15 +7,20 @@
 #   tools/ios/build_plugins.sh admob    only the ad plugin
 #   tools/ios/build_plugins.sh iap      only the purchase plugin
 #
-# WORK=/folder      where source is downloaded (default build/ios-plugins, about 2 GB)
+# WORK=/folder      where source is downloaded (default build/ios-plugins, about 650 MB)
 # OUT=/folder       where the result goes (default ios/plugins)
 set -euo pipefail
 
 GODOT_VERSION=4.8
+GODOT_SHA256=c2686fa37cee39830d25424722d9d17a2c942e062efab5792cc0faeae43303d4
 IAP_URL=https://github.com/hrk4649/godot_ios_plugin_iap
 IAP_COMMIT=ce7c83759824a160afd61463c3718e8c138c46c0
 ADMOB_URL=https://github.com/poingstudios/godot-admob-plugin
 ADMOB_COMMIT=3f02e560213a1adc507d00050d03519c19825962
+# Google Mobile Ads 13.13.0 and User Messaging Platform 3.1.0. The versions are ADS_VERSION and CONSENT_VERSION
+# in addons/admob_ios/export.gd. Change them together.
+ADS_COMMIT=1e305d74a0edcc8d74f7f2cae7a267e36d722ca2
+CONSENT_COMMIT=13b248eaa73b7826f0efb1bcf455e251d65ecb1b
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 WORK=${WORK:-$ROOT/build/ios-plugins}
@@ -38,7 +43,7 @@ if [ ! -f "$HEADERS/.headers-$GODOT_VERSION" ]; then
 	rm -rf "$HEADERS"
 	name=godot-$GODOT_VERSION-stable
 	url=https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable
-	(cd "$WORK" && curl -fsSLO "$url/$name.tar.xz" && curl -fsSLO "$url/$name.tar.xz.sha256" && shasum -a 256 -c "$name.tar.xz.sha256")
+	(cd "$WORK" && curl -fsSLO "$url/$name.tar.xz" && echo "$GODOT_SHA256  $name.tar.xz" | shasum -a 256 -c -)
 	tar -xf "$WORK/$name.tar.xz" -C "$WORK"
 	mv "$WORK/$name" "$HEADERS"
 	echo $GODOT_VERSION > "$HEADERS/GODOT_VERSION"
@@ -80,6 +85,9 @@ if [ "$WHAT" != iap ]; then
 	# Without the mediation sources only Google's own two packages are fetched.
 	rm -rf src/mediation Package.resolved
 	mkdir -p godot bin && swift package resolve && rmdir godot
+	for commit in $ADS_COMMIT $CONSENT_COMMIT; do
+		grep -q "$commit" Package.resolved || { echo "Google package commit $commit was not resolved:"; cat Package.resolved; exit 1; }
+	done
 	ln -s "$HEADERS" godot
 	libs=bin/static_libraries/ads
 	mkdir -p $libs/release $libs/debug
@@ -95,8 +103,6 @@ if [ "$WHAT" != iap ]; then
 			-output "$to/poing-godot-admob-ads.$kind.xcframework"
 	done
 	cp "$ROOT/addons/admob_ios/admob.gdip" "$src/LICENSE" "$to/"
-	grep -A6 -i 'mobile-ads\|messaging-platform' Package.resolved | grep '"version"' || true
-	echo "The versions above must match ADS_VERSION and CONSENT_VERSION in addons/admob_ios/export.gd."
 fi
 
 find "$OUT" -name '*.a' -exec ls -l {} \;
