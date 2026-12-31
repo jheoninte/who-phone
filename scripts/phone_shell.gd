@@ -430,6 +430,8 @@ func notify(notice: Dictionary) -> void:
 		_stall_sent = ""
 	notice["time"] = StoryClock.clock_text()
 	notices = notices.filter(func(old: Dictionary) -> bool: return old.get("thread", "") != notice.get("thread", "-"))
+	if bool(notice.get("stall", false)):
+		notices = notices.filter(func(old: Dictionary) -> bool: return not old.get("stall", false))
 	notices.push_front(notice)
 	sound.alert("receive")
 	if locked:
@@ -531,7 +533,8 @@ func _place_leave() -> void:
 func call_out(who: String, label := "", result := "응답 없음") -> void:
 	if label == "":
 		run.log_call(who, "발신")
-		result = CaseFile.current.call_results.get(who, result)
+		result = run.dial_answer(who, result)["result"]
+	phone_call.closed.connect(func() -> void: director.after(1.6, director.call_unanswered.bind(who)), CONNECT_ONE_SHOT)
 	phone_call.dial(who, label, result)
 	refresh_app("phone")
 
@@ -604,7 +607,7 @@ func _watch_stall() -> void:
 	## An unread message used to hold the quiet timer at zero, so a phone left alone
 	## never raised the reminder. The reminder itself waits until the story has gone quiet.
 	if run.unread_count() > 0:
-		hint = run.stall_note("messages", "메시지", "읽지 않은 문자가 있습니다. 열어서 확인하세요.")
+		hint = run.stall_note("messages", "읽지 않은 문자가 있습니다. 열어서 확인하세요.")
 	var key := str(hint.get("body", ""))
 	## A missing record can be pointed out while the next contact is still on the way.
 	## A reply or a question waits until the story itself has gone quiet.
@@ -711,6 +714,10 @@ class Deck:
 
 
 func open_app(app_id: String, what := {}) -> void:
+	## The game's own reminder points at a conversation without being one of its messages.
+	if what.has("at"):
+		notices = notices.filter(func(notice: Dictionary) -> bool: return not notice.get("stall", false))
+		what = {"thread": what["at"]}
 	if locked:
 		lock.ask_passcode({"app": app_id}.merged(what))
 		return

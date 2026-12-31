@@ -150,7 +150,7 @@ func _open_contact(contact: Dictionary) -> void:
 		Ui.text_button(node, "전화번호 없음", Rect2(16, y, Ui.W - 32, 44), Ui.GRAY, func() -> void: os.sound.play("error", -16.0))
 	else:
 		top = group(node, top, [
-			{"icon": "phone", "tint": Ui.GREEN, "title": "전화", "value": "휴대전화", "action": func() -> void: os.call_out(who)},
+			{"icon": "phone", "tint": Ui.GREEN, "title": "전화", "value": contact.get("number", "휴대전화"), "action": func() -> void: os.call_out(who)},
 			{"icon": "send", "tint": Ui.BLUE, "title": "메시지", "action": func() -> void:
 				os.open_app("messages", {"thread": contact["thread"]})},
 		])

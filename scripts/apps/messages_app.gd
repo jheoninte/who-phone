@@ -5,6 +5,7 @@ const THREAD_TOP := 106.0
 const BUBBLE_WIDTH := 252.0
 ## Shown while someone waits for the record behind an answer.
 const RECORD_APPS := {"대화": "messages", "문자": "messages", "방문 기록": "browser"}
+const RECORD_TONE := Color("c96a00")
 const RECORD_CHIP := "근거가 되는 기록 고르기"
 
 var open_thread := ""
@@ -14,6 +15,9 @@ var _thread_pan: Pan
 var _tray: Control
 var _bar: Control
 var _field: Label
+var _edge: Control
+## How much taller the field is than one line, for words the owner left in it.
+var _tall := 0.0
 var _send: TouchArea
 var _keys: Keyboard
 var _raise := 0.0
@@ -43,6 +47,9 @@ func opened(what: Dictionary) -> void:
 		pop()
 	if tid == "" or tid == open_thread:
 		_mark_read()
+		## Something read in another app may have given the player new words.
+		if open_thread != "" and _draft.is_empty():
+			_fill_tray()
 		return
 	if open_thread != "":
 		pop_all()
@@ -129,7 +136,7 @@ func _fill_list() -> void:
 		Ui.label(row, stamp, Rect2(Ui.W - 126, 10, 92, 24), 15, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
 		Ui.symbol(row, "forward", Rect2(Ui.W - 30, 15, 15, 15), Color("c4c4c8"))
 		var draft := "" if thread["unread"] else os.run.draft(tid)
-		var preview := Ui.para(row, thread["preview"] if draft == "" else "초안: " + draft, Vector2(92, 32), Ui.W - 122, 15, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_LEFT, -2)
+		var preview := Ui.para(row, thread["preview"] if draft == "" else "작성 중: " + draft, Vector2(92, 32), Ui.W - 122, 15, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_LEFT, -2)
 		preview.max_lines_visible = 2
 		preview.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		Ui.panel(row, Rect2(92, 79.3, Ui.W - 92, 0.7), Ui.LINE)
@@ -160,7 +167,7 @@ func _open(tid: String) -> void:
 	Ui.label(head, thread["name"], Rect2(80, 84, Ui.W - 160, 20), 12, Ui.INK, 500, HORIZONTAL_ALIGNMENT_CENTER)
 	var others := os.run.unread_count() - int(thread["unread"])
 	back_button(node, str(others) if others > 0 else "")
-	Ui.panel(_bar, Rect2(0, 0, Ui.W, 90), Color.WHITE)
+	Ui.panel(_bar, Rect2(0, 0, Ui.W, 112), Color.WHITE)
 	if thread.has("service"):
 		## A company's number: nothing to write back to, and nobody to ring.
 		Ui.label(_bar, "이 번호로는 답장할 수 없습니다.", Rect2(0, 8, Ui.W, 38), 14, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
@@ -175,6 +182,7 @@ func _open(tid: String) -> void:
 	Ui.symbol(plus, "plus", Rect2(8, 9, 20, 20), Ui.GRAY)
 	Ui.label(plus, "＋", Rect2(0, 0, 36, 38), 1, Color(0, 0, 0, 0))
 	var edge := Ui.panel(_bar, Rect2(48, 8, Ui.W - 62, 38), Color.WHITE, 19)
+	_edge = edge
 	var border := Ui.box(Color.WHITE, 19)
 	border.border_color = Color("c9c9ce")
 	border.set_border_width_all(1)
@@ -205,6 +213,13 @@ func _set_field(text: String) -> void:
 	var rest := "메시지" if os.run.scene != "" or os.run.has_sent_record() or os.run.evidence().is_empty() else "＋ 를 눌러 본 기록 보내기"
 	_field.text = text if text != "" else rest
 	_field.add_theme_color_override("font_color", Ui.INK if text != "" else Color("b9b9bf"))
+	var left := text != "" and text == draft
+	var lines := Ui.measure(text, 16, 400, _field.size.x).y / Ui.measure("가", 16, 400, _field.size.x).y if left else 1.0
+	_field.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY if lines > 1.5 else TextServer.AUTOWRAP_OFF
+	_tall = 22.0 if lines > 1.5 else 0.0
+	_field.size.y = 38.0 + _tall
+	_edge.size.y = 38.0 + _tall
+	_layout(_raise)
 
 
 ## Replies the player can choose. They stay visible until one is really sent.
@@ -213,7 +228,7 @@ func _fill_tray() -> void:
 	if _naming and os.run.name_asked == open_thread:
 		return
 	Ui.clear(_tray)
-	var replies: Array = os.run.thread_by_id(open_thread)["replies"]
+	var replies := os.run.open_replies(open_thread)
 	var forked := replies.any(_decides)
 	_darken(forked)
 	if forked:
@@ -238,10 +253,12 @@ func _fill_tray() -> void:
 		Ui.label(chip, text, Rect2(0, 0, wide, 38), 16, Ui.BLUE, 400, HORIZONTAL_ALIGNMENT_CENTER)
 		y += 44.0
 	if os.run.awaits_record(open_thread):
-		var wide := Ui.measure(RECORD_CHIP, 16).x + 32.0
+		## Not a bubble of the player's own, so it is not blue.
+		var wide := Ui.measure(RECORD_CHIP, 16, 600).x + 58.0
 		var chip := Ui.touch(_tray, Rect2(Ui.W - 14 - wide, y, wide, 38), _open_records)
-		Ui.panel(chip, Rect2(0, 0, wide, 38), Ui.BLUE, 19)
-		Ui.label(chip, RECORD_CHIP, Rect2(0, 0, wide, 38), 16, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)
+		Ui.panel(chip, Rect2(0, 0, wide, 38), RECORD_TONE, 19)
+		Ui.symbol(chip, "search", Rect2(15, 10, 18, 18))
+		Ui.label(chip, RECORD_CHIP, Rect2(40, 0, wide - 56, 38), 16, Color.WHITE, 600)
 		y += 44.0
 	_tray.size.y = y
 	_layout(_raise)
@@ -393,7 +410,7 @@ func _choose(reply: Dictionary) -> void:
 
 ## A half-typed reply goes away when the conversation has moved past it.
 func _drop_stale_draft() -> void:
-	var replies: Array = os.run.thread_by_id(open_thread)["replies"]
+	var replies := os.run.open_replies(open_thread)
 	if _draft.is_empty() or replies.any(func(reply: Dictionary) -> bool: return reply["label"] == _draft["label"]):
 		return
 	_draft = {}
@@ -470,7 +487,7 @@ func _lift_keys(to: float) -> void:
 func _layout(raise: float) -> void:
 	_raise = raise
 	_keys.position.y = Ui.H - Keyboard.TALL * raise
-	_bar.position.y = _keys.position.y - lerpf(82.0, 54.0, raise)
+	_bar.position.y = _keys.position.y - lerpf(82.0, 54.0, raise) - _tall
 	if _naming:
 		_tray.position.y = Ui.H - 34.0 - _tray.size.y - _name_lift
 	else:

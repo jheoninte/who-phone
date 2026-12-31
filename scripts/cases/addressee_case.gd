@@ -10,10 +10,14 @@ const FIRST_CONTACT := "폰 주웠지. 그 방 불, 끄지 마."
 const CABLE_TEXT := "충전선은 같이 묶어 뒀어. 꺼지면 안 되니까."
 const LIGHT_TEXT := "아직 켜져 있네."
 const FINAL_TEXT := "불을 끄지 마. 그 집에 있는 사람이 너라는 걸, 이제 알겠어. 편지함에 네 앞으로 쓴 편지가 있어."
+const FINAL_READ := "불을 끄지 마. 그 집에 있는 사람이 너라는 걸, 이제 알겠어. 편지는 읽었지. 이제 네 방을 봐."
 const READ_NO_ANSWER := "읽으셨네요. 늦은 시간에 죄송해요. 답 한 번만 주시면 안 될까요."
-const SECOND_CALL := ["늦게 또 죄송해요. 문자는 보셨을까 해서요.", "서윤이가 정말 걱정돼서 그래요. 저 지금 그쪽으로 가고 있어요.", "피곤하시면 불 끄고 먼저 주무세요. 폰만 문 앞에 두시면 제가 조용히 가져갈게요."]
+const SECOND_CALL := ["늦게 또 죄송해요. 문자는 보셨을까 해서요.", "서윤이가 정말 걱정돼서 그래요. 저 지금 그쪽으로 가고 있어요.", "피곤하시면 불 끄고 먼저 주무세요. 폰은 그대로 두시고, 문만 열어 두세요."]
+## After the light went out and came back he has already been to the door.
+const SECOND_NEAR := "서윤이가 정말 걱정돼서 그래요. 아직 근처예요. 폰만 받으면 갈게요."
 const SECOND_DECLINED := "안 받으셔도 돼요. 화면 보고 계신 거 아니까."
-const SECOND_TAKEN := "폰은 탁자에 그대로 두시고, 불만 꺼 주세요. 늦었잖아요."
+const SECOND_TAKEN := "폰은 그대로 두시고, 불만 꺼 주세요. 늦었잖아요."
+const STILL_OFF := "아직 꺼져 있네. 불부터 켜."
 const STILL_ON := "아직 켜져 있네. 열어 본 사람, 너지."
 ## Until here 윤재 is a worried colleague and the other number is the strange one. Now he says what nobody told him:
 ## he sees the room through the adapter. 서윤 only sees the window.
@@ -22,7 +26,10 @@ const WATCHED := [
 	["yunjae", "별로 기분 좋은 내용 아닐 텐데. 그만 덮어 두세요."],
 	["unknown", "창가에서 폰 들고 있는 거, 밖에서도 보여. 편지부터 찾아."],
 ]
-const WATCHED_REPLIES := [{"label": "지금 저를 보고 있어요?", "answer": "…아니요. 답이 늦으시니까 그러신가 했죠. 저는 아직 멀리 있어요.", "slip": "여기서 다 보"}]
+const WATCHED_REPLIES := [
+	{"label": "지금 저를 보고 있어요?", "until": "dark_seen", "answer": "…아니요. 답이 늦으시니까 그러신가 했죠. 저는 아직 멀리 있어요.", "slip": "여기서 다 보"},
+	{"label": "지금 저를 보고 있어요?", "needs": "dark_seen", "answer": "…아니요. 답이 늦으시니까 그러신가 했죠.", "slip": "여기서 다 보"},
+]
 ## What the hallway sounds like, for players who have the sound off.
 const HEARD := {
 	"gate": "[아래층에서 공동현관문이 닫히는 소리]", "steps_up": "[계단을 올라오는 발소리]",
@@ -359,7 +366,7 @@ func _init() -> void:
 	}
 	charged = "12월 27일 22:30까지"
 	cable = "충전선 꽂기"
-	drafts = {"mom": "엄마, 나 사실"}
+	drafts = {"mom": "엄마, 나 사실 그날 일은 엄마한테 제일 먼저 말하고 싶었는데"}
 	secrets = [
 		{"by": "read:voice:room", "title": "1시 13분의 숨소리", "tease": "음성 메모에 아주 짧은 파일이 하나 있습니다."},
 		{"by": "read:note:habit", "title": "그것부터 하고", "tease": "메모에 서윤이 고치고 싶어 하던 말이 있습니다."},
@@ -704,7 +711,7 @@ func threads() -> Array:
 				{"from": "them", "text": "서윤아 전화 좀 받아. 지금 어디야?", "time": "23:16"},
 			],
 			"replies": [
-				{"label": "누구세요?", "answer": "강윤재라고 해요. 서윤이랑 작업실을 같이 써요. 저녁부터 연락이 안 돼서 계속 찾고 있었어요."},
+				{"label": "누구세요?", "until": "call_handled", "answer": "강윤재라고 해요. 서윤이랑 작업실을 같이 써요. 저녁부터 연락이 안 돼서 계속 찾고 있었어요."},
 				{"label": "서윤 씨는 어디 있어요?", "answer": "저도 몰라서 찾고 있어요. 요즘 누가 지켜보는 것 같다고 무서워했거든요. 모르는 번호로 문자가 오면 믿지 마세요.", "stays": true},
 			],
 		},
@@ -722,7 +729,8 @@ func threads() -> Array:
 			],
 			"replies": [
 				{"label": "따님 폰이 이 주소에 있습니다.", "answer": "이 주소요? 서윤이가 그런 말은 안 했어요. 지금 어디예요?", "next": [
-					{"label": "윤재 씨가 폰을 찾으러 온대요.", "answer": "윤재요? 집 고치는 일 하는 그 사람이요? 서윤이가 그 사람한테 폰을 맡긴다고 한 적은 없어요.", "mom_told": true},
+					{"label": "윤재라는 분이 폰을 찾아요.", "until": "says_coming", "answer": "윤재요? 집 고치는 일 하는 그 사람이요? 서윤이가 그 사람한테 폰을 맡긴다고 한 적은 없어요.", "mom_told": true},
+					{"label": "윤재 씨가 폰을 찾으러 온대요.", "needs": "says_coming", "answer": "윤재요? 집 고치는 일 하는 그 사람이요? 서윤이가 그 사람한테 폰을 맡긴다고 한 적은 없어요.", "mom_told": true},
 				]},
 			],
 		},
@@ -1110,7 +1118,7 @@ func _lines(tid: String, run: CaseRuntime) -> Dictionary:
 				"cloud:vault": "보세요. 들어갔다고 자기 입으로 썼네요. 나쁜 건 걔예요.",
 				"cloud:note": [2, "처음 머문 날이요? 서윤이가 거기 간 적이 있어요?", "제 말이 맞죠. 걔가 거기 들어갔었다니까요."],
 				"p7": "…누가 찍었어요. 서윤이 지금 어디 있어요.",
-				"app:calls": "전화를 왜 안 받으세요. 계속 보고 계시면서.",
+				"app:calls": "저랑 통화한 거잖아요. 그걸 왜 보내세요." if run.call_accepted else "전화를 왜 안 받으세요. 계속 보고 계시면서.",
 				"place:last": "거기서 끊겼네요. …공유 표시가 없다고요? 잠깐 켜 줬다가 껐나 보죠. 그건 지금 중요한 게 아니에요.",
 				"place:night": [2, "25일 새벽에 거기 46분이나 있었대요? 경찰 부르면 서윤이가 곤란해지는데.", "거봐요. 46분이나 있었네요. 경찰 부르면 서윤이가 곤란해져요."],
 				"post:plate302": "제가 달아 드린 거 맞아요. 똑바로 달렸죠? 매일 보시잖아요.",
@@ -1291,7 +1299,7 @@ func _mom_told_who() -> Dictionary:
 		"me_friend": "옆에 있는 애는 해인이에요. 중학교 때부터 친구예요. 그 애한테도 물어볼게요.",
 		"me_mom": "제 옆에 있는 애가 서윤이에요. 그날도 다음에 온다고 하고 갔어요.",
 		"me_yunjae": "옆에 선 사람이 윤재예요? 하필 얼굴이 안 보이네요.",
-		"p6": [0, "이 방은 어디예요. 서윤이 작업실이 아닌데.", "그 댁 방이라고요? 서윤이가 왜 거기를 찍었대요."],
+		"p6": [0, "이 방은 어디예요. 서윤이 작업실이 아닌데.", "설마 지금 계신 댁이에요? 서윤이가 왜 거기를 찍었대요."],
 		"d1": [3, "이 집이 어디예요. 서윤이가 여기 들어갔어요?", "남의 집에 들어갔다고요? 잘못한 게 하나 있다더니… 이거였구나."],
 		"place:night": [3, "그 새벽에 거기는 왜 갔을까요. 46분이나.", "남의 집에 들어갔다고요? 잘못한 게 하나 있다더니… 이거였구나."],
 		"note:n2": "윤재에게 말하지 말라고요? 무슨 일이에요.",
@@ -1310,7 +1318,7 @@ func _mom_told_who() -> Dictionary:
 		"voice:plate": "윤재 목소리네요. 우리 애한테 잘해 준다고만 들었는데.",
 		"bank:cafe": "서윤이가 카드를 썼다고요? 그럼… 무사한 거네요. 아, 다행이다. 정말 다행이다.",
 		"news:plates": "그 기사, 뽑아서 냉장고에 붙여 뒀어요. 이름 모르는 분의 문패라더니… 그게 그 댁 얘기였나 봐요.",
-		"news:window": "3층이면 지금 계신 댁이죠? 앞에 서 있던 사람은 누구예요. 문 열지 마세요.",
+		"news:window": "혹시 지금 계신 댁이에요? 앞에 서 있던 사람은 누구예요. 문 열지 마세요.",
 		"bank:share": "떡볶이값이요? 그렇게 살갑게 굴던 사람이, 뒤에서는….",
 		"store:cctv": "게임이에요? 우리 애가 추리하는 걸 좋아해요. 드라마도 범인부터 맞혀요.",
 		"delivery:cake": "그 케이크, 아직 초도 못 켰어요. 서윤이 오면 같이 켜려고 놔뒀거든요.",
