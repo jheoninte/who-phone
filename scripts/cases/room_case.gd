@@ -285,7 +285,6 @@ func hidden_photos() -> Array:
 		{"id": "slipface", "title": "슬립", "scene": "room_slip_face", "taken": "12월 16일 23:31", "place": "위치 없음", "file": "IMG_0655.JPG", "caption": "호텔 침대에 앉은 여자. 검은 슬립을 입고 카메라를 본다. 창밖은 밤이다."},
 		{"id": "slipside", "title": "슬립 옆모습", "scene": "room_slip_side", "taken": "12월 16일 23:34", "place": "위치 없음", "file": "IMG_0656.JPG", "caption": "침대 끝에 앉은 여자의 옆모습. 검은 슬립을 입고 창밖을 본다."},
 		{"id": "slipwindow", "title": "창가의 슬립", "scene": "room_slip_window", "taken": "12월 16일 23:37", "place": "위치 없음", "file": "IMG_0657.JPG", "caption": "비 오는 창 앞 침대. 검은 슬립을 입은 여자가 창을 본다."},
-		{"id": "slipsit", "title": "기대 앉은 여자", "scene": "room_slip_sit", "taken": "12월 16일 23:40", "place": "위치 없음", "file": "IMG_0658.JPG", "caption": "침대에 기대 앉은 여자. 검은 슬립을 입고 카메라를 본다. 창밖은 비 오는 밤이다."},
 	]
 
 
@@ -454,11 +453,11 @@ func reaction(tid: String, item: String, run: CaseRuntime, again: bool) -> Dicti
 	if said == "":
 		return {"answer": _brush(tid)}
 	var reply := {"answer": said}
-	if item in ["bedface", "bedside", "bedwide", "slipface", "slipside", "slipwindow", "slipsit", "chaewon", "pairbar", "pairdel", "mail:stay612", "mail:sealed"] and tid == "wife":
+	if item in ["bedface", "bedside", "bedwide", "slipface", "slipside", "slipwindow", "chaewon", "pairbar", "pairdel", "mail:stay612", "mail:sealed"] and tid == "wife":
 		reply["wife_saw_photo"] = true
 	if item == "bar" and tid == "wife":
 		reply["wife_saw_bar"] = true
-	if item in ["bedface", "bedside", "bedwide", "slipface", "slipside", "slipwindow", "slipsit", "door612", "pairdel", "note:leave", "mail:sealed"] and tid in ["seoha", "unknown"]:
+	if item in ["bedface", "bedside", "bedwide", "slipface", "slipside", "slipwindow", "door612", "pairdel", "note:leave", "mail:sealed"] and tid in ["seoha", "unknown"]:
 		reply["asked_photo"] = true
 	return reply
 
@@ -495,7 +494,6 @@ func _said(tid: String, item: String) -> String:
 			"slipface": "그 사진도 앨범에 있어요. 닫아 주세요. 폰을 주세요.",
 			"slipside": "옆모습까지 봤어요? 그 앨범은 닫아 주세요.",
 			"slipwindow": "창이랑 침대까지 봤군요. 그 사진은 보내지 마세요.",
-			"slipsit": "그 옷차림 사진은 소영이 보면 안 돼요. 폰을 지금 주세요.",
 			"door612": "612호가 뭐예요. 제 방이 아니에요.",
 			"pairdel": "그 거울 사진은 지운 줄 알았어요. 소영한테는 보내지 마세요.",
 			"note:leave": "소영에게 말하려 했다고요. 그래서 그 메일을 찾으려는 거예요?",
@@ -518,7 +516,6 @@ func _said(tid: String, item: String) -> String:
 			"slipface": "검은 옷을 입은 여자가 있네요. 이 사람은 누구예요.",
 			"slipside": "창가에 이 여자가 있네요. 출장이라고 했는데요.",
 			"slipwindow": "같은 호텔 방의 다른 사진 같아요. 그 폰은 저한테 주세요.",
-			"slipsit": "이 사진도 숨겨 뒀군요. 정후 씨 폰에 왜 있어요.",
 			"door612": "그 문 사진은 정후 씨가 지운 거예요. 방에 누가 있었는지 알 것 같아요.",
 			"pairdel": "거울에 정후 씨와 이 여자가 같이 있네요. 그 폰은 저한테 주세요.",
 			"note:leave": "집에 가는 중이라더니, 집 앞에서 돌아섰군요.",
@@ -539,7 +536,6 @@ func _said(tid: String, item: String) -> String:
 			"slipface": "이 사진도 숨긴 앨범에 있었어요. 읽었으면 저한테 주세요.",
 			"slipside": "창가 사진이 또 있어요. 그 폰은 저한테 주세요.",
 			"slipwindow": "비 오는 창과 침대가 같이 찍혀 있어요. 그 방에 있던 사람은 정후 씨가 아니에요.",
-			"slipsit": "침대 사진이 더 있어요. 폰은 로비의 여자보다 제가 먼저 받아야 해요.",
 			"door612": "그 문 사진은 지워져 있었어요. 이제 봤으면 저한테 주세요.",
 			"pairdel": "거울 사진까지 지워져 있었어요. 두 사람이 같이 있었어요.",
 			"note:leave": "배터리 이야기와 집 앞 위치가 맞지 않죠.",

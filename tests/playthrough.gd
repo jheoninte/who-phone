@@ -4125,7 +4125,7 @@ func room() -> void:
 	await wait(0.8)
 	await snap("room_hidden")
 	check("hidden photo seen", phone.run.saw_hidden_photo)
-	check("hidden album keeps the slip photos", CaseFile.current.hidden_photos().any(func(photo: Dictionary) -> bool: return photo["id"] == "slipsit"))
+	check("hidden album omits the 23:40 photo", not CaseFile.current.hidden_photos().any(func(photo: Dictionary) -> bool: return photo["id"] == "slipsit"))
 	await tap_text("뒤로")
 	await wait(0.4)
 	await tap_text("보관함")

@@ -24,7 +24,7 @@ func photo_marks(pid: String) -> void:
 		saw_bar = true
 	if pid == "door612" or pid == "morning612":
 		saw_612 = true
-	if pid in ["chaewon", "pairbar", "bedface", "bedside", "bedwide", "slipface", "slipside", "slipwindow", "slipsit"]:
+	if pid in ["chaewon", "pairbar", "bedface", "bedside", "bedwide", "slipface", "slipside", "slipwindow"]:
 		saw_hidden_photo = true
 
 
