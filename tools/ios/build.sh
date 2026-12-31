@@ -38,7 +38,17 @@ done
 
 dir=build/ios-$BUILD
 archive=build/who-phone-build$BUILD.xcarchive
-[ -e "$archive" ] && { echo "$archive is already there. Raise application/version, or move that archive away."; exit 1; }
+# An archive made from this same commit is used again, so --upload can follow a run that only checked.
+made=build/who-phone-build$BUILD.commit
+commit=$(git rev-parse HEAD)
+again=
+if [ -e "$archive" ]; then
+	[ -n "$MODE" ] && [ "$(cat "$made" 2>/dev/null)" = "$commit" ] ||
+		{ echo "$archive is already there. Raise application/version, or move that archive away."; exit 1; }
+	again=yes
+fi
+echo "== $BUNDLE $VERSION ($BUILD), $(git rev-parse --short HEAD)"
+if [ -z "$again" ]; then
 rm -rf "$dir" && mkdir -p "$dir"
 # Without this Godot tries to read the icons of earlier builds.
 touch build/.gdignore
@@ -48,7 +58,6 @@ kept=$(mktemp) && cp $PRESETS "$kept"
 trap 'cp "$kept" $PRESETS; rm -f "$kept"' EXIT
 sed -i '' "s|^application/app_store_team_id=.*|application/app_store_team_id=\"$TEAM_ID\"|" $PRESETS
 
-echo "== $BUNDLE $VERSION ($BUILD), $(git rev-parse --short HEAD)"
 "$GODOT" --headless --path . --import > "$dir/import.log" 2>&1 || { tail -30 "$dir/import.log"; exit 1; }
 "$GODOT" --headless --path . --export-release "iOS" "$dir/who-phone.ipa" > "$dir/export.log" 2>&1 || { tail -30 "$dir/export.log"; exit 1; }
 grep -E 'ERROR|WARNING' "$dir/export.log" || true
@@ -59,6 +68,10 @@ xcodebuild archive -project "$dir/who-phone.xcodeproj" -scheme who-phone -config
 	-destination generic/platform=iOS -archivePath "$archive" -derivedDataPath build/dd-archive \
 	-allowProvisioningUpdates CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="$TEAM_ID" "CODE_SIGN_IDENTITY=Apple Development" \
 	> "$dir/archive.log" 2>&1 || { grep -E 'error:' "$dir/archive.log" || tail -30 "$dir/archive.log"; exit 1; }
+echo "$commit" > "$made"
+else
+	echo "== using the archive already made from this commit"
+fi
 
 echo "== check"
 app=$(ls -d "$archive"/Products/Applications/*.app)
@@ -77,6 +90,7 @@ has "ad plugin" "$(strings - "$binary" | grep -c PoingGodotAdMobNativeCell || tr
 codesign --verify --deep --strict "$app" && echo "ok   signature"
 du -sh "$app"
 
+mkdir -p "$dir"
 send() { # method folder
 	sed -e "s|TEAM_ID|$TEAM_ID|" -e "s|METHOD|$1|" tools/ios/ExportOptions.plist > "$dir/$1.plist"
 	xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$dir/$1.plist" -exportPath "build/$2-$BUILD" -allowProvisioningUpdates
