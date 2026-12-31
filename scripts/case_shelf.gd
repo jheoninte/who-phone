@@ -60,6 +60,24 @@ static func product_ids() -> PackedStringArray:
 	return ids
 
 
+## How far this case has come, as one short line and the filled part of a bar. The bar is the way to the first
+## ending, and stays full from then on.
+static func progress(case: CaseFile, saved: Dictionary) -> Dictionary:
+	var seen := EndingRecord.seen_in(case).size()
+	if seen > 0:
+		return {"text": "결말 %d/%d" % [seen, case.ending_ids().size()], "share": 1.0}
+	if saved.is_empty():
+		return {"text": "새 사건", "share": 0.0}
+	var run: Dictionary = saved.get("run", {})
+	if run.get("choice_offered", false):
+		return {"text": "밤의 마지막 답", "share": 0.9}
+	var steps: Array = case.inquiry.get("night", {}).get("steps", [])
+	if not steps.is_empty() and (run.get("inquiry_moment", "") == "night" or run.get("inquiry_solved", {}).has("night")):
+		var done: int = steps.size() if run["inquiry_solved"].has("night") else int(run["inquiry_step"])
+		return {"text": "밤의 추리 %d/%d" % [done, steps.size()], "share": 0.25 + 0.6 * done / steps.size()}
+	return {"text": "폰을 살펴보는 중", "share": 0.15 if run.get("call_handled", false) else 0.05}
+
+
 static func price_label(case: CaseFile) -> String:
 	if case.id == FREE_ID:
 		return "무료"

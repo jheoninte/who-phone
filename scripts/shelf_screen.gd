@@ -217,16 +217,19 @@ func _card(host: Control, case: CaseFile, spot: Rect2) -> void:
 		Ui.label(paper, case.notice, Rect2(x, y, width, 18), 11, Color("e0a880"))
 	var low := spot.size.y - (12.0 if compact else 20.0)
 	var facts: Array[String] = [CaseShelf.price_label(case)]
-	var seen := EndingRecord.seen_in(case).size()
-	if seen > 0:
-		facts.append("결말 %d/%d" % [seen, case.ending_ids().size()])
+	var reached := CaseShelf.progress(case, saved)
+	facts.append(reached["text"])
 	if EndingRecord.letter_waiting(case):
 		facts.append("읽지 않은 편지 1통")
 	if AfterScreen.ready_for(case):
 		facts.pop_front()
 		facts.append("새 문자" if AfterScreen.waiting(case) else case.after()["seal"])
 		_after_button(paper, case, phone)
-	Ui.label(paper, " · ".join(facts), Rect2(x, low - (58.0 if compact else 76.0), width, 20), 12 if compact else 13, Color(1, 1, 1, 0.55))
+	Ui.label(paper, " · ".join(facts), Rect2(x, low - (64.0 if compact else 82.0), width, 20), 12 if compact else 13, Color(1, 1, 1, 0.55))
+	var rail := Rect2(x, low - (42.0 if compact else 56.0), width, 3)
+	Ui.panel(paper, rail, Color(1, 1, 1, 0.13), 2)
+	if reached["share"] > 0.0:
+		Ui.panel(paper, Rect2(rail.position, Vector2(maxf(width * reached["share"], 6.0), 3)), Color("e8b45a"), 2)
 	var action := "해금"
 	if CaseShelf.can_open(case):
 		action = "이어하기" if not saved.is_empty() else "폰 열기"

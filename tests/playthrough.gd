@@ -2159,6 +2159,10 @@ func shelf() -> void:
 	check("the list comes first", phone == null and game._shelf.visible)
 	await wait(0.4)
 	await snap("list")
+	check("a case nobody has opened is new", find_label(get_tree().current_scene, "무료 · 새 사건") != null)
+	var half := {"run": {"inquiry_moment": "night", "inquiry_step": 2, "inquiry_solved": {}}}
+	var way := CaseShelf.progress(AddresseeCase.new(), half)
+	check("the bar follows the night's questions", way["text"] == "밤의 추리 2/4" and way["share"] > 0.5 and way["share"] < 0.6)
 	check("the list names the free case genre", find_label(get_tree().current_scene, "모순 추리 · 입문 · 침입 · 정체") != null)
 	check("the list warns about the free case", find_label(get_tree().current_scene, "주거 침입과 몰래 설치된 카메라를 다룹니다.") != null)
 	await check_drawn("case list", Rect2(20, 140, 350, 300))
