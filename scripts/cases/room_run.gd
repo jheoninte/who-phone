@@ -32,6 +32,7 @@ var finance_explained := false
 var lease_explained := false
 
 const NEVER := -1
+const LINKED_PHONE_PROOF := "device:linked_phone"
 
 
 func library() -> Array:
@@ -88,9 +89,9 @@ func evidence() -> Array:
 			items.append(_photo_item(photo, "사진"))
 	var bank := thread_by_id("ondam")
 	if not bank.is_empty() and not bank["unread"]:
-		items.append({"id": "room_bank_transfer", "kind": "문자", "title": "온담은행 문자", "body": bank["messages"][0]["text"]})
+		items.append({"id": "room_bank_transfer", "kind": "문자", "app_id": "messages", "title": "온담은행 문자", "body": bank["messages"][0]["text"]})
 	if blocked_messages_seen:
-		items.append({"id": "room_blocked_texts", "kind": "문자", "title": "차단된 문자", "body": RoomCase.BLOCKED_TEXTS})
+		items.append({"id": "room_blocked_texts", "kind": "문자", "app_id": "messages", "title": "차단된 문자", "body": RoomCase.BLOCKED_TEXTS})
 	return items
 
 func photo_marks(pid: String) -> void:
@@ -175,7 +176,7 @@ func scene_beats(ending: String) -> Array:
 				[0.7, "paper", {"title": "본인 확인", "office": "성수 호텔 야간 프런트", "rows": [["신분증", "한소영", "check"], ["긴급 연락처", "일치", "check"]]}],
 				[3.8, "paper_off"],
 				[0.4, "voice", "(소영) 경찰분께는 제가 말씀드렸어요. 올라갔다 올게요."],
-				[3.5, "hear", "knock", "[두 번 문을 두드린다] (소영) 나야.", -10.0, 0],
+				[3.5, "hear", "room_knock", "[두 번 문을 두드린다] (소영) 나야.", -10.0, 0],
 				[3.0, "voice", "(정후) 소영아, 채원이가…"],
 				[2.8, "voice", "(소영) 응. 편지 읽었어. 눈 온다며."],
 				[4.0, "room_open_new_home"],
@@ -190,7 +191,7 @@ func scene_beats(ending: String) -> Array:
 
 func _chaewon_pickup() -> Array:
 	var beats := [
-		[0.6, "hear", "knock", "[엘리베이터 도착음. 젖은 구두 소리]", -16.0, 0],
+		[0.6, "hear", "room_elevator", "[엘리베이터 도착음. 젖은 구두 소리]", -16.0, 0],
 		[2.5, "paper", {"title": "분실물 인계증", "office": "성수 호텔 야간 프런트", "rows": [["받은 사람", "문채원"], ["관계", "지인"], ["물건", "휴대전화 1대"]]}],
 		[4.5, "paper_off"],
 		[0.5, "voice", "(채원) 이것만 지울게요. 이것만."],
@@ -230,7 +231,7 @@ func _full_submission() -> Array:
 		[0.2, "paper_off"],
 		[0.3, "dial", "614호", ["…네. 경찰분 오셨어요?"]],
 		[0.4, "room_open_jeonghoo"],
-		[0.2, "ask", "unknown", {"label": "아직 방에 계세요."}],
+		[0.2, "ask", "unknown", {"choice_id": "c3_reply_opt_stay_in_room", "label": "아직 방에 계세요."}],
 		[0.5, "voice", "(나) 그대로 계세요. 경찰이 올라갑니다."],
 		[3.5, "voice", "(정후) …어디까지 보셨어요? (나) 빠진 줄까지요."],
 		[3.5, "say", "seoha", "찌개는 버렸어."],

@@ -10,6 +10,7 @@ var _content: Control
 var _pan: Pan
 var _tab := 0
 var _shown := -1
+var _with_ad := false
 
 
 ## Articles out by now, newest first. The home screen counts the unread live ones for its badge.
@@ -39,29 +40,36 @@ func build() -> void:
 	_front()
 
 
-func opened(_what: Dictionary) -> void:
+func opened(what: Dictionary) -> void:
+	if _content:
+		_front()
+	else:
+		super.opened(what)
+
+
+func page_popped() -> void:
 	if _content:
 		_front()
 
 
-func page_popped() -> void:
-	_front()
-
-
 func _process(_delta: float) -> void:
 	if _content and pages.size() == 1 and is_visible_in_tree() and out(os.run).size() != _shown:
-		_front()
+		_front(false)
 
 
-func _front() -> void:
+func _front(take_ad := true) -> void:
+	if take_ad:
+		_with_ad = AdSlot.wanted(os, self)
 	var items := out(os.run)
 	_shown = items.size()
 	Ui.clear(_content)
-	Ui.label(_content, "뉴스", Rect2(18, 66, 120, 46), 31, Ui.INK, 800)
-	Ui.label(_content, StoryClock.date_text(), Rect2(90, 76, 220, 30), 15, Ui.GRAY, 600)
+	var title := GamePreferences.ui("apps.names.news")
+	Ui.label(_content, title, Rect2(18, 66, 142, 46), 31, Ui.INK, 800)
+	var date_x := 30.0 + Ui.measure(title, 31, 800).x
+	Ui.label(_content, StoryClock.date_text(), Rect2(date_x, 76, Ui.W - date_x - 20, 30), 15, Ui.GRAY, 600)
 	var x := 16.0
 	for i in 3:
-		var name: String = ["주요", "동네", "저장함"][i]
+		var name := GamePreferences.ui("apps.polish." + ["newsTop", "newsNearby", "newsSaved"][i])
 		var wide := Ui.measure(name, 15, 600).x + 30.0
 		var chip := Ui.touch(_content, Rect2(x, 120, wide, 36), _turn.bind(i))
 		Ui.panel(chip, Rect2(0, 0, wide, 36), Ui.INK if i == _tab else Color.WHITE, 18)
@@ -76,7 +84,7 @@ func _front() -> void:
 		2:
 			y = _rows_of(items.filter(func(item: Dictionary) -> bool: return item.has("saved")), y, "saved")
 			if _pocket.has("draft"):
-				y = _reading_note(y)
+				y = _reading_note(_content, y)
 	_pan.set_extent(maxf(y + 44.0, Ui.H + 1.0))
 
 
@@ -114,10 +122,7 @@ func _main_tab(items: Array, y: float) -> float:
 
 
 func _feed_ad(y: float) -> float:
-	if not AdSlot.wanted(os, self):
-		return y
-	AdSlot.make(_content, os, self, Rect2(16, y, Ui.W - 32, AdSlot.TALL), 54.0, 16.0, 16.0, TINT)
-	return y + AdSlot.TALL + 12.0
+	return AdSlot.card(_content, os, self, y, 54.0, TINT) if _with_ad else y
 
 func _hero(item: Dictionary, y: float) -> float:
 	var node := Ui.touch(_content, Rect2(16, y, Ui.W - 32, 20), _read.bind(item))
@@ -184,13 +189,14 @@ func _ranking(items: Array, y: float) -> float:
 
 
 ## What the owner did in the app: the comment she wrote and never sent.
-func _reading_note(y: float) -> float:
+func _reading_note(content: Control, y: float) -> float:
 	var draft: Dictionary = _pocket["draft"]
-	Ui.label(_content, "올리지 않은 댓글", Rect2(24, y + 6, 300, 20), 13, Ui.GRAY, 600)
-	var node := Ui.panel(_content, Rect2(16, y + 34, Ui.W - 32, 20), Color("fff8e2"), 16)
+	Ui.label(content, GamePreferences.ui("apps.polish.draftComment"), Rect2(24, y + 6, Ui.W - 48, 20), 13, Ui.GRAY, 700)
+	var node := Ui.panel(content, Rect2(16, y + 34, Ui.W - 32, 20), Color("f2f4f8"), 12)
 	var tall := Ui.para(node, str(draft["text"]), Vector2(16, 14), Ui.W - 64, 16, Ui.INK, 400, HORIZONTAL_ALIGNMENT_LEFT, 4).size.y
-	Ui.label(node, str(draft["when"]), Rect2(16, tall + 20, 320, 20), 12, Ui.GRAY)
-	node.size.y = tall + 52.0
+	var meta := Ui.para(node, "%s · %s" % [GamePreferences.ui("apps.polish.draftHeld"), draft["when"]],
+		Vector2(16, tall + 23), Ui.W - 64, 12, Ui.GRAY)
+	node.size.y = meta.position.y + meta.size.y + 15.0
 	return y + 34.0 + node.size.y
 
 
@@ -208,7 +214,7 @@ func _read(item: Dictionary) -> void:
 	os.home.refresh()
 	var node := page(Color.WHITE)
 	var pan := Pan.make(node, Rect2(0, 98, Ui.W, Ui.H - 98))
-	back_button(node, "뉴스", TINT)
+	back_button(node, GamePreferences.ui("apps.names.news"), TINT)
 	var content := pan.content
 	var y := 10.0
 	Ui.label(content, "%s · %s" % [item["paper"], item["section"]], Rect2(20, y, 300, 20), 13, TINT, 700)
@@ -233,6 +239,8 @@ func _read(item: Dictionary) -> void:
 	if item.has("poll"):
 		y = _poll(content, y + 4.0, item)
 	y = _reactions(content, y + 4.0, item)
+	if _pocket.get("draft", {}).get("article", "") == item["id"]:
+		y = _reading_note(content, y + 8.0)
 	pan.set_extent(maxf(y + 50.0, pan.size.y + 1.0))
 	push(node)
 

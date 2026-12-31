@@ -28,10 +28,10 @@ static func height(notice: Dictionary, width: float) -> float:
 
 
 ## Newest first. Returns the height used.
-static func stack(parent: Node, notices: Array, width: float, on_tap: Callable) -> float:
+static func stack(parent: Node, notices: Array, width: float, on_tap: Callable, tone := Color(0.17, 0.19, 0.27, 0.8)) -> float:
 	var y := 0.0
 	for notice in notices:
 		var tall := height(notice, width)
-		card(parent, notice, Rect2(0, y, width, tall), on_tap.bind(notice))
+		card(parent, notice, Rect2(0, y, width, tall), on_tap.bind(notice), tone)
 		y += tall + 8.0
 	return y

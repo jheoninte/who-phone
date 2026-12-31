@@ -46,12 +46,14 @@ func setup(run: TaxiRun) -> void:
 	_button.feedback = TouchArea.Feedback.SHADE
 	add_child(_button)
 	Ui.panel(_button, Rect2(Vector2.ZERO, _button.size), Color("d9ba78"), 14)
-	Ui.label(_button, "전조등 켜 두기", Rect2(Vector2.ZERO, _button.size), 18, Color("22201a"), 700, HORIZONTAL_ALIGNMENT_CENTER)
+	Ui.label(_button, GamePreferences.ui("case5Special.headlightsHold"), Rect2(Vector2.ZERO, _button.size), 18, Color("22201a"), 700, HORIZONTAL_ALIGNMENT_CENTER)
 	_button.held_changed.connect(_hold)
 	_hold(false)
 
 
 func _hold(on: bool) -> void:
+	if on and not _held and _run.headlights_progress < 1.0:
+		GamePreferences.vibrate(15)
 	_held = on and _run.headlights_progress < 1.0
 	_plate.gain = 1.08 if _held else 0.63
 	_sign.text = "지안이 불빛을 따라 걷습니다." if _held else "손을 떼자 지안이 돌아봅니다." if _run.headlights_progress > 0.0 else "문 안으로 들어갈 때까지 눌러 주세요."

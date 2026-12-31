@@ -9,8 +9,11 @@ const AGE := "콩이요? 세 살이죠. 그건 왜요? 그냥 폰만 가지고 �
 const AGE_GONE := "세 살에 갔잖아요. 그건 왜요? 그냥 폰만 가지고 나오면 되요."
 const AGE_CENTER_GONE := "상담 기록상 반려견은 세 살에 떠난 것으로 기재되어 있습니다. 확인되셨으니 하차 역만 알려 주시면 %s."
 const AGE_CENTER := "상담 기록상 반려견은 세 살로 기재되어 있습니다. 확인되셨으니 하차 역만 알려 주시면 %s."
+const AGE_CENTER_EXIT := "상담 기록상 반려견은 세 살로 기재되어 있습니다. 확인되셨으니 약수역 출구 번호만 알려 주시면 %s."
+const AGE_CENTER_GONE_EXIT := "상담 기록상 반려견은 세 살에 떠난 것으로 기재되어 있습니다. 확인되셨으니 약수역 출구 번호만 알려 주시면 %s."
 const TRAP := ["note:leave", "place:yaksu", "platform"]
-const OUTSIDE := ["cam:lost_outside_typing", "cam:lost_outside_look"]
+const EVIDENCE_GROUPS := {"c2_evg_window_outside": ["c2_ev_window_bowed", "c2_ev_window_eye"]}
+const OUTSIDE := EVIDENCE_GROUPS["c2_evg_window_outside"]
 
 
 static func answer(tid: String, item: String, run: LostRun, again: bool) -> Dictionary:
@@ -43,7 +46,7 @@ static func answer(tid: String, item: String, run: LostRun, again: bool) -> Dict
 		"new":
 			reply["answer"] = AGE_GONE if key == "kongi" and run.knows_gone else _new(key)
 		"center":
-			reply["answer"] = _exit(_center(key, run), run)
+			reply["answer"] = _center(key, run)
 			if key == "kongi":
 				reply["slips"] = true
 	return reply
@@ -56,13 +59,8 @@ static func _again(tid: String, run: LostRun) -> String:
 		"sister":
 			return "네, 그건 아까 봤어요. 지우지 말고 그대로 두세요."
 		"center":
-			return _exit("이미 확인한 자료입니다. 하차 역을 회신해 주십시오.", run)
+			return CaseFile.localized("c2_center_repeat_post_trap", "이미 확인한 자료입니다. 약수역 출구 번호를 회신해 주십시오.") if run.trapped else CaseFile.localized("c2_center_repeat_pre_trap", "이미 확인한 자료입니다. 하차 역을 회신해 주십시오.")
 	return "그건 아까 봤어요. 폰 이야기나 해요."
-
-
-## All three numbers know as soon as one of them has been told. Then the question is which exit.
-static func _exit(line: String, run: LostRun) -> String:
-	return line.replace("하차 역을", "약수역 출구 번호를").replace("하차 역만", "약수역 출구 번호만") if run.trapped else line
 
 
 static func _jaehyun(item: String) -> String:
@@ -123,15 +121,45 @@ static func _new(item: String) -> String:
 
 
 static func _center(item: String, run: LostRun) -> String:
-	return {
-		"kongi": (AGE_CENTER_GONE if run.knows_gone else AGE_CENTER) % ("됩니다" if run.center_slipped else "되요"),
+	var variant := "_post_trap" if run.trapped else "_pre_trap"
+	if item == "kongi":
+		var case := CaseFile.current as LostCase
+		if case.edition_id == "jp" and not run.knows_gone:
+			var key := "center_reply_kongi" + variant + ("_clean" if run.center_slipped or run.trapped else "_typo")
+			return case.pilot_text(key, "")
+		var age: String
+		if run.trapped:
+			age = AGE_CENTER_GONE_EXIT if run.knows_gone else AGE_CENTER_EXIT
+		else:
+			age = AGE_CENTER_GONE if run.knows_gone else AGE_CENTER
+		var key := "c2_center_kongi" + variant + ("_gone" if run.knows_gone else "_living")
+		return CaseFile.localized(key + ("_formal" if run.center_slipped else "_slip"), age % ("됩니다" if run.center_slipped else "되요"))
+	if run.trapped:
+		return _center_line(item, variant, {
+			"mail:order": "저희가 보낸 문서입니다. 약수역 출구 번호를 회신해 주십시오.",
+			"mail:ieum": "…그 안내는 예전 규정입니다.",
+			"note:leave": "확인했습니다. 감사합니다.",
+			"place:yaksu": "확인했습니다. 감사합니다.",
+			"platform": "약수역이군요. 확인했습니다. 감사합니다.",
+			"outside": "접근금지 대상자가 현장에 있는 상황입니다. 신속히 약수역 출구 번호를 회신해 주십시오.",
+		}, "본 건과 관련이 없습니다. 약수역 출구 번호를 회신해 주십시오.")
+	return _center_line(item, variant, {
 		"mail:order": "저희가 보낸 문서입니다. 하차 역을 회신해 주십시오.",
 		"mail:ieum": "…그 안내는 예전 규정입니다.",
 		"note:leave": "확인했습니다. 감사합니다.",
 		"place:yaksu": "확인했습니다. 감사합니다.",
 		"platform": "약수역이군요. 확인했습니다. 감사합니다.",
 		"outside": "접근금지 대상자가 현장에 있는 상황입니다. 신속히 하차 역을 회신해 주십시오.",
-	}.get(item, "본 건과 관련이 없습니다. 하차 역을 회신해 주십시오.")
+	}, "본 건과 관련이 없습니다. 하차 역을 회신해 주십시오.")
+
+
+static func _center_line(item: String, variant: String, lines: Dictionary, fallback: String) -> String:
+	var key := item.replace(":", "_") if lines.has(item) else "default"
+	var case := CaseFile.current as LostCase
+	if not lines.has(item) and case.edition_id == "jp":
+		return case.pilot_text("center_reply_default" + variant, fallback)
+	return CaseFile.localized("c2_center_" + key + variant, lines.get(item, fallback))
+
 
 
 static func _mom(item: String, run: LostRun) -> String:

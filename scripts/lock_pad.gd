@@ -12,6 +12,7 @@ var wrong_text := ""
 ## Wrong codes with a line of their own.
 var decoys := {}
 var dark := true
+var tonal := false
 var sound: PhoneSound
 var fails := 0
 ## The four digits of the last wrong try, so a case can answer one decoy differently.
@@ -24,11 +25,12 @@ var _delete: TouchArea
 var _locked := false
 
 
-func build(title: String, pad_answer: String, on_wrong: String, is_dark: bool, player: PhoneSound, key_size := 76.0) -> void:
+func build(title: String, pad_answer: String, on_wrong: String, is_dark: bool, player: PhoneSound, key_size := 76.0, tonal_keys := false) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	answer = pad_answer
 	wrong_text = on_wrong
 	dark = is_dark
+	tonal = tonal_keys
 	sound = player
 	var ink := Color.WHITE if dark else Ui.INK
 	_title = Ui.para(self, title, Vector2(24, 0), Ui.W - 48, 18, ink, 500, HORIZONTAL_ALIGNMENT_CENTER)
@@ -61,6 +63,7 @@ func enter(digit: String) -> void:
 	if _locked or _digits.length() >= 4:
 		return
 	sound.key()
+	sound.haptic("hap_double_tick")
 	_digits += digit
 	_refresh()
 	if _digits.length() == 4:
@@ -80,9 +83,10 @@ func _key(digit: String, rect: Rect2, gap_x: float, gap_y: float, ink: Color) ->
 	key.shade_box = Rect2(rect.position - hit.position, rect.size)
 	key.shade_radius = rect.size.x * 0.5
 	key.shade_color = Color(1, 1, 1, 0.45) if dark else Color(0, 0, 0, 0.2)
-	var face := Ui.panel(key, key.shade_box, Color(1, 1, 1, 0.17) if dark else Color("dedee4"), rect.size.x * 0.5)
+	var tone := OsThemeManager.TILE if tonal else (Color(1, 1, 1, 0.17) if dark else Color("dedee4"))
+	var face := Ui.panel(key, key.shade_box, tone, rect.size.x * 0.5)
 	face.show_behind_parent = true
-	var letters: String = LETTERS.get(digit, "")
+	var letters: String = "" if tonal else LETTERS.get(digit, "")
 	var face_at := key.shade_box.position
 	Ui.label(key, digit, Rect2(face_at.x, face_at.y + (6 if letters != "" else 0), rect.size.x, rect.size.y - (20 if letters != "" else 0)), int(rect.size.x * 0.43), ink, 400, HORIZONTAL_ALIGNMENT_CENTER)
 	if letters != "":
@@ -103,7 +107,7 @@ func _judge() -> void:
 	last_try = _digits
 	_title.text = decoys.get(_digits, wrong_text)
 	sound.play("error", -12.0)
-	Input.vibrate_handheld(120)
+	sound.haptic("hap_alarm_flutter")
 	var home := Ui.W * 0.5 - 54
 	var shake := create_tween()
 	for push in [16.0, -13.0, 9.0, -6.0, 3.0, 0.0]:

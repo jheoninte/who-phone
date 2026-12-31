@@ -91,7 +91,10 @@ func _show() -> void:
 	_body.add_child(tip)
 	var card := Ui.touch(_body, Rect2(14, 62, 314, 66), hide_guide, TouchArea.Feedback.NONE)
 	Ui.panel(card, Rect2(Vector2.ZERO, card.size), Ui.BLUE, 16)
-	Ui.para(card, TEXT, Vector2(14, 12), card.size.x - 20, 14, Color.WHITE, 600)
+	var text := TEXT
+	if CaseFile.current is AddresseeCase:
+		text = (CaseFile.current as AddresseeCase).pilot_text("clock_guide", TEXT)
+	Ui.para(card, text, Vector2(14, 12), card.size.x - 20, 14, Color.WHITE, 600)
 	_body.modulate.a = 0.0
 	create_tween().tween_property(_body, "modulate:a", 1.0, 0.25)
 	var beat := ring.create_tween().set_loops().set_trans(Tween.TRANS_SINE)

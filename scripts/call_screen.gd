@@ -9,6 +9,8 @@ var who := ""
 
 ## What has really been said in this call, up to the moment someone hung up.
 var said := []
+var heard_beats: Array[int] = []
+var _next_beat := 0
 
 var _name: Label
 var _state: Label
@@ -21,7 +23,9 @@ var _started := 0
 var _talking := false
 var _incoming := false
 var _compact: Control
+var _compact_caption: Label
 var _interactive := Callable()
+const CALL_RESULTS := {"busy": "connected", "no_answer": "noAnswer", "powered_off": "unavailable"}
 
 
 func setup(shell: PhoneShell) -> void:
@@ -40,16 +44,17 @@ func setup(shell: PhoneShell) -> void:
 	_compact = Ui.layer(os)
 	_compact.z_index = 8
 	_compact.visible = false
-	Ui.fill_button(_compact, "채원 · 통화로 돌아가기", Rect2(94, 36, Ui.W - 188, 34), Color("176244"), show_interactive)
+	var button := Ui.fill_button(_compact, "", Rect2(94, 36, Ui.W - 188, 34), Color("176244"), show_interactive)
+	_compact_caption = button.get_child(button.get_child_count() - 1) as Label
 
 
 func ringing(caller: String) -> void:
-	_open(caller, "휴대전화")
+	_open(caller, GamePreferences.ui("common.mobilePhone"))
 	_incoming = true
-	_round("hangup", "거절", Vector2(56, 676), Ui.RED, func() -> void:
+	_round("hangup", GamePreferences.ui("apps.phone.actions.decline"), Vector2(56, 676), Ui.RED, func() -> void:
 		os.sound.play("hang", -9.0)
 		_reply(false))
-	_round("phone", "응답", Vector2(Ui.W - 56 - 76, 676), Ui.GREEN, func() -> void:
+	_round("phone", GamePreferences.ui("apps.phone.actions.accept"), Vector2(Ui.W - 56 - 76, 676), Ui.GREEN, func() -> void:
 		_reply(true)
 		os.sound.play("connect", -8.0))
 	os.sound.start_loop("buzzloop" if os.sound.silent else "ring")
@@ -57,7 +62,7 @@ func ringing(caller: String) -> void:
 	for i in 5:
 		## Two pulses and a rest, like a real incoming call.
 		for pulse in 2:
-			_script.tween_callback(func() -> void: Input.vibrate_handheld(600))
+			_script.tween_callback(func() -> void: os.sound.haptic("hap_alarm_flutter"))
 			_script.tween_interval(1.0)
 		_script.tween_interval(2.4)
 	_script.tween_callback(func() -> void: _reply(false))
@@ -69,7 +74,8 @@ func talk(lines: Array, choice := "", after: Array = []) -> void:
 	_script = create_tween()
 	_script.tween_interval(1.0)
 	for line in lines:
-		_script.tween_callback(_say.bind(line))
+		_script.tween_callback(_say_beat.bind(line, _next_beat))
+		_next_beat += 1
 		_script.tween_interval(1.5 + str(line).length() * 0.09)
 	if choice != "":
 		_script.tween_callback(func() -> void:
@@ -125,31 +131,33 @@ func show_call_records(caption: String, records: Array, choose: Callable) -> voi
 
 
 func _browse_button() -> void:
-	Ui.fill_button(_grid, "다른 앱 보기", Rect2(Ui.W - 126, 690, 110, 42), Color("176244"), _compact_call)
+	Ui.fill_button(_grid, GamePreferences.ui("apps.phone.otherApps"), Rect2(Ui.W - 126, 690, 110, 42), Color("176244"), _compact_call)
 
 
 func _compact_call() -> void:
 	visible = false
+	_compact_caption.text = GamePreferences.ui("apps.phone.callBack", {"name": who})
 	_compact.visible = true
 
-func dial(target: String, label: String, result: String) -> void:
-	_open(target, label + " 연결 중…" if label != "" else "연결 중…")
+func dial(target: String, label: String, result: String, person_id := "") -> void:
+	_open(target, (label + " " if label != "" else "") + GamePreferences.ui("apps.phone.callResult.calling"), person_id)
 	_end_button()
 	_talk_grid()
 	os.sound.start_loop("ringback")
+	var result_id: String = CALL_RESULTS.get(result, result)
 	_script = create_tween()
 	_script.tween_interval(8.6)
 	_script.tween_callback(func() -> void:
 		os.sound.stop_loop()
-		os.sound.play("busy" if result == "통화 중" else "announce", -8.0)
-		_state.text = result)
+		os.sound.play("busy" if result_id == "connected" else "announce", -8.0)
+		_state.text = GamePreferences.ui("apps.phone.callResult." + result_id, {}, result))
 	_script.tween_interval(2.6)
 	_script.tween_callback(hang_up.bind(""))
 
 
 ## Calls someone who picks up after two rings.
 func speak_to(target: String, lines: Array) -> void:
-	_open(target, "연결 중…")
+	_open(target, GamePreferences.ui("apps.phone.callResult.calling"))
 	_end_button()
 	_talk_grid()
 	os.sound.start_loop("ringback")
@@ -172,7 +180,7 @@ func hang_up(tone := "hang") -> void:
 		return
 	_stop()
 	if _talking:
-		_state.text = "통화 종료"
+		_state.text = GamePreferences.ui("apps.phone.callResult.ended")
 	if tone != "":
 		os.sound.play(tone, -7.0)
 	_talking = false
@@ -180,6 +188,7 @@ func hang_up(tone := "hang") -> void:
 
 
 func _reply(accepted: bool) -> void:
+	os.sound.stop_haptic()
 	if not _incoming:
 		return
 	_incoming = false
@@ -195,11 +204,13 @@ func _process(_delta: float) -> void:
 		_state.text = "%02d:%02d" % [seconds / 60, seconds % 60]
 
 
-func _open(caller: String, state: String) -> void:
+func _open(caller: String, state: String, person_id := "") -> void:
 	_interactive = Callable()
 	_compact.visible = false
 	who = caller
 	said = []
+	heard_beats.clear()
+	_next_beat = 0
 	_stop()
 	_talking = false
 	_incoming = false
@@ -209,7 +220,7 @@ func _open(caller: String, state: String) -> void:
 	_name.text = caller
 	_state.text = state
 	_caption.text = ""
-	Ui.avatar(_avatar, caller, Vector2(Ui.W * 0.5, 264), 124)
+	Ui.avatar(_avatar, caller, Vector2(Ui.W * 0.5, 264), 124, person_id)
 	visible = true
 	modulate.a = 0.0
 	position.y = 0.0
@@ -229,6 +240,11 @@ func _connected() -> void:
 	_talk_grid()
 
 
+func _say_beat(line: String, beat: int) -> void:
+	heard_beats.append(beat)
+	_say(line)
+
+
 func _say(line: String) -> void:
 	if line != "":
 		said.append(line)
@@ -238,12 +254,12 @@ func _say(line: String) -> void:
 
 
 func _end_button() -> void:
-	_round("hangup", "종료", Vector2(Ui.W * 0.5 - 38, 676), Ui.RED, hang_up.bind("hang"))
+	_round("hangup", GamePreferences.ui("apps.phone.actions.endCall"), Vector2(Ui.W * 0.5 - 38, 676), Ui.RED, hang_up.bind("hang"))
 
 
 func _talk_grid() -> void:
 	Ui.clear(_grid)
-	var items := [["speaker", "스피커"], ["mic", "소리 끔"], ["keypad", "키패드"]]
+	var items := [["speaker", GamePreferences.ui("apps.phone.actions.speaker")], ["mic", GamePreferences.ui("apps.phone.actions.mute")], ["keypad", GamePreferences.ui("apps.phone.tabKeypad")]]
 	for i in items.size():
 		var node := Ui.touch(_grid, Rect2(Ui.W * 0.5 - 38 + (i - 1) * 106, 530, 76, 104))
 		var face := Ui.panel(node, Rect2(0, 0, 76, 76), Color(1, 1, 1, 0.18), 38)

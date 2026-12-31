@@ -17,10 +17,11 @@ const APPS := {
 	"health": preload("res://scripts/apps/extra_app.gd"), "bank": preload("res://scripts/apps/bank_app.gd"), "store": preload("res://scripts/apps/store_app.gd"),
 	"transit": preload("res://scripts/apps/life_app.gd"), "delivery": preload("res://scripts/apps/life_app.gd"),
 	"news": preload("res://scripts/apps/news_app.gd"), "market": preload("res://scripts/apps/life_app.gd"), "home": preload("res://scripts/apps/life_app.gd"),
+	"lighting": preload("res://scripts/apps/life_app.gd"),
 	"browser": preload("res://scripts/apps/kept_app.gd"), "clock": preload("res://scripts/apps/kept_app.gd"),
 	"contacts": preload("res://scripts/apps/phone_app.gd"), "feed": preload("res://scripts/apps/kept_app.gd"), "voice": preload("res://scripts/apps/kept_app.gd"),
 }
-const POCKET_APPS := ["lighting", "shared_wallet", "lodging", "private_chat", "securities", "navigation", "property"]
+const POCKET_APPS := ["shared_wallet", "lodging", "private_chat", "securities", "navigation", "property"]
 const POCKET_VIEW := preload("res://scripts/apps/extra_app.gd")
 
 const SLOP := 9.0
@@ -50,6 +51,8 @@ var hint_ad: HintAd
 var guide: HintGuide
 var driver_seat: TaxiDriverSeat
 var _driver_button: TouchArea
+var _screen_crack: ScreenCrackOverlay
+var _glass_dark_for := 0.0
 
 var locked := true
 ## The hint already paid for with an ad. It opens again without one until the next hint.
@@ -75,9 +78,13 @@ var _banner_layer: Control
 var _banner: TouchArea
 var _banner_motion: Tween
 var _bar: Panel
+var _system_nav: Panel
+var android_theme := false
+var three_button_nav := false
 var _night: ColorRect
 var _hud: Panel
 var _heard: Control
+var _cue_presenter: CuePresenter
 var _home_motion: Tween
 var _switch_at := 0.0
 
@@ -106,7 +113,7 @@ static func restart(tree: SceneTree) -> void:
 
 
 func ask_restart() -> void:
-	alert.present("처음부터 다시 할까요?", "저장된 진행이 지워집니다.\n본 결말의 기록은 남습니다.", [["취소", Callable()], ["처음부터", func() -> void: PhoneShell.restart(get_tree())]])
+	alert.present("처음부터 다시 할까요?", "저장된 진행이 지워집니다.\n본 결말의 기록은 남습니다.", [["취소", Callable()], [GamePreferences.ui("common.restart"), func() -> void: PhoneShell.restart(get_tree())]])
 
 
 func ask_rewind(moment: String) -> void:
@@ -133,6 +140,8 @@ func put_down() -> void:
 
 func _ready() -> void:
 	size = Vector2(Ui.W, Ui.H)
+	android_theme = OsThemeManager.android(CaseFile.current.device_visual)
+	three_button_nav = CaseFile.current.device_visual.get("navStyle") == "three_button"
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var saved := AutoSave.read(CaseFile.current)
@@ -152,6 +161,7 @@ func _ready() -> void:
 	add_child(director)
 	notices = CaseFile.current.notices()
 	status = StatusBar.new()
+	status.android_theme = android_theme
 	_wall = Ui.wallpaper(self)
 	if CaseFile.current.home_wallpaper != "":
 		_wall.texture = load("res://assets/photos/%s.jpg" % CaseFile.current.home_wallpaper)
@@ -195,13 +205,22 @@ func _ready() -> void:
 	hands = PhoneHands.new()
 	add_child(hands)
 	hands.setup()
+	_screen_crack = ScreenCrackOverlay.mount(hands, CaseFile.current.device_visual, Rect2(Vector2.ZERO, size))
+	if _screen_crack.enabled():
+		lock.woken.connect(pulse_screen_glint)
+		# The hands' black screen is on the glass; the driver's belongings sit in front of it.
+		if driver_seat:
+			move_child(driver_seat, hands.get_index())
 	paper = StationPaper.new()
 	add_child(paper)
 	paper.setup()
 	_heard = Ui.layer(self)
+	_cue_presenter = CuePresenter.new()
+	_cue_presenter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_cue_presenter)
 	_leave = Ui.layer(self)
 	Ui.panel(_leave, Rect2(0, 0, 108, 30), Color(0, 0, 0, 0.42), 15)
-	Ui.text_button(_leave, "사건 목록", Rect2(0, 0, 108, 30), Color.WHITE, put_down, 14, 600)
+	Ui.text_button(_leave, GamePreferences.ui("ending.caseListButton"), Rect2(0, 0, 108, 30), Color.WHITE, put_down, 14, 600)
 	_leave.visible = false
 	ending = EndingScreen.new()
 	add_child(ending)
@@ -217,6 +236,8 @@ func _ready() -> void:
 	add_child(hint_ad)
 	hint_ad.setup()
 	_bar = Ui.panel(self, Rect2(Ui.W * 0.5 - 70, Ui.H - 13, 140, 5), Color.WHITE, 3)
+	if three_button_nav:
+		_build_system_nav()
 	_hud = Ui.panel(self, Rect2(14, 214, 8, 150), Color(0, 0, 0, 0.35), 4)
 	Ui.panel(_hud, Rect2(0, 0, 8, 150), Color.WHITE, 4)
 	_hud.modulate.a = 0.0
@@ -232,6 +253,7 @@ func _ready() -> void:
 		director.start()
 	else:
 		_resume(saved["phone"])
+	_update_screen_crack(0.0, _wants_light())
 	_play_air()
 	var autosave := AutoSave.new()
 	autosave.os = self
@@ -245,20 +267,35 @@ func _time_stands_still() -> bool:
 	return front == "mail" and not locked and not cards["mail"].view.pages.is_empty() and cards["mail"].view.pages.back().get_meta("letter", false)
 
 
-## Writes a sound from outside the phone on screen for a moment.
+func _reading_record() -> bool:
+	if locked or switching or front.is_empty() or not cards.has(front):
+		return false
+	var pages: Array = cards[front].view.pages
+	return not pages.is_empty() and (pages.back() is PhotoViewer or pages.back().get_meta("reading_record", false))
+
+
+func sound_cue(id: String, caption := "", gain := -8.0) -> void:
+	var cue := SoundCues.get_cue(id)
+	sound.play(cue["sound_id"], gain)
+	if id == "knock":
+		# The three knocks are a story beat. Their spacing matches the audio impacts.
+		sound.haptic("hap_threat_knock", [[48, 472, 0.82], [48, 472, 0.82], [58, 0, 0.9]])
+	elif id == "room_knock":
+		sound.haptic("hap_threat_knock", [[45, 475, 0.72], [55, 0, 0.8]])
+	else:
+		sound.haptic(cue["haptic"])
+	var words := caption if not caption.is_empty() else GamePreferences.ui("soundCue." + id)
+	var bottom := -1.0
+	if locked and lock.stage == LockScreen.Stage.COVER and cue["source_direction"] != "system":
+		bottom = minf(570.0, lock._list.position.y - 10.0)
+	_cue_presenter.present(cue, words, bottom)
+
+
+## Spoken story lines stay visible with environmental subtitles disabled.
 func hear(text: String, seconds := 3.4) -> void:
-	Ui.clear(_heard)
-	var wide := minf(Ui.measure(text, 15, 500).x + 32.0, Ui.W - 40.0)
-	var note := Ui.panel(_heard, Rect2((Ui.W - wide) * 0.5, 596, wide, 34), Color(0.05, 0.05, 0.06, 0.92), 17)
-	var words := Ui.para(note, text, Vector2(16, 6), wide - 32.0, 15, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER, 2)
-	note.size.y = maxf(words.size.y + 13.0, 34.0)
-	note.position.y = 630.0 - note.size.y
-	note.modulate.a = 0.0
-	var show := note.create_tween()
-	show.tween_property(note, "modulate:a", 1.0, 0.25)
-	show.tween_interval(seconds)
-	show.tween_property(note, "modulate:a", 0.0, 0.5)
-	show.tween_callback(note.queue_free)
+	var direction := "cabin" if run is TaxiRun else "room"
+	_cue_presenter.present({"cue_id": "spoken_line", "category": "speech", "source_direction": direction,
+		"distance": "mid", "hold_ms": maxi(0, roundi(seconds * 1000.0)), "fade_ms": 500}, text)
 
 
 ## The phone leaves the player's hands: whatever they were doing stops, and the screen is open.
@@ -283,21 +320,30 @@ func banners_in_front(front_most: bool) -> void:
 
 
 func _play_air() -> void:
+	if run is TaxiRun:
+		sound.set_air("taxi_roof_rain" if run.engine_off and not run.morning else "taxi_cabin_air" if not run.morning else "")
+		return
 	var air: Array = CaseFile.current.air
 	sound.set_air("" if air.is_empty() else air[1 if run.morning else 0])
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _mode != Mode.WAIT and not _stale.is_empty():
 		_redraw_stale()
 	StoryClock.running = not _time_stands_still()
+	StoryClock.reading_slowly = _reading_record()
 	var light := _wants_light()
+	_update_screen_crack(delta, light)
 	status.ink = Color.WHITE if light else Ui.INK
-	status.show_clock = not (locked and lock.stage == LockScreen.Stage.COVER) and not shades.notice_open or phone_call.visible
+	status.show_clock = android_theme or (not (locked and lock.stage == LockScreen.Stage.COVER) and not shades.notice_open) or phone_call.visible
 	var bar := Color(1, 1, 1, 0.92) if light else Color(0, 0, 0, 0.88)
 	if _bar.self_modulate != bar:
 		_bar.self_modulate = bar
-	_bar.visible = not alert.visible and not ending.visible and not hands.covers()
+	_bar.visible = not three_button_nav and not alert.visible and not ending.visible and not hands.covers()
+	if android_theme:
+		status.set_notice_states(run.unread_count() > 0, run.missed > 0, run.unread_mail() > 0)
+	if _system_nav:
+		_system_nav.visible = not _system_modal()
 	status.visible = ending.visible or not hands.covers()
 	if _driver_button != null:
 		_driver_button.visible = not locked and front == "" and not switching and not driver_seat.visible and not shades.any_open() and not phone_call.visible and not ending.visible and not hands.covers()
@@ -307,6 +353,97 @@ func _process(_delta: float) -> void:
 		_mode = Mode.DEAD
 		_release_press(false)
 		open_menu()
+
+
+func _system_modal() -> bool:
+	return alert.visible or ending.visible or hands.covers() or phone_call.visible or hint_ad.visible or paper.showing
+
+
+func _build_system_nav() -> void:
+	_system_nav = Ui.panel(self, Rect2(0, OsThemeManager.NAV_TOP, Ui.W, Ui.H - OsThemeManager.NAV_TOP), OsThemeManager.DARK)
+	_system_nav.name = "SystemNavigation"
+	var actions := [_system_back, _system_home, _system_recents]
+	for i in actions.size():
+		var key := Ui.touch(_system_nav, Rect2(i * 130, 0, 130, 33), actions[i], TouchArea.Feedback.SHADE)
+		key.name = ["Back", "Home", "Recents"][i]
+		key.draw.connect(_draw_system_key.bind(key, i))
+
+
+func _draw_system_key(key: Control, index: int) -> void:
+	var center := Vector2(65, 15)
+	var ink := OsThemeManager.CONTAINER
+	match index:
+		0:
+			key.draw_polyline(PackedVector2Array([center + Vector2(6, -7), center + Vector2(-5, 0), center + Vector2(6, 7), center + Vector2(6, -7)]), ink, 1.7, true)
+		1:
+			key.draw_circle(center, 7, ink, false, 1.7, true)
+		2:
+			var outline := Ui.box(Color.TRANSPARENT, 2)
+			outline.border_color = ink
+			outline.set_border_width_all(2)
+			key.draw_style_box(outline, Rect2(center - Vector2(7, 7), Vector2(14, 14)))
+
+
+func _system_back() -> void:
+	if _system_modal():
+		return
+	if shades.on_screen():
+		shades.close_now()
+	elif locked:
+		if lock.stage != LockScreen.Stage.COVER:
+			lock.back()
+	elif not switching and front != "" and cards[front].view.pages.size() > 1:
+		cards[front].view.pop()
+	else:
+		go_home()
+
+
+func _system_home() -> void:
+	if _system_modal():
+		return
+	shades.close_now()
+	if locked:
+		if lock.stage == LockScreen.Stage.COVER:
+			lock.ask_passcode({})
+		else:
+			lock.show_cover()
+		return
+	go_home()
+
+
+func _system_recents() -> void:
+	if _system_modal() or locked:
+		return
+	shades.close_now()
+	_hide_banner()
+	if switching:
+		go_home()
+	elif not recent.is_empty():
+		_enter_switcher()
+
+
+func _update_screen_crack(delta: float, dark_ui: bool) -> void:
+	if not _screen_crack.enabled():
+		return
+	_glass_dark_for = maxf(0.0, _glass_dark_for - delta)
+	_screen_crack.visible = not (hands.mode in ["bag", "evidence"] or paper.showing
+		or ending.visible or alert.visible or hint_ad.visible or (driver_seat != null and driver_seat.visible))
+	if hands.mode in ["off", "asleep"] or (locked and lock.asleep):
+		_screen_crack.set_visual_mode("screen_off")
+	elif dark_ui or hands.covers() or _glass_dark_for > 0.0:
+		_screen_crack.set_visual_mode("dark_screen")
+	else:
+		_screen_crack.set_visual_mode("bright_app")
+
+
+func pulse_screen_glint() -> void:
+	if _screen_crack.enabled():
+		_update_screen_crack(0.0, _wants_light())
+		_screen_crack.pulse_glint()
+
+
+func darken_screen_glass(seconds: float) -> void:
+	_glass_dark_for = seconds
 
 
 # --- System state -----------------------------------------------------------
@@ -350,6 +487,7 @@ func _settle_at_home() -> void:
 func unlock() -> void:
 	locked = false
 	sound.play("unlock", -10.0)
+	sound.haptic("hap_tap_soft")
 	lock.leave()
 	notices = notices.filter(func(notice: Dictionary) -> bool: return notice["app"] != "phone")
 	if front == "" and not after_unlock.has("app"):
@@ -368,6 +506,7 @@ func unlock() -> void:
 		open_app(what["app"], what)
 	else:
 		_settle_at_home()
+	pulse_screen_glint()
 
 
 func lock_device() -> void:
@@ -422,9 +561,10 @@ func toggle_torch() -> bool:
 
 func toggle_silent() -> bool:
 	sound.silent = not sound.silent
-	status.announce("bell_off" if sound.silent else "speaker", "무음 켬" if sound.silent else "무음 끔", Color("ff6961") if sound.silent else Color.WHITE)
+	var note := GamePreferences.ui("controlCenter.silentOn" if sound.silent else "controlCenter.silentOff")
+	status.announce("bell_off" if sound.silent else "speaker", note, Color("ff6961") if sound.silent else Color.WHITE)
 	if sound.silent:
-		Input.vibrate_handheld(120)
+		GamePreferences.vibrate(120)
 	return sound.silent
 
 
@@ -519,14 +659,14 @@ func can_guide() -> bool:
 func list_window(app_id: String) -> Rect2:
 	if locked or lock.visible or switching or front != app_id or shades.on_screen() or guide.showing() or hands.holding() or hands.covers():
 		return Rect2()
-	if phone_call.visible or ending.visible or alert.visible or hint_ad.visible or _heard.get_child_count() > 0 or _night.color.a > 0.0:
+	if phone_call.visible or ending.visible or alert.visible or hint_ad.visible or _heard.get_child_count() > 0 or _cue_presenter.presenting() or _night.color.a > 0.0:
 		return Rect2()
 	if not cards[app_id].frame.is_equal_approx(AppCard.FULL) or cards[app_id].radius > 0.0:
 		return Rect2()
 	var top := 54.0
 	for banner: Control in _banner_layer.get_children():
 		top = maxf(top, banner.position.y + banner.size.y)
-	return Rect2(0, top, Ui.W, Ui.H - 24.0 - top)
+	return Rect2(0, top, Ui.W, (OsThemeManager.NAV_TOP if three_button_nav else Ui.H - 24.0) - top)
 
 
 func ring(who: String, on_answer: Callable) -> void:
@@ -544,21 +684,23 @@ func _place_leave() -> void:
 	var on_lock := locked and lock.visible and lock.stage == LockScreen.Stage.COVER
 	var on_home := not locked and front == "" and not switching and (driver_seat == null or not driver_seat.visible)
 	_leave.visible = not hands.holding() and not paper.showing and not alert.visible and not ending.visible and not hint_ad.visible and not guide.showing() and (on_call or on_lock or on_home)
+	if android_theme and shades.on_screen():
+		_leave.hide()
 	if not _leave.visible:
 		return
 	_leave.position = Vector2(Ui.W - 122, 52) if on_home and not on_call else Vector2(14, 56)
 	move_child(_leave, get_child_count() - 1)
 
 
-func call_out(who: String, label := "", result := "응답 없음") -> void:
+func call_out(who: String, label := "", result := "no_answer", person_id := "") -> void:
 	if phone_call.active():
 		phone_call.show_interactive()
 		return
 	if label == "":
-		run.log_call(who, "발신")
-		result = run.dial_answer(who, result)["result"]
-	phone_call.closed.connect(func() -> void: director.after(1.6, director.call_unanswered.bind(who)), CONNECT_ONE_SHOT)
-	phone_call.dial(who, label, result)
+		run.log_call(who, "outgoing", person_id)
+		result = run.dial_answer(person_id, result)["result"]
+	phone_call.closed.connect(func() -> void: director.after(1.6, director.call_unanswered.bind(person_id)), CONNECT_ONE_SHOT)
+	phone_call.dial(who, label, result, person_id)
 	refresh_app("phone")
 
 
@@ -567,20 +709,20 @@ func open_menu() -> void:
 	if not _hint_is_free():
 		Ads.warm()
 	var lines := run.clue_lines()
-	var body := "아직 맞춘 기록이 없습니다." if lines.is_empty() else "맞춘 기록\n" + " · ".join(lines)
+	var body := GamePreferences.ui("controlCenter.noProof") if lines.is_empty() else (GamePreferences.ui("controlCenter.proof") + "\n") + " · ".join(lines)
 	var choices := [
-		["힌트 보기", _show_hint, "" if _hint_is_free() else "ad_play"],
-		["조작 방법", func() -> void: alert.present("조작 방법", "화면 아래쪽을 위로 쓸면 홈.\n천천히 끌다 멈추면 앱 전환.\n왼쪽 가장자리를 밀면 뒤로.\n시계를 길게 누르면 힌트와 이 메뉴.\n위 왼쪽을 내리면 알림, 오른쪽을 내리면 제어 센터.\n대화의 ＋ 에서 열어 본 기록을 보낼 수 있습니다.\n사건 목록은 잠금 화면과 홈 화면의 버튼, 또는 시계를 길게 눌러 엽니다.\n키보드에서는 Esc가 홈입니다.", [["확인", Callable()]])],
-		["사건 목록", put_down],
-		["처음부터", ask_restart],
+		[GamePreferences.ui("controlCenter.openHints"), _show_hint, "" if _hint_is_free() else "ad_play"],
+		[GamePreferences.ui("common.help"), func() -> void: alert.present(GamePreferences.ui("common.help"), GamePreferences.ui("controlCenter.guide"), [[GamePreferences.ui("common.confirm"), Callable()]])],
+		[GamePreferences.ui("ending.caseListButton"), put_down],
+		[GamePreferences.ui("common.restart"), ask_restart],
 		["닫기", Callable()],
 	]
 	if not run.facts().is_empty():
 		body = ""
-		choices.insert(1, ["확인한 사실", ending.open_facts])
+		choices.insert(1, [GamePreferences.ui("controlCenter.tabFacts"), ending.open_facts])
 	if EndingRecord.can_rewind():
-		choices.insert(1, ["결말 기록", ending.open_record])
-	alert.present("수사 메뉴", body, choices)
+		choices.insert(1, [GamePreferences.ui("ending.caseBoardButton"), ending.open_record])
+	alert.present(GamePreferences.ui("controlCenter.menu"), body, choices)
 
 
 func _show_hint() -> void:
@@ -603,11 +745,11 @@ func _open_hint() -> void:
 	if nudge == "":
 		_show_full_hint()
 	else:
-		alert.present("힌트", nudge, [["더 자세히 보기", _show_full_hint], ["확인", Callable()]])
+		alert.present(GamePreferences.ui("controlCenter.tabHints"), nudge, [[GamePreferences.ui("controlCenter.hintRevealTier2"), _show_full_hint], [GamePreferences.ui("common.confirm"), Callable()]])
 
 
 func _show_full_hint() -> void:
-	alert.present("힌트", run.hint(not locked), [["확인", Callable()]])
+	alert.present(GamePreferences.ui("controlCenter.tabHints"), run.hint(not locked), [[GamePreferences.ui("common.confirm"), Callable()]])
 
 
 ## Corner mark on a four-digit pad. The code is shown only after the ad finishes.
@@ -617,7 +759,7 @@ func passcode_ad(parent: Control, dark: bool, top: float, code: String) -> void:
 	var button := Ui.touch(parent, spot, func() -> void:
 		hint_ad.present(func() -> void:
 			Analytics.track("passcode_reveal", CaseFile.current.id)
-			alert.present("암호", code, [["확인", Callable()]]), "광고를 끝까지 보면\n암호를 알려 줍니다"))
+			alert.present("암호", code, [[GamePreferences.ui("common.confirm"), Callable()]]), "광고를 끝까지 보면\n암호를 알려 줍니다"))
 	var face := Ui.panel(button, Rect2(0, 0, spot.size.x, spot.size.y), Color(1, 1, 1, 0.16) if dark else Color(0, 0, 0, 0.08), 8)
 	Ui.label(face, "AD", Rect2(0, 0, spot.size.x, spot.size.y), 13, Color.WHITE if dark else Ui.INK, 700, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -690,7 +832,7 @@ func _watch_battery() -> void:
 	if step == LOW_STEPS[0] and status.low_power:
 		return
 	sound.alert("low")
-	Input.vibrate_handheld(200)
+	sound.haptic("hap_alarm_flutter")
 	var buttons := [["닫기", Callable()]]
 	if step < LOW_STEPS[0] and CaseFile.current.cable != "":
 		buttons.push_front([CaseFile.current.cable, func() -> void: StoryClock.cable = true])
@@ -707,7 +849,7 @@ func _on_charging(on: bool) -> void:
 	if not on:
 		return
 	sound.play("charge", -8.0)
-	Input.vibrate_handheld(40)
+	sound.haptic("hap_tap_soft")
 	ChargePop.show_on(_heard)
 	director.plugged_in()
 
@@ -760,7 +902,7 @@ func open_app(app_id: String, what := {}) -> void:
 	if shades.any_open():
 		shades.close()
 	clear_notices(app_id, what.get("thread", ""))
-	_warm_lists()
+	_warm_lists(app_id)
 	if front == app_id and not switching:
 		cards[app_id].view.opened(what)
 		return
@@ -790,7 +932,7 @@ func open_app(app_id: String, what := {}) -> void:
 	if start.size.x < 1.0:
 		start = Rect2(Ui.W * 0.5 - 60, Ui.H * 0.5 - 130, 120, 260)
 	card.frame = start
-	card.radius = 14.0
+	card.radius = 30.0 if android_theme else 14.0
 	card.icon_mix = 1.0 if start.size.x < 100.0 else 0.0
 	home.hide_icon(app_id)
 	card.fly(AppCard.FULL, 54.0, 0.0, 0.46, func() -> void:
@@ -804,9 +946,9 @@ func open_app(app_id: String, what := {}) -> void:
 	home.refresh()
 
 
-func _warm_lists() -> void:
+func _warm_lists(app_id := "") -> void:
 	if AdSlot.enabled_for(CaseFile.current.id):
-		Ads.warm_lists()
+		Ads.warm_lists(app_id)
 
 
 func go_home() -> void:
@@ -827,7 +969,7 @@ func go_home() -> void:
 	card.view.left()
 	card.sealed = true
 	var goal := home.icon_frame(app_id)
-	var radius := 14.0
+	var radius := 30.0 if android_theme else 14.0
 	var mix := 1.0
 	if goal.size.x < 1.0:
 		goal = Rect2(Ui.W * 0.5 - 20, Ui.H * 0.5, 40, 86)
@@ -1058,6 +1200,9 @@ func _input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		_fingers.clear()
+		_release_press(false)
+		if _mode == Mode.WAIT:
+			_mode = Mode.IDLE
 		if _mode == Mode.PINCH:
 			_pinch_stop()
 

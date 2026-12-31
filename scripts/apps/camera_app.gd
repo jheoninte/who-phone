@@ -72,7 +72,10 @@ func refresh() -> void:
 		_scene.gain = 1.14 if os.torch_on else (1.1 if on else 0.72)
 		_room.position = Vector2(Ui.W - 124, 700)
 		Ui.panel(_room, Rect2(0, 0, 112, 40), Color(1, 1, 1, 0.14) if on else Color("ffd60a"), 20)
-		Ui.label(_room, "창구 비추기" if on else "유리창 밖 비추기", Rect2(0, 0, 112, 40), 14, Color.WHITE if on else Color.BLACK, 600, HORIZONTAL_ALIGNMENT_CENTER)
+		var key := "apps.camera.lookAtCounter" if on else "apps.camera.lookOutsideWindow"
+		var label := Ui.label(_room, GamePreferences.ui(key), Rect2(6, 0, 100, 40), 14, Color.WHITE if on else Color.BLACK, 600, HORIZONTAL_ALIGNMENT_CENTER)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.max_lines_visible = 2
 	elif _room.visible:
 		Ui.panel(_room, Rect2(0, 0, 98, 40), Color(1, 1, 1, 0.14) if os.run.room_dark else Color("ffd60a"), 20)
 		Ui.label(_room, "방 불 켜기" if os.run.room_dark else "방 불 끄기", Rect2(0, 0, 98, 40), 14, Color.WHITE if os.run.room_dark else Color.BLACK, 600, HORIZONTAL_ALIGNMENT_CENTER)
@@ -102,7 +105,7 @@ func _process(delta: float) -> void:
 
 func _shoot() -> void:
 	os.sound.play("shutter", -4.0)
-	Input.vibrate_handheld(20)
+	os.sound.haptic("hap_double_tick")
 	os.run.add_capture()
 	os.refresh_app("photos")
 	_blink.modulate.a = 1.0

@@ -78,7 +78,7 @@ func restore() -> void:
 		changed.emit()
 		return
 	if OS.is_debug_build():
-		notice.emit("복원할 구입이 없습니다.")
+		notice.emit(GamePreferences.ui("store.restoreEmpty"))
 		return
 	notice.emit("결제는 아이폰 앱에서 할 수 있습니다.")
 
@@ -112,11 +112,15 @@ func _on_response(response_name: String, data: Dictionary) -> void:
 func _purchase_answered(result: String, product_id: String) -> void:
 	match result:
 		"success":
-			CaseShelf.grant(product_id)
+			Analytics.access_changed("snapshot")
+			if CaseShelf.grant(product_id):
+				Analytics.access_changed("purchase")
 			changed.emit()
 			notice.emit("")
 		"revoked":
+			Analytics.access_changed("snapshot")
 			CaseShelf.revoke(product_id)
+			Analytics.access_changed("refund")
 			changed.emit()
 		"pending":
 			notice.emit("구입 승인을 기다리고 있습니다. 승인되면 열립니다.")
@@ -142,6 +146,7 @@ func _read_prices(products: Variant) -> void:
 func _grant_ids(ids: Variant) -> void:
 	if ids is not Array and ids is not PackedStringArray:
 		return
+	Analytics.access_changed("snapshot")
 	var found := false
 	var gained := false
 	for id in ids:
@@ -150,7 +155,8 @@ func _grant_ids(ids: Variant) -> void:
 			found = true
 			gained = CaseShelf.grant(product_id) or gained
 	if gained:
+		Analytics.access_changed("restore" if _restoring else "store_sync")
 		changed.emit()
 	if _restoring:
 		_restoring = false
-		notice.emit("구입 항목을 복원했습니다." if found else "복원할 구입이 없습니다.")
+		notice.emit(GamePreferences.ui("store.restoreSuccess" if found else "store.restoreEmpty"))

@@ -3,6 +3,7 @@ extends Control
 ## The list of cases. Phones side by side on a wide window, stacked on a tall one.
 
 signal chosen(case: CaseFile)
+signal locale_changed
 
 const TALL := Vector2(390, 844)
 const WIDE := Vector2(980, 640)
@@ -27,6 +28,8 @@ var _ad_privacy := false
 ## The case an epilogue just led to, while its own page is open.
 var _rack_id := ""
 var _finale: TouchArea
+var _settings: GameSettingsScreen
+var _settings_button: Button
 
 
 func _ready() -> void:
@@ -47,6 +50,7 @@ func _ready() -> void:
 
 func _follow_epilogue() -> void:
 	if CaseShelf.next_up != "":
+		GamePreferences.vibrate(35)
 		_open_rack(CaseShelf.next_up)
 		CaseShelf.next_up = ""
 
@@ -76,15 +80,22 @@ func _show_series_finale(cases: Array[CaseFile]) -> void:
 		stage.position = (size - TALL * zoom) * 0.5
 	fit.call()
 	resized.connect(fit)
-	Ui.label(stage, "받는 사람", Rect2(24, 72, 342, 48), 31, Color.WHITE, 700)
+	Ui.label(stage, GamePreferences.text("받는 사람"), Rect2(24, 72, 342, 48), 31, Color.WHITE, 700)
 	var sequence := create_tween()
 	var screens: Array[Control] = []
 	for i in cases.size():
 		var phone := Ui.panel(stage, Rect2(24 + i * 70, 142, 62, 104), Color("20242c"), 10)
-		var screen := PhotoScene.make(phone, cases[i].wallpaper, Rect2(4, 5, 54, 94))
-		screen.radius = 7
+		var current := cases[i]
+		var screen: Control
+		if OsThemeManager.android(current.device_visual):
+			screen = _android_preview(phone, current, Rect2(4, 5, 54, 94))
+		else:
+			var photo := PhotoScene.make(phone, current.wallpaper, Rect2(4, 5, 54, 94))
+			photo.radius = 7
+			screen = photo
 		screen.modulate.a = 0.0
 		screens.append(screen)
+		var crack := ScreenCrackOverlay.mount(phone, cases[i].device_visual, Rect2(screen.position, screen.size), "screen_off", 7.0)
 		var y := 268 + i * 66
 		var entry := Ui.layer(stage)
 		Ui.label(entry, messages[i][0], Rect2(24, y, 342, 20), 14, Color("a8bbdc"), 600)
@@ -92,11 +103,15 @@ func _show_series_finale(cases: Array[CaseFile]) -> void:
 		entry.modulate.a = 0.0
 		sequence.tween_property(screen, "modulate:a", 1.0, 0.4)
 		sequence.parallel().tween_property(entry, "modulate:a", 1.0, 0.4)
-		sequence.tween_interval(0.8)
+		if crack.enabled():
+			sequence.parallel().tween_callback(func() -> void:
+				crack.set_visual_mode("dark_screen")
+				crack.pulse_glint()).set_delay(0.27)
+		sequence.tween_interval(0.3)
 	var finale := Ui.layer(stage)
 	Ui.para(finale, "편지는 이름을 아는 사람에게 가는 게 아니라,\n읽은 사람에게 가는 거라고 생각해요.", Vector2(24, 619), 342, 16, Color("c8d6ef"))
 	Ui.label(finale, "받는 사람: 당신", Rect2(24, 682, 342, 24), 17, Color.WHITE, 500)
-	Ui.label(finale, "수신인", Rect2(24, 708, 342, 38), 28, Color.WHITE, 700)
+	Ui.label(finale, GamePreferences.ui("meta.appTitle"), Rect2(24, 708, 342, 38), 28, Color.WHITE, 700)
 	finale.modulate.a = 0.0
 	sequence.tween_property(finale, "modulate:a", 1.0, 1.1)
 	sequence.finished.connect(func() -> void:
@@ -105,6 +120,7 @@ func _show_series_finale(cases: Array[CaseFile]) -> void:
 			resized.disconnect(fit)
 			_finale.queue_free()
 			_finale = null
+			_build()
 			_follow_epilogue()))
 
 
@@ -118,9 +134,12 @@ func _build() -> void:
 	_dragging = false
 	_board = Ui.blank(self, Rect2(Vector2.ZERO, space))
 	var left := 40.0 if _wide else 24.0
-	Ui.label(_board, "수신인", Rect2(left, 40, 300, 48), 34, Color.WHITE, 700)
-	Ui.label(_board, "폰마다 장르와 다루는 내용이 다릅니다.", Rect2(left, 88, space.x - left * 2.0, 26), 15, Color(1, 1, 1, 0.6))
+	Ui.label(_board, GamePreferences.ui("meta.appTitle"), Rect2(left, 40, space.x - left * 2.0 - 98.0, 48), 34, Color.WHITE, 700)
+	Ui.label(_board, GamePreferences.ui("meta.appSubtitle"), Rect2(left, 88, space.x - left * 2.0, 26), 15, Color(1, 1, 1, 0.6))
+	_settings_button = _text_button(_board, GamePreferences.ui("lobby.settingsButton"), Rect2(space.x - left - 78, 42, 78, 44), _open_settings)
 	var cases := CaseShelf.cases()
+	_ad_privacy = Ads.needs_privacy_options()
+	var extra_footer := 26.0 if _ad_privacy and Analytics.collecting else 0.0
 	var many := cases.size() > 2
 	var host: Control = _board
 	var origin := 0.0
@@ -131,7 +150,7 @@ func _build() -> void:
 		origin = 8.0
 		var rows := cases.size() if not _wide else ceili(cases.size() / 3.0)
 		var row_h := 268.0 if _wide else 248.0
-		pan.content.size = Vector2(space.x, origin + rows * row_h + 124.0)
+		pan.content.size = Vector2(space.x, origin + rows * row_h + 124.0 + extra_footer)
 		pan.set_extent(pan.content.size.y)
 	for i in cases.size():
 		var spot: Rect2
@@ -148,20 +167,45 @@ func _build() -> void:
 		_card(host, cases[i], spot)
 	var foot := 572.0 if _wide else (768.0 if many else 790.0)
 	if cases.size() > 3:
-		foot = host.size.y - 100.0
-	var foot_text := _note if _note != "" else "다음 폰은 아직 도착하지 않았습니다."
-	Ui.label(host, foot_text, Rect2(left, foot, space.x - left * 2.0, 26), 14, Color("e0a880") if _note != "" else Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
-	_text_button(host, "구입 항목 복원", Rect2(left, foot + 28.0, space.x - left * 2.0, 32), func() -> void: CaseStore.restore())
-	_ad_privacy = Ads.needs_privacy_options()
+		foot = host.size.y - 100.0 - extra_footer
+	if _note == "" and GamePreferences.edition == "kr" and EndingRecord.series_finale_seen():
+		_text_button(host, GamePreferences.ui("lobby.metaReplayButton"), Rect2(left, foot - 6.0, space.x - left * 2.0, 34), _show_series_finale.bind(cases))
+	else:
+		var foot_text := _note if _note != "" else "다음 폰은 아직 도착하지 않았습니다."
+		Ui.label(host, GamePreferences.text(foot_text), Rect2(left, foot, space.x - left * 2.0, 26), 14, Color("e0a880") if _note != "" else Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
+	_text_button(host, GamePreferences.ui("store.restorePurchases"), Rect2(left, foot + 28.0, space.x - left * 2.0, 32), func() -> void: CaseStore.restore())
 	if _ad_privacy:
 		_text_button(host, "광고 개인정보 설정", Rect2(left, foot + 66.0, space.x - left * 2.0, 32), Ads.show_privacy_options)
 	if Analytics.collecting:
-		Ui.label(host, "Google Analytics로 이용 통계를 수집합니다.", Rect2(left, foot + 62.0, space.x - left * 2.0, 20), 12, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
+		Ui.label(host, GamePreferences.text("Google Analytics로 이용 통계를 수집합니다."), Rect2(left, foot + (102.0 if _ad_privacy else 62.0), space.x - left * 2.0, 20), 12, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_LEFT if _wide else HORIZONTAL_ALIGNMENT_CENTER)
 	if _veil != null:
 		move_child(_veil, -1)
 	if _finale != null:
 		move_child(_finale, -1)
+	if _settings != null:
+		_board.hide()
+		move_child(_settings, -1)
 	_fit()
+
+
+func _open_settings() -> void:
+	if _settings != null:
+		return
+	_board.hide()
+	_settings = GameSettingsScreen.new()
+	add_child(_settings)
+	_settings.language_changed.connect(_build)
+	_settings.language_changed.connect(locale_changed.emit)
+	_settings.edition_changed.connect(_build)
+	_settings.closed.connect(_close_settings, CONNECT_ONE_SHOT)
+
+
+func _close_settings() -> void:
+	_settings.hide()
+	_settings.queue_free()
+	_settings = null
+	_board.show()
+	_settings_button.grab_focus()
 
 
 func _store_changed() -> void:
@@ -186,7 +230,7 @@ func _ads_changed() -> void:
 func _store_notice(text: String) -> void:
 	_note = text
 	if _status != null:
-		_status.text = text
+		_status.text = GamePreferences.text(text)
 	elif visible:
 		_build()
 
@@ -194,7 +238,7 @@ func _store_notice(text: String) -> void:
 ## The list sits outside the phone, so it has to scroll itself. A drag that starts
 ## on a button still moves the list, and the button does not fire.
 func _input(event: InputEvent) -> void:
-	if _finale != null or _veil != null or _pan == null or not visible:
+	if _settings != null or _finale != null or _veil != null or _pan == null or not visible:
 		return
 	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		if event.pressed and _over_pan(event.position):
@@ -252,6 +296,10 @@ func _fit() -> void:
 	_board.position = (size - space * zoom) * 0.5
 
 
+static func _localized_catalog(case: CaseFile) -> String:
+	return " · ".join(Array(case.catalog_line().split(" · ", false)).map(GamePreferences.text))
+
+
 func _card(host: Control, case: CaseFile, spot: Rect2) -> void:
 	var saved := AutoSave.read(case)
 	var paper := Ui.panel(host, spot, Color("171a21"), 24)
@@ -267,40 +315,40 @@ func _card(host: Control, case: CaseFile, spot: Rect2) -> void:
 	var x := phone.end.x + (12.0 if compact else 20.0)
 	var width := spot.size.x - x - inset
 	var y := 14.0 if compact else 22.0
-	Ui.label(paper, case.title, Rect2(x, y, width, 28 if compact else 34), 20 if compact else 24, Color.WHITE, 700)
+	Ui.label(paper, GamePreferences.text(case.title), Rect2(x, y, width, 28 if compact else 34), 20 if compact else 24, Color.WHITE, 700)
 	y += 30.0 if compact else 40.0
-	var catalog := (case.subtitle + " · " if case.subtitle != "" else "") + case.catalog_line()
+	var catalog := (GamePreferences.text(case.subtitle) + " · " if case.subtitle != "" else "") + _localized_catalog(case)
 	if catalog != "":
 		Ui.label(paper, catalog, Rect2(x, y, width, 18), 11 if compact else 12, Color(1, 1, 1, 0.52))
 		y += 20.0
-	var blurb := Ui.para(paper, case.blurb, Vector2(x, y), width, 13 if compact else (15 if _wide else 14), Color(1, 1, 1, 0.74), 400, HORIZONTAL_ALIGNMENT_LEFT, 2 if compact else 3)
+	var blurb := Ui.para(paper, GamePreferences.text(case.blurb), Vector2(x, y), width, 13 if compact else (15 if _wide else 14), Color(1, 1, 1, 0.74), 400, HORIZONTAL_ALIGNMENT_LEFT, 2 if compact else 3)
 	if compact:
 		blurb.max_lines_visible = 3
 		blurb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		blurb.size.y = minf(blurb.size.y, blurb.get_line_height() * 3.0 + 4.0)
 	y += blurb.size.y + 6.0
 	if case.notice != "" and not compact:
-		Ui.para(paper, case.notice, Vector2(x, y), width, 13, Color("e0a880"))
+		Ui.para(paper, GamePreferences.text(case.notice), Vector2(x, y), width, 13, Color("e0a880"))
 	elif case.notice != "":
-		Ui.label(paper, case.notice, Rect2(x, y, width, 18), 11, Color("e0a880"))
+		Ui.label(paper, GamePreferences.text(case.notice), Rect2(x, y, width, 18), 11, Color("e0a880"))
 	var low := spot.size.y - (12.0 if compact else 20.0)
 	var facts: Array[String] = [CaseShelf.price_label(case)]
 	var reached := CaseShelf.progress(case, saved)
 	facts.append(reached["text"])
 	if EndingRecord.letter_waiting(case):
-		facts.append("읽지 않은 편지 1통")
+		facts.append(GamePreferences.text("읽지 않은 편지 1통"))
 	if AfterScreen.ready_for(case):
 		facts.pop_front()
-		facts.append("새 문자" if AfterScreen.waiting(case) else case.after()["seal"])
+		facts.append(GamePreferences.text("새 문자") if AfterScreen.waiting(case) else case.after()["seal"])
 		_after_button(paper, case, phone)
 	Ui.label(paper, " · ".join(facts), Rect2(x, low - (67.0 if compact else 85.0), width, 20), 12 if compact else 13, Color(1, 1, 1, 0.55))
 	var rail := Rect2(x, low - (45.0 if compact else 59.0), width, 3)
 	Ui.panel(paper, rail, Color(1, 1, 1, 0.13), 2)
 	if reached["share"] > 0.0:
 		Ui.panel(paper, Rect2(rail.position, Vector2(maxf(width * reached["share"], 6.0), 3)), Color("e8b45a"), 2)
-	var action := "해금"
+	var action := GamePreferences.ui("lobby.caseLocked")
 	if CaseShelf.can_open(case):
-		action = "이어하기" if not saved.is_empty() else "폰 열기"
+		action = GamePreferences.ui("lobby.caseContinue" if not saved.is_empty() else "lobby.casePlay")
 	var button_h := 36.0 if compact else 46.0
 	var people_w := 74.0 if PeopleCards.ready(case) else 0.0
 	_open_button(paper, action, Rect2(x, low - button_h, width - people_w - (8.0 if people_w > 0.0 else 0.0), button_h), case)
@@ -335,6 +383,9 @@ func _open_after(case: CaseFile) -> void:
 func _phone(parent: Control, case: CaseFile, spot: Rect2, saved: Dictionary) -> void:
 	Ui.panel(parent, spot.grow(4), Color("4a4d55"), 24)
 	Ui.panel(parent, spot.grow(3), Color("050506"), 23)
+	if OsThemeManager.android(case.device_visual):
+		_android_preview(parent, case, spot, saved.get("clock", {}))
+		return
 	var wall := PhotoScene.make(parent, case.wallpaper, spot)
 	wall.radius = 20.0
 	wall.covers = true
@@ -342,11 +393,18 @@ func _phone(parent: Control, case: CaseFile, spot: Rect2, saved: Dictionary) -> 
 	var zoom := spot.size.x / Ui.W
 	Ui.label(parent, StoryClock.date_of(clock["day"]), Rect2(spot.position + Vector2(0, 66) * zoom, Vector2(spot.size.x, 40 * zoom)), 10, Color(1, 1, 1, 0.9), 600, HORIZONTAL_ALIGNMENT_CENTER)
 	Ui.label(parent, "%d:%02d" % [clock["hour"], clock["minute"]], Rect2(spot.position + Vector2(0, 100) * zoom, Vector2(spot.size.x, 110 * zoom)), int(88 * zoom), Color(1, 1, 1, 0.95), 500, HORIZONTAL_ALIGNMENT_CENTER)
+	if not case.device_visual.is_empty():
+		ScreenCrackOverlay.mount(parent, case.device_visual, spot, "dark_screen", wall.radius)
+
+
+func _android_preview(parent: Control, case: CaseFile, spot: Rect2, clock := {}) -> Control:
+	var time: Dictionary = clock if not clock.is_empty() else {"hour": case.clock[1], "minute": case.clock[2]}
+	return OsThemeManager.preview(parent, spot, time, case.device_visual.get("accentSeed", ""))
 
 
 func _open_button(parent: Control, text: String, spot: Rect2, case: CaseFile) -> void:
 	var button := Button.new()
-	button.text = text
+	button.text = GamePreferences.text(text)
 	button.add_theme_font_override("font", Ui.font(600))
 	button.add_theme_font_size_override("font_size", 16)
 	button.add_theme_stylebox_override("normal", Ui.box(Ui.BLUE, 12))
@@ -370,7 +428,7 @@ func _open_button(parent: Control, text: String, spot: Rect2, case: CaseFile) ->
 
 func _text_button(parent: Control, text: String, spot: Rect2, action: Callable) -> Button:
 	var button := Button.new()
-	button.text = text
+	button.text = GamePreferences.text(text)
 	button.add_theme_font_override("font", Ui.font(500))
 	button.add_theme_font_size_override("font_size", 14)
 	button.add_theme_color_override("font_color", Color(1, 1, 1, 0.72))
@@ -394,7 +452,7 @@ func _open_people(case: CaseFile) -> void:
 	var sheet := Ui.blank(_veil, Rect2((size - space * zoom) * 0.5, space))
 	sheet.scale = Vector2.ONE * zoom
 	var left := 40.0 if _wide else 24.0
-	Ui.label(sheet, "인물 정리", Rect2(left, 40, 400, 44), 28, Color.WHITE, 700)
+	Ui.label(sheet, GamePreferences.text("인물 정리"), Rect2(left, 40, 400, 44), 28, Color.WHITE, 700)
 	Ui.label(sheet, case.title, Rect2(left, 82, 400, 22), 14, Color(1, 1, 1, 0.6))
 	PeopleCards.build(sheet, case, Vector2(left, 120), space.x - left * 2.0, 2 if _wide else 1, 190.0 if _wide else 140.0, func(card: Control, text: String, spot: Rect2, id: String) -> void:
 		_text_button(card, text, spot, _open_by_id.bind(id)))
@@ -410,7 +468,7 @@ func _open_rack(id: String) -> void:
 	var zoom := minf(minf(zoom_room.x / TALL.x, zoom_room.y / TALL.y), 1.5)
 	var sheet := Ui.blank(_veil, Rect2((zoom_room - TALL * zoom) * 0.5, TALL))
 	sheet.scale = Vector2.ONE * zoom
-	Ui.label(sheet, "다음 폰", Rect2(24, 56, 342, 44), 30, Color.WHITE, 700)
+	Ui.label(sheet, GamePreferences.text("다음 폰"), Rect2(24, 56, 342, 44), 30, Color.WHITE, 700)
 	var cases := CaseShelf.cases()
 	var next: CaseFile
 	var step := 342.0 / cases.size()
@@ -424,6 +482,11 @@ func _open_rack(id: String) -> void:
 		var wall := PhotoScene.make(holder, cases[i].wallpaper, Rect2(Vector2.ZERO, holder.size))
 		wall.radius = 9.0
 		wall.covers = true
+		if OsThemeManager.android(cases[i].device_visual):
+			wall.hide()
+			_android_preview(holder, cases[i], Rect2(Vector2.ZERO, holder.size))
+		if cases[i].device_visual.has("screenCrackPreset"):
+			ScreenCrackOverlay.mount(holder, cases[i].device_visual, Rect2(Vector2.ZERO, holder.size), "dark_screen", wall.radius)
 		if lit:
 			var ring := Ui.box(Color.TRANSPARENT, 12)
 			ring.border_color = Color.WHITE
@@ -439,12 +502,12 @@ func _open_rack(id: String) -> void:
 	y += Ui.para(sheet, next.blurb, Vector2(24, y), 342, 16, Color(1, 1, 1, 0.84), 400, HORIZONTAL_ALIGNMENT_LEFT, 4).size.y + 10.0
 	Ui.para(sheet, next.notice, Vector2(24, y), 342, 13, Color("e0a880"))
 	if CaseShelf.can_open(next):
-		_open_button(sheet, "폰 열기", Rect2(24, 616, 342, 50), next)
+		_open_button(sheet, GamePreferences.ui("lobby.casePlay"), Rect2(24, 616, 342, 50), next)
 	else:
 		Ui.label(sheet, AD_NOTE, Rect2(24, 530, 342, 20), 13, Color(1, 1, 1, 0.62), 400, HORIZONTAL_ALIGNMENT_CENTER)
-		_sheet_button(sheet, "「%s」만 열기 · %s" % [next.title, CaseStore.price_of(CaseShelf.product_of(next))], Rect2(24, 560, 342, 50), true, func() -> void:
+		_sheet_button(sheet, GamePreferences.text("「%s」만 열기 · %s") % [GamePreferences.text(next.title), CaseStore.price_of(CaseShelf.product_of(next))], Rect2(24, 560, 342, 50), true, func() -> void:
 			CaseStore.buy(CaseShelf.product_of(next)))
-		_sheet_button(sheet, "%s 사건 모두 열기 · %s" % ["남은" if CaseShelf.owns_any_paid() else "네", CaseStore.price_of(CaseShelf.PACK_ID)], Rect2(24, 620, 342, 50), true, func() -> void:
+		_sheet_button(sheet, GamePreferences.ui("store.buyBundle", {"price": CaseStore.price_of(CaseShelf.PACK_ID)}), Rect2(24, 620, 342, 50), true, func() -> void:
 			CaseStore.buy(CaseShelf.PACK_ID))
 	_sheet_button(sheet, "사건 목록", Rect2(24, 682, 342, 46), false, _close_sheet)
 	_status = Ui.para(sheet, _note, Vector2(24, 744), 342, 13, Color(1, 1, 1, 0.62), 400, HORIZONTAL_ALIGNMENT_CENTER)
@@ -485,36 +548,36 @@ func _sheet(case: CaseFile, room: Vector2) -> void:
 	var card_h := 568.0 if OS.is_debug_build() and not CaseStore.store_ready() else 530.0
 	var card := Ui.panel(_veil, Rect2((room - Vector2(card_w, card_h)) * 0.5, Vector2(card_w, card_h)), Color("171a21"), 22)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	Ui.label(card, case.title, Rect2(20, 18, card_w - 40.0, 32), 22, Color.WHITE, 700)
+	Ui.label(card, GamePreferences.text(case.title), Rect2(20, 18, card_w - 40.0, 32), 22, Color.WHITE, 700)
 	var sheet_y := 52.0
-	var catalog := case.catalog_line()
+	var catalog := _localized_catalog(case)
 	if catalog != "":
 		sheet_y += Ui.para(card, catalog, Vector2(20, sheet_y), card_w - 40.0, 13, Color(1, 1, 1, 0.62)).size.y + 6.0
 	if case.notice != "":
-		sheet_y += Ui.para(card, case.notice, Vector2(20, sheet_y), card_w - 40.0, 13, Color("e0a880")).size.y + 8.0
-	Ui.para(card, "이 사건은 한 번 열면 이 기기에서 계속 플레이할 수 있습니다.", Vector2(20, sheet_y), card_w - 40.0, 14, Color(1, 1, 1, 0.72))
-	sheet_y += 44.0
-	Ui.para(card, AD_NOTE, Vector2(20, sheet_y), card_w - 40.0, 14, Color(1, 1, 1, 0.72))
+		sheet_y += Ui.para(card, GamePreferences.text(case.notice), Vector2(20, sheet_y), card_w - 40.0, 13, Color("e0a880")).size.y + 8.0
+	sheet_y += Ui.para(card, GamePreferences.ui("store.entitlementNote"), Vector2(20, sheet_y),
+		card_w - 40.0, 14, Color(1, 1, 1, 0.72)).size.y + 16.0
+	Ui.para(card, GamePreferences.text(AD_NOTE), Vector2(20, sheet_y), card_w - 40.0, 14, Color(1, 1, 1, 0.72))
 	var y := sheet_y + 40.0
-	_sheet_button(card, "이 사건 열기 · %s" % CaseStore.price_of(CaseShelf.product_of(case)), Rect2(20, y, card_w - 40.0, 46), true, func() -> void:
+	_sheet_button(card, GamePreferences.ui("store.buySingle", {"price": CaseStore.price_of(CaseShelf.product_of(case))}), Rect2(20, y, card_w - 40.0, 46), true, func() -> void:
 		CaseStore.buy(CaseShelf.product_of(case)))
 	y += 56.0
-	_sheet_button(card, "남은 사건 모두 열기 · %s" % CaseStore.price_of(CaseShelf.PACK_ID), Rect2(20, y, card_w - 40.0, 46), true, func() -> void:
+	_sheet_button(card, GamePreferences.ui("store.buyBundle", {"price": CaseStore.price_of(CaseShelf.PACK_ID)}), Rect2(20, y, card_w - 40.0, 46), true, func() -> void:
 		CaseStore.buy(CaseShelf.PACK_ID))
 	y += 56.0
-	_sheet_button(card, "구입 항목 복원", Rect2(20, y, card_w - 40.0, 42), false, func() -> void: CaseStore.restore())
+	_sheet_button(card, GamePreferences.ui("store.restorePurchases"), Rect2(20, y, card_w - 40.0, 42), false, func() -> void: CaseStore.restore())
 	y += 50.0
 	_sheet_button(card, "닫기", Rect2(20, y, card_w - 40.0, 42), false, _close_sheet)
 	y += 52.0
 	if OS.is_debug_build() and not CaseStore.store_ready():
-		Ui.para(card, "테스트 빌드에서는 결제 없이 열립니다.", Vector2(20, y), card_w - 40.0, 13, Color("e0a880"))
+		Ui.para(card, GamePreferences.text("테스트 빌드에서는 결제 없이 열립니다."), Vector2(20, y), card_w - 40.0, 13, Color("e0a880"))
 		y += 28.0
-	_status = Ui.para(card, _note, Vector2(20, y), card_w - 40.0, 13, Color(1, 1, 1, 0.62))
+	_status = Ui.para(card, GamePreferences.text(_note), Vector2(20, y), card_w - 40.0, 13, Color(1, 1, 1, 0.62))
 
 
 func _sheet_button(parent: Control, text: String, spot: Rect2, primary: bool, action: Callable) -> void:
 	var button := Button.new()
-	button.text = text
+	button.text = GamePreferences.text(text)
 	button.add_theme_font_override("font", Ui.font(600))
 	button.add_theme_font_size_override("font_size", 15)
 	var fill := Ui.BLUE if primary else Color(1, 1, 1, 0.08)

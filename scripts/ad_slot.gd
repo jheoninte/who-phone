@@ -15,11 +15,16 @@ var _sent := []
 
 ## Rows below move by this much. Without an ad ready there is no slot and nothing moves.
 static func enabled_for(case_id: String) -> bool:
-	return case_id in [CaseShelf.FREE_ID, "room"]
+	return case_id == CaseShelf.FREE_ID or CaseShelf.PRODUCTS.has(case_id)
 
 
 static func wanted(shell: PhoneShell, view: AppView) -> bool:
 	return enabled_for(CaseFile.current.id) and shell.run.scene == "" and Ads.list_ready(view.kind)
+
+
+static func card(parent: Node, shell: PhoneShell, view: AppView, y: float, top: float, tint: Color) -> float:
+	make(parent, shell, view, Rect2(16, y, Ui.W - 32, TALL), top, 16.0, 16.0, tint)
+	return y + TALL + 12.0
 
 
 ## top: where the list's own bar ends.
@@ -28,14 +33,15 @@ static func make(parent: Node, shell: PhoneShell, view: AppView, rect: Rect2, to
 	slot._os = shell
 	slot._view = view
 	slot._top = top
-	slot._style = {"wide": rect.size.x, "inset": inset, "radius": radius, "tint": tint.to_argb32() & 0xffffff}
+	var label := GamePreferences.ui("common.adBadge")
+	slot._style = {"wide": rect.size.x, "inset": inset, "radius": radius, "tint": tint.to_argb32() & 0xffffff, "label": label}
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slot.position = rect.position
 	slot.size = rect.size
 	parent.add_child(slot)
 	Ui.panel(slot, Rect2(Vector2.ZERO, rect.size), Color.WHITE, radius)
 	var badge := Ui.panel(slot, Rect2(inset, 16, 32, 18), Color("e4e4e9"), 4)
-	Ui.label(badge, "광고", Rect2(0, 0, 32, 18), 11, Color("55555b"), 600, HORIZONTAL_ALIGNMENT_CENTER)
+	Ui.label(badge, label, Rect2(0, 0, 32, 18), 11, Color("55555b"), 600, HORIZONTAL_ALIGNMENT_CENTER)
 	return slot
 
 
@@ -49,6 +55,9 @@ func _process(_delta: float) -> void:
 		var top := maxf(window.position.y, _top)
 		window = Rect2(0, top, minf(window.size.x, _view.uncovered()), window.end.y - top)
 	window = _on_screen(window, _os.get_global_transform_with_canvas())
+	var pan := get_parent().get_parent() as Pan
+	if pan:
+		window = window.intersection(_on_screen(Rect2(Vector2.ZERO, pan.size), pan.get_global_transform_with_canvas()))
 	if not window.has_area() or not window.intersects(row) or not is_visible_in_tree():
 		_put_away()
 		return

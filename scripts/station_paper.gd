@@ -73,7 +73,7 @@ func lay(sheet: Dictionary) -> void:
 				if field:
 					field.release_focus()
 					if field.text.strip_edges() != "":
-						EndingRecord.keep_plate(field.text.strip_edges())
+						EndingRecord.keep_plate(field.text.strip_edges(), CaseFile.current.edition_id)
 				pressed_button.emit())
 		button.modulate.a = 0.0
 		button.create_tween().tween_property(button, "modulate:a", 1.0, 0.3).set_delay(due)
@@ -97,8 +97,8 @@ func _name_field(title: String, y: float) -> LineEdit:
 	Ui.label(_sheet, title, Rect2(20, y, WIDTH - 40, 20), 14, Color("6d6a62"))
 	var field := LineEdit.new()
 	field.max_length = 8
-	field.text = EndingRecord.plate_name()
-	field.placeholder_text = "이름 또는 별명"
+	field.text = EndingRecord.plate_name(CaseFile.current.edition_id)
+	field.placeholder_text = "名前・ニックネーム" if CaseFile.current.edition_id == "jp" else "이름 또는 별명"
 	field.context_menu_enabled = false
 	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	field.add_theme_font_override("font", Ui.font(600))
@@ -233,4 +233,4 @@ func _stamp(text: String, spot: Rect2, font_size: int, due: float) -> void:
 	hit.tween_property(mark, "scale", Vector2.ONE, 0.13).set_delay(due).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	hit.chain().tween_callback(func() -> void:
 		if showing:
-			Input.vibrate_handheld(35))
+			GamePreferences.vibrate(35))

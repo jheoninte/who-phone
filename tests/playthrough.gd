@@ -7,6 +7,7 @@ var shots := ""
 var shot_count := 0
 var fast := 1.0
 var only := ""
+var analytics_reports: Array = []
 var quick := false
 var failed := false
 var finished := false
@@ -30,12 +31,14 @@ func _ready() -> void:
 	IntroScreen.skip = true
 	Analytics.tracked.connect(func(event_name: String, case_id: String, detail: String) -> void:
 		events.append("%s:%s:%s" % [event_name, case_id, detail]))
-	AutoSave.folder = "user://playthrough_%s/" % only
+	AutoSave.folder = "user://playthrough_%s_%d/" % [only, OS.get_process_id()]
 	DirAccess.make_dir_recursive_absolute(AutoSave.folder)
 	clean_up()
-	if only not in ["paywall", "store"]:
+	if only == "analytics_progress":
+		Analytics.reported.connect(func(event: String, params: Dictionary) -> void: analytics_reports.append([event, params]))
+	if only not in ["paywall", "store", "analytics_progress"]:
 		CaseShelf.grant_pack()
-	if only not in ["shelf", "series_finale", "after", "paywall", "store"]:
+	if only not in ["shelf", "series_finale", "after", "paywall", "store", "game_settings", "ui_locale_apps", "lost_jp_content", "lost_jp_playthrough", "addressee_jp_content", "addressee_jp_playthrough", "room_jp_apps", "room_android_jp", "dorm_jp_apps", "taxi_jp_apps"]:
 		CaseShelf.remember(_case_for(only))
 	var tree := get_tree()
 	await tree.process_frame
@@ -50,6 +53,7 @@ func _ready() -> void:
 	failed = failed or not finished
 	get_tree().call_group("autosave", "stop")
 	clean_up()
+	DirAccess.remove_absolute(AutoSave.folder)
 	print("PLAYTHROUGH ", "FAILED" if failed else "OK")
 	get_tree().quit(1 if failed else 0)
 
@@ -98,6 +102,9 @@ func load_game(start: Callable) -> void:
 
 
 func story() -> void:
+	var case := CaseFile.current as AddresseeCase
+	var japanese := case.edition_id == "jp"
+	var ui := func(korean: String, translated: String) -> String: return translated if japanese else korean
 	await snap("lock_dim")
 	await until("first contact arrives", func() -> bool: return not phone.lock.asleep)
 	await wait(1.0)
@@ -110,12 +117,12 @@ func story() -> void:
 	await digits("1111")
 	await wait(0.9)
 	check("wrong code keeps it locked", phone.locked)
-	await tap_text("긴급")
+	await tap_text(GamePreferences.ui("passcode.emergencyButton"))
 	await snap("emergency")
-	await tap_text("의료 정보")
+	await tap_text(GamePreferences.ui("passcode.medicalIdButton"))
 	await wait(0.4)
 	await snap("medical")
-	await tap_text("완료")
+	await tap_text(GamePreferences.ui("common.done"))
 	await digits("0308")
 	await wait(1.0)
 	check("unlocked", not phone.locked)
@@ -131,7 +138,7 @@ func story() -> void:
 	await until("call rings", func() -> bool: return phone.phone_call.visible)
 	await wait(0.8)
 	await snap("incoming")
-	await tap_text("응답")
+	await tap_text(GamePreferences.ui("apps.phone.actions.accept"))
 	await wait(2.6)
 	await snap("in_call")
 	await until("call ends", func() -> bool: return not phone.phone_call.visible, 40)
@@ -142,7 +149,7 @@ func story() -> void:
 	await wait(0.9)
 	check("banner opens the thread", phone.is_reading("yunjae"))
 	await snap("thread")
-	await tap_text("서윤 씨는 어디 있어요?")
+	await tap_text(ui.call("서윤 씨는 어디 있어요?", "美緒さんはどこですか？"))
 	await wait(0.4)
 	await snap("keyboard")
 	await until("reply typed", func() -> bool: return phone.cards["messages"].view._send.visible)
@@ -156,7 +163,7 @@ func story() -> void:
 	await edge_back()
 	await wait(0.6)
 	await snap("thread_list")
-	await tap_text("알 수 없음")
+	await tap_text(ui.call("알 수 없음", "非通知"))
 	await wait(0.8)
 	await snap("received_photos")
 	await tap(Vector2(100, 330))
@@ -181,48 +188,48 @@ func story() -> void:
 	await tap_text("계속 보기")
 	await wait(1.2)
 	await go_home()
-	await tap_text("지도")
+	await tap_text(GamePreferences.ui("apps.names.map"))
 	await wait(0.8)
 	await snap("map")
 	await check_drawn("map", Rect2(20, 120, 350, 300))
 	await swipe(Vector2(250, 300), Vector2(120, 200), 0.2)
-	await tap_text("성미산로 12, 3층")
+	await tap_text(ui.call("성미산로 12, 3층", "高円寺南 2-12、3階"))
 	await wait(0.8)
 	await snap("map_place")
 	await tap_text("×")
 	await go_home()
-	await tap_text("메모")
+	await tap_text(GamePreferences.ui("apps.names.notes"))
 	await wait(0.8)
-	await tap_text("주소 폴더")
+	await tap_text(ui.call("주소 폴더", "住所のフォルダ"))
 	await wait(0.6)
 	await snap("folder_note")
 	await go_home()
 	await tap(Vector2(27 + 184 + 30, 773))
 	await wait(0.8)
 	await snap("mail")
-	await until("he says he can see them reading", func() -> bool: return phone.run.thread_by_id("yunjae")["messages"].any(func(entry: Dictionary) -> bool: return entry["text"] == AddresseeCase.WATCHED[1][1]))
-	await until("she sees the window", func() -> bool: return phone.run.thread_by_id("unknown")["messages"].any(func(entry: Dictionary) -> bool: return entry["text"] == AddresseeCase.WATCHED[2][1]))
+	await until("he says he can see them reading", func() -> bool: return phone.run.thread_by_id("yunjae")["messages"].any(func(entry: Dictionary) -> bool: return entry["text"] == case.japanese_flow.get("watched", ["", AddresseeCase.WATCHED[1][1]])[1]))
+	await until("she sees the window", func() -> bool: return phone.run.thread_by_id("unknown")["messages"].any(func(entry: Dictionary) -> bool: return entry["text"] == case.japanese_flow.get("watched", ["", "", AddresseeCase.WATCHED[2][1]])[2]))
 	await wait(4.0)
-	await tap_text("Re: 성미산로 자재비 정산 건")
+	await tap_text(ui.call("Re: 성미산로 자재비 정산 건", "Re: 高円寺南の材料費"))
 	await wait(0.6)
 	await until("the banner is gone", func() -> bool: return not banner_up())
 	await wait(1.0)
 	await snap("refund_mail")
-	await tap_text("편지함")
+	await tap_text(ui.call("편지함", "手紙"))
 	await wait(0.6)
 	phone.cards["mail"].view._list.jump_to(phone.cards["mail"].view._list.limit())
 	await wait(0.3)
-	await tap_text("배송 완료")
+	await tap_text(ui.call("배송 완료", "配達完了"))
 	await wait(0.6)
-	await tap_text("편지함")
+	await tap_text(ui.call("편지함", "手紙"))
 	await wait(0.6)
 	phone.cards["mail"].view._list.jump_to(0.0)
 	await wait(0.3)
-	await tap_text("보상 판매 취소 안내")
+	await tap_text(ui.call("보상 판매 취소 안내", "下取り申込の取消"))
 	await wait(0.6)
-	await tap_text("편지함")
+	await tap_text(ui.call("편지함", "手紙"))
 	await wait(0.6)
-	await tap_text("이 주소의 거주자에게")
+	await tap_text(ui.call("이 주소의 거주자에게", "この住所にお住まいの方へ"))
 	await wait(0.7)
 	await snap("mail_locked")
 	await digits("0109")
@@ -230,46 +237,46 @@ func story() -> void:
 	check("letter open", phone.run.mail_opened)
 	await snap("mail_open")
 	await go_home()
-	await guess_wrong("맞은편 건물이요.")
+	await guess_wrong(ui.call("맞은편 건물이요.", "向かいの建物です。"))
 	check("no question before the inquiry is over", not phone.run.can_offer_choice())
 	await go_home()
 	phone.open_menu()
 	await wait(0.4)
-	await tap_text("힌트 보기")
+	await tap_text(GamePreferences.ui("controlCenter.openHints"))
 	await watch_hint_ad()
 	check("the first hint only points the way", find_label(phone.alert, phone.run.current_step()["nudge"]) != null)
 	await snap("hint_first")
-	await tap_text("더 자세히 보기")
+	await tap_text(GamePreferences.ui("controlCenter.hintRevealTier2"))
 	await wait(0.4)
 	check("the second hint names the record", find_label(phone.alert, phone.run.current_step()["nudge"]) == null and phone.alert.visible)
 	await snap("hint_second")
-	await tap_text("확인")
+	await tap_text(GamePreferences.ui("common.confirm"))
 	await wait(0.4)
 	await shoot_room(false)
-	await deduce("제 방이요. 302호.", "지금 이 방", "deduce_1")
+	await deduce(ui.call("제 방이요. 302호.", "私の部屋。302号室です。"), ui.call("지금 이 방", "今いる部屋"), "deduce_1")
 	await until("the second question", func() -> bool: return phone.run.inquiry_step == 1 and phone.run.inquiry_open)
 	await go_home()
 	await shoot_room(true)
 	await until("he notices the dark", func() -> bool: return phone.run.dark_seen)
 	await wait(0.6)
 	await snap("he_notices")
-	await deduce("벽의 검은 어댑터요.", "불 끈 방", "deduce_2")
+	await deduce(ui.call("벽의 검은 어댑터요.", "壁の黒いアダプターです。"), ui.call("불 끈 방", "明かりを消した部屋"), "deduce_2")
 	check("the room is still dark", phone.run.room_dark)
 	await until("three digits at the door", func() -> bool: return phone.run.at_the_door, 40)
-	await until("the corridor light", func() -> bool: return phone.run.thread_by_id("unknown")["messages"].any(func(entry: Dictionary) -> bool: return entry["text"] == AddresseeCase.DARK_BEATS[4][1]))
+	await until("the corridor light", func() -> bool: return phone.run.thread_by_id("unknown")["messages"].any(func(entry: Dictionary) -> bool: return entry["text"] == case.japanese_flow.get("dark_beats", ["", "", "", "", AddresseeCase.DARK_BEATS[4][1]])[4]))
 	await snap("at_the_door")
 	check("no last question while it is dark", not phone.run.can_offer_choice())
 	await go_home()
 	phone.open_app("camera")
 	await wait(0.8)
 	await tap_text("방 불 켜기")
-	await until("he sees the light come back", func() -> bool: return phone.run.thread_by_id("yunjae")["messages"].any(func(entry: Dictionary) -> bool: return entry["text"] == AddresseeCase.LIT_AGAIN))
-	await deduce("윤재 씨요.", "배송 완료", "deduce_3")
+	await until("he sees the light come back", func() -> bool: return phone.run.thread_by_id("yunjae")["messages"].any(func(entry: Dictionary) -> bool: return entry["text"] == case.pilot_text("lit_again", AddresseeCase.LIT_AGAIN)))
+	await deduce(ui.call("윤재 씨요.", "黒田さんです。"), ui.call("배송 완료", "配達完了"), "deduce_3")
 	await until("he tells on her", func() -> bool: return phone.run.accused)
-	await deduce("안 들어갔다는 줄이요.", "성미산로 12, 3층", "deduce_4")
+	await deduce(ui.call("안 들어갔다는 줄이요.", "部屋に入っていないという行です。"), ui.call("성미산로 12, 3층", "高円寺南 2-12、3階"), "deduce_4")
 	await go_home()
 	await until("choice", func() -> bool: return phone.run.choice_offered and banner_up())
-	await reply_unknown("불은 켜 둘게요.", "choice")
+	await reply_unknown(ui.call("불은 켜 둘게요.", "明かりはつけておきます。"), "choice")
 	await live_through("light")
 	await wait(6.0)
 	await snap("light_ending")
@@ -281,7 +288,7 @@ func story() -> void:
 	await wait(0.5)
 	await digits("0308")
 	await wait(1.0)
-	await tap_text("사진")
+	await tap_text(GamePreferences.ui("apps.names.photos"))
 	await wait(0.8)
 	await phone_open_last_photo()
 	await wait(0.8)
@@ -290,13 +297,13 @@ func story() -> void:
 	await go_home()
 	await tap(Vector2(27 + 184 + 30, 773))
 	await wait(0.8)
-	await tap_text("아침에")
+	await tap_text(ui.call("아침에", "朝になったら"))
 	await wait(0.6)
 	await go_home()
-	await tap_text("클라우드")
+	await tap_text(GamePreferences.ui("apps.names.cloud"))
 	await wait(0.8)
 	await snap("cloud")
-	await tap_text("삭제된 사진")
+	await tap_text(ui.call("삭제된 사진", "削除した写真"))
 	await wait(0.6)
 	await digits("1225")
 	await wait(1.0)
@@ -305,33 +312,51 @@ func story() -> void:
 	await go_home()
 	phone.open_app("mail")
 	await wait(0.8)
-	await tap_text("편지함")
+	await tap_text(ui.call("편지함", "手紙"))
 	await wait(0.6)
-	await tap_text("접수 확인")
+	await tap_text(ui.call("접수 확인", "当日配送の受付"))
 	await wait(0.6)
-	await tap_text("편지함")
+	await tap_text(ui.call("편지함", "手紙"))
 	await wait(0.6)
-	await tap_text("Re: 어댑터 1개만 살 수 있나요")
+	await tap_text(ui.call("Re: 어댑터 1개만 살 수 있나요", "Re: アダプター1個だけ買えますか"))
 	await wait(0.6)
 	await snap("fifth")
 	await go_home()
-	await deduce("한서윤 씨죠.", "보상 판매 취소 안내", "deduce_morning")
+	await deduce(ui.call("한서윤 씨죠.", "林 美緒さんですね。"), ui.call("보상 판매 취소 안내", "下取り申込の取消"), "deduce_morning")
 	await snap("morning_denied_then_named")
-	await deduce("다른 집으로 보냈어요.", "접수 확인", "deduce_fifth")
+	await deduce(ui.call("다른 집으로 보냈어요.", "別の家に送っています。"), ui.call("접수 확인", "当日配送の受付"), "deduce_fifth")
 	await go_home()
 	await until("morning question", func() -> bool: return phone.run.morning_asked and banner_up())
-	await reply_unknown("같이 경찰서로 가요.", "morning_choice")
-	await live_through("truth", "하늘")
+	await reply_unknown(ui.call("같이 경찰서로 가요.", "一緒に警察署へ行きましょう。"), "morning_choice")
+	var player_name: String = ui.call("하늘", "山田 葵")
+	await live_through("truth", player_name)
 	await wait(5.0)
 	await snap("next_day")
 	await tap_text("작은 문패 보기")
 	await wait(0.6)
 	await snap("plate_named")
-	check("the name is on the plate and stays on this device", EndingRecord.plate_name() == "하늘" and find_label(phone.ending, "302호, 하늘.") != null)
+	check("the name is on the plate and stays on this device", EndingRecord.plate_name(case.edition_id) == player_name and find_label(phone.ending, ui.call("302호, 하늘.", "302号、山田 葵。")) != null)
 	await tap_text("기록 하나가 더 있습니다")
 	await wait(6.5)
 	await snap("epilogue")
-	check("the fifth address leads to the next case", find_label(phone.ending, "다음 사건 보기") != null)
+	check("the fifth address leads to the next case", find_label(phone.ending, ui.call("다음 사건 보기", "次の事件を見る")) != null)
+	if japanese:
+		var next_case := LostCase.new("jp")
+		CaseFile.current = next_case
+		var beats := next_case.scene("lost_witness")
+		var statement: Array = beats.filter(func(beat: Array) -> bool: return beat[1] == "paper" and beat[2].has("field")).front()
+		phone.paper.lay(statement[2])
+		var field := phone.paper.find_children("*", "LineEdit", true, false).front() as LineEdit
+		check("the Japanese name from case 1 is on the Japanese statement in case 2",
+			field.text == player_name and find_label(phone.paper, "供述調書") != null)
+		CaseFile.current = case
+		phone.paper.hide()
+		check("the first ending alone does not unlock the Japanese epilogue", not AfterScreen.ready_for(case))
+		EndingRecord.add("lost_witness", "jp")
+		check("the Japanese epilogue waits for the second true ending and opens once it is recorded",
+			AfterScreen.ready_for(case) and not AfterScreen.ready_for(AddresseeCase.new()))
+		finished = EndingRecord.seen("jp").has("truth")
+		return
 	await load_game(tap_text.bind("다음 사건 보기"))
 	check("and opens the case list", phone == null)
 	await wait(0.5)
@@ -367,9 +392,9 @@ func edges() -> void:
 	phone.side_button()
 	check("locked", phone.locked)
 	await until("call rings while locked", func() -> bool: return phone.phone_call.visible)
-	await tap_text("거절")
+	await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
 	await until("decline follow-up", func() -> bool: return phone.run.thread_by_id("yunjae")["preview"]== CaseFile.current.followup["declined"])
-	check("missed call logged", phone.run.calls[0]["kind"] == "부재중")
+	check("missed call logged", phone.run.calls[0]["kind"] == "missed")
 	await swipe(Vector2(195, 740), Vector2(195, 300), 0.2)
 	await wait(0.5)
 	await digits("0308")
@@ -386,7 +411,7 @@ func edges() -> void:
 	await wait(0.4)
 	await go_home()
 	await until("answer arrives as a banner", banner_up)
-	await tap_text("메모")
+	await tap_text(GamePreferences.ui("apps.names.notes"))
 	await wait(0.7)
 	await tap_text("잠긴 메모")
 	await wait(0.6)
@@ -404,7 +429,7 @@ func edges() -> void:
 	await wait(0.8)
 	phone.open_app("photos")
 	await wait(0.6)
-	await tap_text("최근 삭제된 항목")
+	await tap_text(GamePreferences.ui("apps.photos.tabDeleted"))
 	await wait(0.6)
 	await digits("0308")
 	await wait(0.6)
@@ -516,7 +541,7 @@ func send_it() -> void:
 	await wait(0.3)
 	check("one touch only picks the card", view._picked != "" and phone.run.replied.get(view.open_thread, "") != view._picked)
 	await snap("fork_picked")
-	await tap_text("보내기")
+	await tap_text(GamePreferences.ui("common.send"))
 
 
 ## Answers one question of the inquiry on screen: picks the choice, then sends the record that proves it.
@@ -528,7 +553,7 @@ func deduce(choice: String, record: String, shot := "") -> void:
 		phone.open_app("messages", {"thread": tid})
 	await wait(1.4)
 	if phone.phone_call.visible:
-		await tap_text("거절")
+		await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
 		await wait(0.8)
 	if shot != "":
 		await snap(shot)
@@ -539,6 +564,9 @@ func deduce(choice: String, record: String, shot := "") -> void:
 	if shot != "":
 		await snap(shot + "_proof")
 	await send_record(record)
+	if CaseFile.current.edition_id == "jp":
+		check("the expected evidence was sent", phone.run.thread_by_id(tid)["messages"].any(func(entry: Dictionary) -> bool:
+			return entry.has("evidence") and entry["text"] == record))
 	await until("answered with " + record, func() -> bool: return phone.run.inquiry_step > step or phone.run.inquiry_proving == true and phone.run.beats.is_empty())
 	check("%s proves '%s'" % [record, choice], phone.run.inquiry_step == step + 1)
 
@@ -748,7 +776,7 @@ func switcher() -> void:
 	await wait(0.6)
 	await digits("0308")
 	await wait(1.0)
-	await tap_text("사진")
+	await tap_text(GamePreferences.ui("apps.names.photos"))
 	await wait(0.8)
 	await phone_open_photo_at(0)
 	await wait(0.8)
@@ -795,7 +823,7 @@ func endings() -> void:
 		var card := CaseFile.current.ending(want[1])
 		check(want[1] + " card shown", find_label(phone.ending, card["title"]) != null)
 		StoryClock.hour = 1
-		await tap_text("다른 결말 보기")
+		await tap_text(GamePreferences.ui("ending.openEndings"))
 		await wait(0.4)
 		await tap_text("처음부터")
 		await wait(0.4)
@@ -1022,6 +1050,39 @@ func sender() -> void:
 
 ## Closes and reopens the game at every point where the story is waiting for something.
 func saves() -> void:
+	var legacy_case := TaxiCase.new()
+	var old := AutoSave.snapshot(phone)
+	for key in ["edition_id", "locale_id", "case_id", "schema_version"]:
+		old.erase(key)
+	var old_records := ["voicemail:night", "voicemail:clear", "cam:lost_outside_typing", "cam:lost_outside_look"]
+	var current_records := ["c5_ev_voicemail_night", "c5_ev_voicemail_clear", "c2_ev_window_bowed", "c2_ev_window_eye"]
+	old["run"]["recent_records"] = old_records
+	old["run"]["shown"] = {"detective:voicemail:night": 1, "detective:voicemail:clear": 2}
+	old["run"]["calls"] = [{"name": "하린", "kind": "부재중"}]
+	old["run"]["heard"] = [legacy_case.call_lines[2]]
+	old["run"]["scene_left"] = {"sister": [{"label": "네, 금방 가겠습니다."}]}
+	old["run"]["dialed"] = {"엄마지금은 목소리가 안 나올 것 같아요. 문자로 해 주세요.": true}
+	old["run"]["checkpoints"] = {"night": {"run": {"pocket_read": {"cam:lost_outside_typing": true}}}}
+	AutoSave.store(AutoSave.file_of(legacy_case), var_to_bytes(old))
+	var migrated := AutoSave.read(legacy_case)
+	check("the Korean slot opens and upgrades saves without edition metadata", migrated.get("schema_version") == 2)
+	var upgraded: Dictionary = migrated["run"]
+	check("both voice records and both window photos keep distinct IDs", upgraded["recent_records"] == current_records)
+	check("sent record counts and nested checkpoints are migrated",
+		upgraded["shown"] == {"detective:c5_ev_voicemail_night": 1, "detective:c5_ev_voicemail_clear": 2}
+		and upgraded["checkpoints"]["night"]["run"]["pocket_read"] == {"c2_ev_window_bowed": true})
+	check("legacy call status and one-time replies use IDs", upgraded["calls"][0]["kind"] == "missed" and upgraded["calls"][0]["person_id"] == "harin"
+		and upgraded["dialed"] == {"dial_mom_text_only": true})
+	check("listened beats and saved choices are inferred once",
+		upgraded["first_call_beats"] == [2]
+		and upgraded["scene_left"]["sister"][0]["choice_id"] == TaxiCase.SAFE_REPLY["choice_id"])
+	check("loading a migrated save again is idempotent", SaveMigratorV1ToV2.migrate(migrated.duplicate(true)) == migrated)
+	var other_edition := TaxiCase.new()
+	other_edition.edition_id = "jp"
+	check("the same episode has a separate Japanese slot", AutoSave.file_of(other_edition) != AutoSave.file_of(legacy_case) and AutoSave.read(other_edition).is_empty())
+	var localized_case := TaxiCase.new()
+	localized_case.locale_id = "ja"
+	check("changing only the language does not change the slot", AutoSave.file_of(localized_case) == AutoSave.file_of(legacy_case))
 	phone.lock.ask_passcode({})
 	await wait(0.6)
 	await digits("0308")
@@ -1038,10 +1099,10 @@ func saves() -> void:
 	check("not ringing right away", not phone.phone_call.visible)
 	await until("he calls again", func() -> bool: return phone.phone_call.visible)
 	await wait(0.6)
-	await tap_text("거절")
+	await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
 	await reopen("before the follow-up")
 	await until("follow-up arrives", func() -> bool: return phone.run.thread_by_id("yunjae")["preview"]== CaseFile.current.followup["declined"])
-	check("missed call kept", phone.run.calls[0]["kind"] == "부재중")
+	check("missed call kept", phone.run.calls[0]["kind"] == "missed")
 	phone.open_app("messages", {"thread": "yunjae"})
 	await wait(0.8)
 	await tap_text("서윤 씨는 어디 있어요?")
@@ -1235,7 +1296,7 @@ func rewind() -> void:
 	await wait(1.0)
 	phone.open_menu()
 	await wait(0.4)
-	check("no record before the first ending", find_label(phone, "결말 기록") == null)
+	check("no record before the first ending", find_label(phone, GamePreferences.ui("ending.caseBoardButton")) == null)
 	await tap_text("닫기")
 	phone.run.call_handled = true
 	phone.run.ended = true
@@ -1245,7 +1306,7 @@ func rewind() -> void:
 	await until("night question", func() -> bool: return phone.run.checkpoints.has("night"))
 	phone.open_app("messages", {"thread": "unknown"})
 	await answer("문을 열게요.", "door")
-	await tap_text("다른 결말 보기")
+	await tap_text(GamePreferences.ui("ending.openEndings"))
 	await wait(0.6)
 	await snap("record_first")
 	check("the letter has a shut line of its own", find_label(phone, "아직 오지 않은 편지") != null)
@@ -1253,7 +1314,7 @@ func rewind() -> void:
 	await tap_text("닫기")
 	await wait(0.3)
 	check("closing returns to the card", find_label(phone.ending, "열린 문") != null and phone.ending.visible)
-	await tap_text("다른 결말 보기")
+	await tap_text(GamePreferences.ui("ending.openEndings"))
 	await wait(0.4)
 	phone.nudge_volume(-0.35)
 	var level := phone.sound.volume
@@ -1268,7 +1329,7 @@ func rewind() -> void:
 	phone.open_menu()
 	await wait(0.4)
 	await snap("menu_with_record")
-	await tap_text("결말 기록")
+	await tap_text(GamePreferences.ui("ending.caseBoardButton"))
 	await wait(0.5)
 	await back_to("night")
 	await answer("불은 켜 둘게요.", "light", 6.0)
@@ -1286,7 +1347,7 @@ func rewind() -> void:
 	phone.open_app("messages", {"thread": "unknown"})
 	await answer("문을 열게요.", "open")
 	for next in [["불은 그대로 둘게요.", "stay"], ["같이 경찰서로 가요.", "truth"]]:
-		await tap_text("다른 결말 보기")
+		await tap_text(GamePreferences.ui("ending.openEndings"))
 		await wait(0.5)
 		await back_to("morning")
 		check("still morning", phone.run.morning and StoryClock.day == 28 and phone.run.morning_ending == "")
@@ -1319,7 +1380,7 @@ func rewind() -> void:
 	await wait(1.0)
 	phone.open_menu()
 	await wait(0.4)
-	await tap_text("결말 기록")
+	await tap_text(GamePreferences.ui("ending.caseBoardButton"))
 	await wait(0.6)
 	await snap("record_full")
 	await tap_text("끝까지 쓴 편지")
@@ -1349,7 +1410,7 @@ func trust() -> void:
 	var run: AddresseeRun = phone.run
 	var talk: Array = run.thread_by_id("yunjae")["messages"]
 	await until("call rings", func() -> bool: return phone.phone_call.visible)
-	await tap_text("거절")
+	await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
 	await until("he says who he is", func() -> bool: return talk.back()["text"] == CaseFile.current.followup["declined"])
 	run.peeked = true
 	phone.director.progressed()
@@ -1419,15 +1480,15 @@ func live_through(name: String, who := "", reload := "") -> void:
 				await snap("%s_%02d" % [name, step])
 		if phone.phone_call.visible and phone.phone_call._incoming:
 			await wait(0.6)
-			if find_label(phone.phone_call, "응답") != null:
-				await tap_text("응답")
+			if find_label(phone.phone_call, GamePreferences.ui("apps.phone.actions.accept")) != null:
+				await tap_text(GamePreferences.ui("apps.phone.actions.accept"))
 		if run is LostRun and find_label(phone.phone_call, LostScenes.HER_CHOICE) != null:
 			if name != "":
 				await snap(name + "_call")
 			await tap_text(LostScenes.HER_CHOICE)
 			await wait(0.6)
 		if phone.paper.showing and phone.paper.modulate.a > 0.95:
-			for button in ["증거 묶음 인계하기", "이름 적기"]:
+			for button in ["증거 묶음 인계하기", "이름 적기", "署名する"]:
 				if find_label(phone.paper, button) == null:
 					continue
 				await wait(4.0)
@@ -1454,7 +1515,7 @@ func live_through(name: String, who := "", reload := "") -> void:
 			await wait(0.3)
 			if name != "":
 				await snap(name + "_name")
-			await tap_text("보내기" if who != "" else "나중에 말할게요")
+			await tap_text(GamePreferences.ui("common.send") if who != "" else "나중에 말할게요")
 			await wait(0.4)
 			check("the name is asked once", run.name_asked == "")
 			if reload != "":
@@ -1482,8 +1543,9 @@ func close_notice() -> void:
 
 ## He keeps calling while other people are being answered.
 func decline() -> void:
-	if phone.phone_call.visible and phone.phone_call._incoming and find_label(phone.phone_call, "거절") != null:
-		await tap_node(find_label(phone.phone_call, "거절"))
+	var label := find_label(phone.phone_call, GamePreferences.ui("apps.phone.actions.decline"))
+	if phone.phone_call.visible and phone.phone_call._incoming and label != null:
+		await tap_node(label)
 		await wait(0.9)
 
 
@@ -1514,18 +1576,25 @@ func find_buttons(text: String) -> Array:
 
 
 ## Case 2 from the lock screen to the ending where the finder testifies.
+func lost_jp_playthrough() -> void:
+	await _start_lost_jp()
+	await lost()
+
+
 func lost() -> void:
+	var japanese := CaseFile.current.edition_id == "jp"
+	var ui := func(korean: String, translated: String) -> String: return translated if japanese else korean
 	closes_notices = true
 	await until("first contact arrives", func() -> bool: return not phone.lock.asleep)
 	await wait(1.0)
 	await snap("lock")
 	await swipe(Vector2(195, 740), Vector2(195, 300), 0.2)
 	await wait(0.5)
-	await tap_text("긴급")
-	await tap_text("의료 정보")
+	await tap_text(GamePreferences.ui("passcode.emergencyButton"))
+	await tap_text(GamePreferences.ui("passcode.medicalIdButton"))
 	await wait(0.4)
 	await snap("medical")
-	await tap_text("완료")
+	await tap_text(GamePreferences.ui("common.done"))
 	await digits("0926")
 	await wait(1.0)
 	check("unlocked with the dog's tag", not phone.locked)
@@ -1534,7 +1603,7 @@ func lost() -> void:
 	await wait(0.8)
 	await snap("home_page2")
 	await until("call rings", func() -> bool: return phone.phone_call.visible)
-	await tap_text("응답")
+	await tap_text(GamePreferences.ui("apps.phone.actions.accept"))
 	await wait(3.0)
 	await snap("call")
 	await until("call ends", func() -> bool: return not phone.phone_call.visible, 40)
@@ -1579,7 +1648,7 @@ func lost() -> void:
 	await check_drawn("map", Rect2(20, 120, 350, 300))
 	await swipe(Vector2(195, 740), Vector2(195, 490), 0.2)
 	await wait(0.6)
-	await tap_text("신당동 상가 4층")
+	await tap_text(ui.call("신당동 상가 4층", "神田の雑居ビル 4階"))
 	await wait(0.9)
 	await snap("map_place")
 	await go_home()
@@ -1587,7 +1656,7 @@ func lost() -> void:
 	await wait(0.8)
 	await snap("mail")
 	check("mail is newest first", phone.run.inbox().map(func(mail: Dictionary) -> String: return mail["id"]) == ["door", "bus", "share", "order", "dentist", "ieum"])
-	await tap_text("결정문 사본")
+	await tap_text(ui.call("결정문 사본", "決定書の写し"))
 	await wait(0.6)
 	await digits("1202")
 	await wait(0.9)
@@ -1600,7 +1669,7 @@ func lost() -> void:
 	await go_home()
 	await until("he does not like it", func() -> bool: return says("jaehyun", LostCase.ORDER_REACT))
 	await until("then a counsellor writes", func() -> bool: return last_from("center") == LostCase.CENTER_FIRST[1])
-	await deduce("접근금지된 스토커예요.", "결정문 사본", "step1")
+	await deduce(ui.call("접근금지된 스토커예요.", "接近禁止のストーカーです。"), ui.call("결정문 사본", "決定書の写し"), "step1")
 	await until("Mom asks about the sister", func() -> bool: return phone.run.inquiry_open)
 	phone.open_app("messages", {"thread": "new"})
 	await wait(0.8)
@@ -1609,43 +1678,43 @@ func lost() -> void:
 	await wait(0.5)
 	await snap("age")
 	check("the wrong age is kept", phone.run.age_said.has("new"))
-	await deduce("서재현이 사칭했어요.", LostCase.NEW + " 대화", "step2")
+	await deduce(ui.call("서재현이 사칭했어요.", "佐藤のなりすましです。"), LostCase.NEW + " 대화", "step2")
 	phone.open_app("messages", {"thread": "center"})
 	await wait(0.8)
 	await snap("center")
-	await say("center", "신원 확인 전엔 못 드려요.")
-	check("he writes 되요", phone.run.center_slipped and last_from("center").ends_with("되요."))
+	await say("center", ui.call("신원 확인 전엔 못 드려요.", "本人確認が終わるまではお渡しできません。"))
+	check("the counsellor shows his writing habit", phone.run.center_slipped and last_from("center").ends_with(ui.call("되요.", "。。")))
 	await snap("center_slip")
 	await until("Mom has to be told about the counsellor", func() -> bool: return phone.run.inquiry_telling)
 	check("the phone says who is waiting", phone.run.quiet_hint()["body"].contains("엄마"))
 	phone.open_app("messages", {"thread": "mom"})
 	await wait(0.8)
 	await say("mom", "상담소라는 번호가 가영 씨가 내린 역을 물어요.")
-	await deduce("그 번호도 서재현이에요.", LostCase.CENTER + " 대화", "step3")
+	await deduce(ui.call("그 번호도 서재현이에요.", "その番号も佐藤です。"), LostCase.CENTER + " 대화", "step3")
 	await go_home()
 	phone.open_app("notes")
 	await wait(0.8)
 	await snap("notes")
-	await tap_text("두고 가는 것")
+	await tap_text(ui.call("두고 가는 것", "置いていくもの"))
 	await wait(0.6)
 	await digits("0926")
 	await wait(0.8)
 	await snap("leave_note")
 	await go_home()
-	await deduce("약수역에서 내렸어요.", "두고 가는 것", "step4")
+	await deduce(ui.call("약수역에서 내렸어요.", "霞ケ関駅で降りました。"), ui.call("두고 가는 것", "置いていくもの"), "step4")
 	check("the night is read", phone.run.solved("night") and not phone.run.can_offer_choice())
 	await go_home()
 	await arrive_outside()
 	await look_out(18.0, "out")
 	check("all three wrote while he was watched", phone.run.outside_sent == 3 and phone.run.met_eyes)
-	await tap_text("창구 비추기")
+	await tap_text(GamePreferences.ui("apps.camera.lookAtCounter"))
 	await until("he took one as well", func() -> bool: return says("jaehyun", LostCase.WINDOW_SHOT))
 	await until("night question", func() -> bool: return phone.run.choice_offered, 60)
 	await wait(1.0)
 	phone.open_app("messages", {"thread": "jaehyun"})
 	await wait(1.4)
 	await snap("night_question")
-	await tap_text("본인에게만 드립니다.")
+	await tap_text(ui.call("본인에게만 드립니다.", "ご本人にしかお渡しできません。"))
 	await wait(0.4)
 	await send_it()
 	await live_through("keep")
@@ -1661,7 +1730,7 @@ func lost() -> void:
 	await wait(1.2)
 	check("the sister's thread", phone.is_reading("sister"))
 	await snap("sister_morning")
-	check("she has read last night's words at last", find_label(phone, "읽음") != null)
+	check("she has read last night's words at last", find_label(phone, GamePreferences.ui("common.readLabel")) != null)
 	var pan: Pan = phone.cards["messages"].view._thread_pan
 	await tap(Vector2(100, 106 + pan.size.y - 120))
 	await wait(0.9)
@@ -1670,7 +1739,7 @@ func lost() -> void:
 	await go_home()
 	phone.open_app("mail")
 	await wait(0.6)
-	await tap_text("이 폰을 가지고 계신 분께")
+	await tap_text(ui.call("이 폰을 가지고 계신 분께", "このスマホをお持ちの方へ"))
 	await wait(0.6)
 	await snap("morning_mail")
 	await go_home()
@@ -1678,15 +1747,20 @@ func lost() -> void:
 	await wait(0.6)
 	await phone_open_photo("gift")
 	await wait(0.6)
+	await tap_text("뒤로")
+	await wait(0.6)
+	await phone_open_photo("ticket")
+	await wait(0.6)
+	check("the table photo becomes evidence when opened", not phone.run.evidence_item("ticket").is_empty())
 	await go_home()
-	await deduce("4일에 온 어댑터 때문이에요.", "식탁 위의 표", "step5")
-	await deduce("함께 본 사람을 남기려고요.", "결정문 사본", "step6")
+	await deduce(ui.call("4일에 온 어댑터 때문이에요.", "4日に届いたアダプターのせいです。"), ui.call("식탁 위의 표", "テーブルの上の切符"), "step5")
+	await deduce(ui.call("함께 본 사람을 남기려고요.", "一緒に見てくれる人を残すためです。"), ui.call("결정문 사본", "決定書の写し"), "step6")
 	check("the question waits for the vault", not phone.run.can_offer_morning())
 	await go_home()
 	phone.open_app("cloud")
 	await wait(0.7)
 	await snap("cloud")
-	await tap_text("표를 둔 이유")
+	await tap_text(ui.call("표를 둔 이유", "切符を置いた理由"))
 	await wait(0.6)
 	await digits("1103")
 	await wait(0.8)
@@ -1695,11 +1769,13 @@ func lost() -> void:
 	await wait(1.0)
 	phone.open_app("messages", {"thread": "sister"})
 	await wait(1.4)
-	await tap_text("경찰에 직접 낼게요.")
+	await tap_text(ui.call("경찰에 직접 낼게요.", "警察に直接提出します。"))
 	await wait(0.4)
 	await send_it()
 	await live_through("witness", "새벽")
-	check("the name stays on the statement", EndingRecord.plate_name() == "새벽")
+	var edition := CaseFile.current.edition_id
+	check("the witness ending is recorded", phone.run.morning_ending == "lost_witness" and EndingRecord.seen(edition).has("lost_witness"))
+	check("the name stays on the statement", EndingRecord.plate_name(edition) == "새벽")
 	await wait(7.0)
 	await snap("witness")
 	await tap_text("기록 하나가 더 있습니다")
@@ -1724,7 +1800,7 @@ func arrive_outside() -> void:
 func look_out(seconds: float, name := "") -> void:
 	phone.open_app("camera")
 	await wait(0.9)
-	await tap_text("유리창 밖 비추기")
+	await tap_text(GamePreferences.ui("apps.camera.lookOutsideWindow"))
 	check("the camera turns to the window", phone.run.outside_on)
 	await wait(minf(seconds, 6.0))
 	if name != "":
@@ -1756,13 +1832,13 @@ func lost_endings() -> void:
 	await until("night question", func() -> bool: return phone.run.checkpoints.has("night"))
 	phone.open_app("messages", {"thread": "jaehyun"})
 	await lived("네, 열어 드릴게요.", "lost_hand", "hand")
-	await tap_text("다른 결말 보기")
+	await tap_text(GamePreferences.ui("ending.openEndings"))
 	await wait(0.5)
 	await snap("record")
 	await back_to("night")
 	await lived("경찰을 부르겠습니다.", "lost_police", "police")
 	check("he knows where she got off", find_label(phone.ending, "가영이 어디서 내렸는지도, 이제 압니다.") != null)
-	await tap_text("다른 결말 보기")
+	await tap_text(GamePreferences.ui("ending.openEndings"))
 	await wait(0.5)
 	await back_to("night")
 	await lived("본인에게만 드립니다.", "lost_keep", "")
@@ -1780,7 +1856,7 @@ func lost_endings() -> void:
 	phone.open_app("messages", {"thread": "sister"})
 	await lived("먼저 온 분께 드릴게요.", "lost_first", "first")
 	for next in [["언니분께 드릴게요.", "lost_sister"], ["경찰에 직접 낼게요.", "lost_witness"]]:
-		await tap_text("다른 결말 보기")
+		await tap_text(GamePreferences.ui("ending.openEndings"))
 		await wait(0.5)
 		await back_to("morning")
 		await lived(next[0], next[1], next[1].trim_prefix("lost_"))
@@ -1836,7 +1912,7 @@ func lost_silence() -> void:
 	await open_lost_phone()
 	await until("call rings", func() -> bool: return phone.phone_call.visible)
 	await wait(0.6)
-	await tap_text("거절")
+	await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
 	await until("follow-up", func() -> bool: return last_from("jaehyun") == CaseFile.current.followup["declined"])
 	await pass_time("the sister pushes", func() -> bool: return last_from("new") == LostCase.SISTER_PUSH)
 	await pass_time("he leaves the terminal", func() -> bool: return last_from("jaehyun") == LostCase.TERMINAL)
@@ -1844,7 +1920,7 @@ func lost_silence() -> void:
 	await reopen("while he calls again")
 	await pass_time("the second call survives a reload", func() -> bool: return phone.phone_call.visible)
 	await wait(0.6)
-	await tap_text("거절")
+	await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
 	await until("second refusal", func() -> bool: return last_from("jaehyun") == LostCase.SECOND_CALL_DECLINED)
 	await pass_time("he arrives under his own name", func() -> bool: return phone.run.arrived)
 	await until("with a photo", func() -> bool: return phone.run.thread_by_id("jaehyun")["messages"].back().has("photo"))
@@ -1862,7 +1938,7 @@ func lost_silence() -> void:
 	await pass_time("the sister's number calls", func() -> bool: return phone.phone_call.visible)
 	check("from her number", phone.phone_call.who == LostCase.NEW)
 	await wait(0.6)
-	await tap_text("응답")
+	await tap_text(GamePreferences.ui("apps.phone.actions.accept"))
 	await until("a man speaks", func() -> bool: return find_label(phone.phone_call, "(남자 목소리) …여보세요.") != null)
 	await snap("wrong_call")
 	await until("the excuse", func() -> bool: return last_from("new") == LostCase.WRONG_CALL_TAKEN)
@@ -1901,7 +1977,7 @@ func lost_replies() -> void:
 	await open_lost_phone()
 	await until("call rings", func() -> bool: return phone.phone_call.visible)
 	await wait(0.6)
-	await tap_text("거절")
+	await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
 	await until("follow-up", func() -> bool: return last_from("jaehyun") == CaseFile.current.followup["declined"])
 	phone.open_app("messages", {"thread": "jaehyun"})
 	await wait(0.9)
@@ -1930,7 +2006,16 @@ func lost_replies() -> void:
 	phone.director._center_comes()
 	await until("the counsellor asks", func() -> bool: return last_from("center") == LostCase.CENTER_FIRST[1])
 	check("only what is known can be told", phone.run.thread_by_id("center")["replies"].size() == 1)
-	phone.director.photo_seen("ticket")
+	phone.open_app("transit")
+	await wait(0.8)
+	await tap_text(GamePreferences.ui("apps.lifeCommon.tabTickets"))
+	await wait(0.5)
+	check("the ticket list alone doesn't unlock the reply", phone.run.thread_by_id("center")["replies"].size() == 1)
+	await tap_text("서울 → 속초")
+	await wait(0.5)
+	check("opening just the mobile ticket unlocks the Sokcho reply",
+		not phone.run.saw_ticket and not phone.run.read_mail.has("bus")
+		and phone.run.thread_by_id("center")["replies"].any(func(reply: Dictionary) -> bool: return reply.get("id") == "socks"))
 	phone.director.place_seen("yaksu")
 	check("now three answers", phone.run.thread_by_id("center")["replies"].size() == 3)
 	phone.open_app("messages", {"thread": "center"})
@@ -1941,6 +2026,14 @@ func lost_replies() -> void:
 	check("the trap closes", phone.run.trapped)
 	check("he watches his spelling now", not last_from("center").contains("께요") and not last_from("center").contains("되요"))
 	await snap("trapped")
+	phone.open_app("home")
+	await wait(0.7)
+	phone.open_app("feed")
+	await wait(0.7)
+	await tap(Vector2(195, 320))
+	await wait(0.6)
+	for id in ["transit:ticket", "home:log", "post:blanket"]:
+		check("the reaction matrix includes " + id, not phone.run.evidence_item(id).is_empty())
 	## Every reaction: nobody knows more than they could, and nobody is silent by mistake.
 	var run := phone.run
 	run.knows_inside = true
@@ -1977,7 +2070,7 @@ func lost_calls() -> void:
 	run.inquiry_moment = "night"
 	run.open_step()
 	check("no three years before he says it", "남편이에요." in labels.call("mom") and "가족이 아닌 것 같아요." in labels.call("mom") and labels.call("mom").size() == 3)
-	run.heard.append("그 폰, 제 아내 거예요. 결혼한 지 3년 됐어요.")
+	run.first_call_beats.append(1)
 	run.mail_opened = true
 	check("and then both are known", "결혼 3년 된 남편이에요." in labels.call("mom") and "접근금지된 스토커예요." in labels.call("mom") and labels.call("mom").size() == 3)
 	run.inquiry_step = 3
@@ -1998,7 +2091,7 @@ func lost_calls() -> void:
 	run.ending_id = "lost_keep"
 	run.morning = true
 	run.morning_ending = "lost_witness"
-	check("the real sister is awake in the morning", run.dial_answer(LostCase.SISTER, "")["result"] == "통화 중")
+	check("the real sister is awake in the morning", run.dial_answer("sister", "")["result"] == "busy")
 	phone.director._live_through("lost_witness", "morning")
 	var refused := 0
 	for i in 500:
@@ -2009,7 +2102,7 @@ func lost_calls() -> void:
 			await wait(0.5)
 		if phone.phone_call.visible and phone.phone_call._incoming:
 			await wait(0.6)
-			await tap_text("거절")
+			await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
 			refused += 1
 			await wait(0.8)
 		if run.her_texted:
@@ -2028,12 +2121,553 @@ func lost_calls() -> void:
 
 
 ## Everything on the second phone that the story does not force open.
+func _start_lost_jp() -> void:
+	var game := get_tree().current_scene
+	GamePreferences.set_language("ja")
+	game._leave_shelf(LostCase.new("jp"))
+	await until("Japanese prologue opens", func() -> bool: return game._prologue != null)
+	check("the opening uses the Japanese terminal and owner",
+		find_label(game, "終電が去ったあと") != null and CaseFile.current.owner == "森田 佳奈")
+	await pass_prologue()
+	phone = game._phone
+
+
+func addressee_jp_playthrough() -> void:
+	await _start_addressee_jp()
+	await story()
+
+
+func _start_addressee_jp() -> void:
+	var game := get_tree().current_scene
+	var jp := AddresseeCase.new("jp")
+	GamePreferences.set_language("ja")
+	game._leave_shelf(jp)
+	await until("Japanese prologue opens", func() -> bool: return game._prologue != null)
+	check("Japanese title and address are loaded", jp.title == "明かりを消さないで" and jp.prologue[1]["body"].contains(jp.emergency_detail))
+	await pass_prologue()
+	phone = game._phone
+
+
+func _open_japanese_app_pilot(case: CaseFile, banned: Array) -> void:
+	var game := get_tree().current_scene
+	GamePreferences.set_language("ja")
+	game._leave_shelf(case)
+	await until("the Japanese prologue opens", func() -> bool: return game._prologue != null)
+	await pass_prologue()
+	phone = game._phone
+	if phone.run is DormRun:
+		# The opening call has its own playthrough. Leave the lock unobstructed for the app checks.
+		phone.run.call_handled = true
+	if phone.locked:
+		phone.lock.ask_passcode({})
+		await wait(0.6)
+		await digits(case.passcode)
+		await wait(0.6)
+	check("the Japanese pilot opens in its own edition", CaseFile.current.edition_id == "jp" and not phone.locked)
+	var root: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/lifestyle/jp/%s.json" % case.id))
+	var source := JSON.stringify(root["lifestyleApps"])
+	check("the lifestyle source omits the case codes", banned.all(func(code: String) -> bool: return not source.contains(code)))
+	_check_japanese_app_calendar(root["lifestyleApps"], banned)
+
+
+func _check_japanese_app_calendar(value: Variant, banned: Array) -> void:
+	if value is Array:
+		for item in value:
+			_check_japanese_app_calendar(item, banned)
+	elif value is Dictionary:
+		if value.has("date_parts"):
+			var date: Dictionary = value["date_parts"]
+			var month_day := "%02d%02d" % [date["month"], date["day"]]
+			var stamp := Time.get_unix_time_from_datetime_dict(date)
+			var weekday: int = Time.get_datetime_dict_from_unix_time(stamp)["weekday"]
+			var weekdays := ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
+			check("weekday and safe date " + month_day, date["year"] == 2026 and date["weekday_id"] == weekdays[weekday] and month_day not in banned)
+		for key: String in value:
+			var child: Variant = value[key]
+			if key == "minutes" or key.ends_with("_minutes"):
+				var hhmm := "%02d%02d" % [int(child) / 60, int(child) % 60]
+				check("integer minute and safe clock " + hhmm, int(child) == child and child >= 0 and child < 1440 and hhmm not in banned)
+			_check_japanese_app_calendar(child, banned)
+
+
+func room_jp_apps() -> void:
+	var case := RoomCase.new("jp")
+	await _open_japanese_app_pilot(case, ["1802", "0522", "1102", case.passcode, case.mail_passcode, case.cloud_passcode])
+	check("ordinary travel and smart lock records preserve the two-day gap",
+		case.pockets["transit"]["rides"].all(func(row: Dictionary) -> bool: return row["date_parts"]["day"] not in [16, 17])
+		and case.pockets["home"]["logs"].all(func(row: Dictionary) -> bool: return row["date_parts"]["day"] not in [16, 17]))
+	check("the Japanese front desk memo preserves the lit-door clue", case.camera["caption"].contains("明かり"))
+	phone.open_app("transit")
+	await wait(0.6)
+	check("the real transit app renders yen and the Asakusa line", find_label(phone, "¥3,120") != null and find_label(phone, "都営浅草線") != null)
+	await go_home()
+	phone.open_app("delivery")
+	await wait(0.6)
+	var order := find_label(phone, "蔵前とんかつ まる一")
+	var detail := find_label(order.get_parent(), GamePreferences.ui("apps.lifeCommon.deliveryDetail")) if order else null
+	check("the hotel order is visible and can be opened", detail != null and phone.run.evidence_item("delivery:kuramae_1215").is_empty())
+	if detail:
+		await tap_node(detail)
+	check("the hotel delivery is shareable only once viewed", not phone.run.evidence_item("delivery:kuramae_1215").is_empty())
+	await go_home()
+	phone.open_app("home")
+	await wait(0.6)
+	check("opening the Japanese smart lock history yields its record", not phone.run.evidence_item("home:log_room").is_empty())
+	finished = true
+
+
+func dorm_jp_apps() -> void:
+	var case := DormCase.new("jp")
+	await _open_japanese_app_pilot(case, ["0815", "0227", "1208", case.passcode, case.note_passcode, case.cloud_passcode])
+	phone.open_app("feed")
+	await wait(0.6)
+	check("the dorm feed shows the account and avoids the later lockout", find_label(phone, "@haruka_ysn") != null
+		and not str(case.pockets["feed"]).contains("閉じ込め"))
+	await go_home()
+	phone.open_app("transit")
+	await wait(0.6)
+	check("the dorm's travel history has no evening ride after the incident", find_label(phone, "茗荷谷駅") != null
+		and case.pockets["transit"]["rides"].all(func(row: Dictionary) -> bool: return row["date_parts"]["day"] < 22))
+	await go_home()
+	phone.open_app("delivery")
+	await wait(0.6)
+	check("the dorm receipt lists the Japanese canteen prices", find_label(phone, "¥1,080") != null)
+	phone.run.begin_morning("07:20")
+	var watch: Dictionary = phone.run.thread_by_id(DormCase.WATCH_THREAD)
+	var system: Array = watch["messages"].filter(func(entry: Dictionary) -> bool: return entry.get("line_id") == "c4_line_watch_charged")
+	check("the charger notice is distinct from the three watch messages",
+		system.size() == 1 and not system[0].has("watch_origin")
+		and watch["messages"].filter(func(entry: Dictionary) -> bool: return entry.has("watch_origin")).size() == 3)
+	finished = true
+
+
+func taxi_jp_apps() -> void:
+	var case := TaxiCase.new("jp")
+	await _open_japanese_app_pilot(case, ["0240", "2240", "0402", "0922", case.cloud_passcode])
+	await until("the opening call arrives", func() -> bool: return phone.phone_call.visible)
+	await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
+	await until("the opening call leaves", func() -> bool: return not phone.phone_call.visible)
+	check("the Tokyo phone uses the same cracked glass", phone._screen_crack.visible and phone._screen_crack.enabled())
+	await _check_crack_search()
+	await _check_taxi_market()
+	phone.go_home()
+	await wait(0.8)
+	phone.open_app("delivery")
+	await wait(0.6)
+	var shipment := find_label(phone, "コードレス月型LEDライト（乾電池式）")
+	check("the parcel is listed but the record is withheld", shipment != null and phone.run.evidence_item("parcel:moon_lamp").is_empty())
+	if shipment:
+		await tap_node(shipment)
+	check("viewing the parcel exposes its stable evidence ID", not phone.run.evidence_item("parcel:moon_lamp").is_empty())
+	check("carrier transit is shown before doorstep delivery", find_label(phone, "中継拠点を通過") != null)
+	await go_home()
+	phone.open_app("lighting")
+	await wait(0.6)
+	check("the lighting app renders the Japanese play and the first cue", find_label(phone, "朗読劇「宛先のない手紙」") != null
+		and find_label(phone, "01 · 客電アウト・雨音イン") != null)
+	await tap_text("12 · 卓上スタンドのみ点灯（手紙朗読）")
+	await wait(1.0)
+	check("the stage preview responds to a stored cue", find_label(phone, "12 · " + GamePreferences.ui("apps.polish.cuePreview")) != null)
+	var step: Dictionary = case.inquiry["morning"]["steps"][1]
+	check("only the clear recording proves who was in 402",
+		step["proof"] == ["c5_ev_voicemail_clear"] and step["near"].has("c5_ev_voicemail_night"))
+	finished = true
+
+
+func _check_taxi_market() -> void:
+	var item_id := "fleamarket:camera"
+	var market: Dictionary = CaseFile.current.pockets["market"]
+	var camera_listing: Dictionary = market["listings"][0]
+	var japanese := CaseFile.current.edition_id == "jp"
+	var other: Dictionary = TaxiCase.new("kr" if japanese else "jp").pockets["market"]
+	var identity := func(item: Dictionary) -> Array:
+		return [item["id"], item.get("date_parts"), item.get("minutes"), item.get("listingId"),
+			item.get("messages", []).map(func(line: Dictionary) -> int: return int(line["minutes"]))]
+	for group in ["listings", "chats", "wishlist"]:
+		check("both markets share stable IDs and a timeline for " + group, market[group].map(identity) == other[group].map(identity))
+	for group in ["listings", "wishlist"]:
+		check("every market " + group + " photo ships with the game",
+			market[group].all(func(item: Dictionary) -> bool: return ResourceLoader.exists("res://assets/photos/%s.jpg" % item["image"], "Texture2D")))
+	var banned := ["0240", "2240", "0402", "0922"]
+	var source := JSON.stringify(market)
+	check("the market source avoids the case codes", banned.all(func(code: String) -> bool: return not source.contains(code)))
+	_check_japanese_app_calendar(market, banned)
+	check("camera is an optional record in both editions", market["records"].has(item_id) and other["records"].has(item_id)
+		and not JSON.stringify(CaseFile.current.inquiry).contains(item_id))
+	phone.open_app("market")
+	await wait(0.7)
+	var view: LifeApp = phone.cards["market"].view
+	phone._hide_banner()
+	var title: String = camera_listing["title"]
+	check("the listing preview keeps the camera record private", find_label(view, title) != null and phone.run.evidence_item(item_id).is_empty())
+	await wait(0.35)
+	await snap("market_sales")
+	await tap_text(GamePreferences.ui("apps.fleamarket.writeButton"))
+	check("writing a listing shows the account notice", find_label(view.pages.back(), market["toasts"]["writeDisabled"]) != null)
+	var filters: Node = view.pages.back().find_child("MarketFilters", true, false)
+	await tap_node(find_label(filters, GamePreferences.ui("apps.fleamarket.filterActive")))
+	await wait(0.4)
+	check("the active filter hides the sold camera and keeps the coat",
+		find_label(view.pages.back(), title) == null and find_label(view.pages.back(), market["listings"][3]["title"]) != null)
+	filters = view.pages.back().find_child("MarketFilters", true, false)
+	await tap_node(find_label(filters, GamePreferences.ui("apps.fleamarket.filterSold")))
+	await wait(0.4)
+	check("the sold filter hides the active coat and keeps the camera",
+		find_label(view.pages.back(), title) != null and find_label(view.pages.back(), market["listings"][3]["title"]) == null)
+	await tap_text(GamePreferences.ui("apps.fleamarket.tabChats"))
+	await wait(0.5)
+	await tap_text(market["chats"][1]["partnerName"])
+	await wait(0.5)
+	check("the coat chat shows the buyer's read receipt", find_label(view.pages.back(), GamePreferences.ui("common.readLabel")) != null)
+	await tap_text(GamePreferences.ui("apps.fleamarket.chatInputPlaceholder"))
+	check("the chat input explains why it cannot send", find_label(view.pages.back(), market["toasts"]["chatDisabled"]) != null)
+	await snap("market_coat_chat")
+	view.pop()
+	await wait(0.6)
+	await tap_text(market["chats"][0]["partnerName"])
+	await wait(0.5)
+	check("the camera chat alone still does not expose the listing as evidence", phone.run.evidence_item(item_id).is_empty())
+	await tap_text(title)
+	await wait(0.5)
+	var price_history := "¥62,000 → ¥54,000 → ¥45,000" if japanese else "620,000원 → 540,000원 → 450,000원"
+	check("the camera detail shows all three prices", find_label(view.pages.back(), price_history + "\n" + camera_listing["bumpLabel"]) != null)
+	check("the camera detail unlocks a shareable listing record", phone.run.evidence_item(item_id).get("body", "").contains(price_history))
+	check("the sister reacts to the sale without changing a deduction flag",
+		CaseFile.current.reaction("sister", item_id, phone.run, false) == {"answer": camera_listing["evidence"]["replies"]["sister"]})
+	phone._hide_banner()
+	await wait(0.35)
+	await snap("market_camera_detail")
+	await tap_text(GamePreferences.ui("apps.fleamarket.openTradeChat"))
+	await wait(0.5)
+	check("the listing returns to its open conversation without a duplicate page",
+		view.pages.size() == 2 and view.pages.back().get_meta("market_chat", "") == market["chats"][0]["id"])
+	view.pop_all()
+	await wait(0.4)
+	await tap_text(GamePreferences.ui("apps.fleamarket.tabProfile"))
+	await wait(0.5)
+	check("the profile shows the sold picture books, trust score and a dated review",
+		find_label(view.pages.back(), market["wishlist"][0]["title"]) != null
+		and find_label(view.pages.back(), market["profile"]["trustBadgeLabel"] + "\n" + market["profile"]["trustSubLabel"]) != null
+		and find_label(view.pages.back(), market["profile"]["reviews"][0]["text"]) != null)
+	await snap("market_profile")
+	var gloves: Dictionary = market["wishlist"][1]
+	await tap_node(find_label(view.pages.back(), gloves["title"]))
+	await wait(0.5)
+	check("a saved item opens its own condition and handover details",
+		find_label(view.pages.back(), gloves["condition"]) != null and find_label(view.pages.back(), gloves["deliveryMethod"]) != null)
+	if japanese:
+		check("the Japanese shipping details show who pays and the dispatch window",
+			find_label(view.pages.back(), gloves["shippingCost"]) != null and find_label(view.pages.back(), gloves["dispatchTime"]) != null)
+	view.pop_all()
+
+
+func addressee_jp_content() -> void:
+	await _start_addressee_jp()
+	var game := get_tree().current_scene
+	var jp := CaseFile.current as AddresseeCase
+	var kr := AddresseeCase.new()
+	for scene: String in jp.photo_assets:
+		var preview := PhotoScene.make(self, scene, Rect2(0, 0, 216, 288))
+		check("Japanese edition resolves the correct photo for " + scene,
+			preview._texture != null and preview._texture.resource_path.ends_with(jp.photo_assets[scene] + ".jpg")
+			and preview._texture.get_size() == Vector2(864, 1152))
+		preview.queue_free()
+	var received := jp.received_photos()
+	check("the two doorway photos keep their original evidence IDs and have distinct textures",
+		received[0]["id"] == "p2" and received[1]["id"] == "p3"
+		and jp.photo_assets[received[0]["scene"]] != jp.photo_assets[received[1]["scene"]]
+		and kr.photo_assets.is_empty())
+	check("the brass name area fits the maximum Japanese name length",
+		Ui.font(600).get_string_size("はやしみおのなま", HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x <= jp.plate["at"].size.x - 28.0)
+	check("the exact Japanese workshop label and the memo text are rendered in code",
+		jp.photo_ink("jp_c1_mio_workshop") == ["高円寺工房"]
+		and jp.photo_ink("paper") == ["電源を切らないこと", "緊急連絡先を", "この住所に変えておいた"])
+	var korean := RegEx.create_from_string("[가-힣]")
+	for phase in jp.inquiry:
+		for index in jp.inquiry[phase]["steps"].size():
+			var step: Dictionary = jp.inquiry[phase]["steps"][index]
+			var original: Dictionary = kr.inquiry[phase]["steps"][index]
+			check("the translated question preserves the evidence IDs of " + step["step_id"],
+				step["proof"] == original["proof"] and korean.search(JSON.stringify(step)) == null)
+			for reply: Dictionary in step["choices"]:
+				var size := Ui.measure(reply["label"], 16, 400, Ui.W - 52.0)
+				check("choice fits in two lines " + reply["choice_id"], size.y <= Ui.font().get_height(16) * 2.0 + 1.0)
+	for id: String in jp.ending_ids():
+		check("Japanese ending and its scene are translated " + id,
+			korean.search(JSON.stringify(jp.ending(id)) + JSON.stringify(jp.scene(id))) == null)
+	check("the Japanese bank digest is withheld until morning", not str(jp.bank_texts()).contains("喫茶 二十四時")
+		and str(jp.morning_messages[0]["text"]).contains("¥520"))
+	var public_apps := JSON.stringify([jp.pockets["feed"], jp.pockets["delivery"], jp.pockets["transit"]])
+	check("the lifestyle apps do not display the three passcodes",
+		[jp.passcode, jp.mail_passcode, jp.cloud_passcode].all(func(code: String) -> bool: return not public_apps.contains(code)))
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits("0308")
+	await wait(1)
+	check("Japan uses a separate save with the original codes", not phone.locked
+		and AutoSave.file_of(jp) != AutoSave.file_of(kr)
+		and jp.mail_passcode == kr.mail_passcode and jp.cloud_passcode == kr.cloud_passcode)
+
+	phone.open_app("feed")
+	await wait(0.6)
+	check("the public feed shows the workshop account", find_label(phone, "@koenji_hyosatsu") != null)
+	check("the feed displays data-driven counts and the activity log",
+		find_label(phone, "投稿 3 / フォロワー 142 / フォロー中 38") != null
+		and find_label(phone, "アクティビティ") != null and jp.pockets["feed"]["activity"].size() == 4)
+	check("the post is withheld until opened", phone.run.evidence_item("post:plate302").is_empty())
+	await tap_text("高円寺南302号、仕上げ完了。新しい入居者さんが穏やかに過ごせますように。")
+	check("opening the photo preserves its evidence ID", phone.run.pocket_read.has("post:plate302")
+		and not phone.run.evidence_item("post:plate302").is_empty())
+	await go_home()
+	phone.open_app("delivery")
+	await wait(0.6)
+	check("the order list displays yen", find_label(phone, "¥980") != null)
+	var first_order := find_label(phone, "高円寺 定食屋")
+	var detail := find_label(first_order.get_parent(), GamePreferences.ui("apps.lifeCommon.deliveryDetail")) if first_order != null else null
+	check("the first order has a detail button", detail != null)
+	if detail != null:
+		await tap_node(detail)
+	check("the receipt shows fees and delivery time", find_label(phone, "¥150") != null and find_label(phone, "12:48") != null)
+	for day: Dictionary in jp.pockets["delivery"]["days"]:
+		for order: Dictionary in day["entries"]:
+			var sum := 0
+			for item: Array in order["items"]:
+				sum += int(item[1])
+			check("itemized receipt for " + order["title"], sum == int(order["total"]) and order["delivered_minutes"] > order["time_minutes"])
+	await go_home()
+	phone.open_app("transit")
+	await wait(0.6)
+	check("transit starts with the Shinjuku ride", find_label(phone, "新宿駅") != null)
+	check("the 25th has no transit record", not jp.pockets["transit"]["rides"].any(func(ride: Dictionary) -> bool: return ride["date_parts"]["day"] == 25))
+	await tap_text(tr("자주 가는 역"))
+	check("the transit favorites list the workshop stop", find_label(phone, "工房最寄り") != null)
+
+	var buyer: Dictionary = jp.mails().filter(func(mail: Dictionary) -> bool: return mail["id"] == "buyer").front()
+	check("the marketplace mail links to the other phone without changing its evidence ID",
+		buyer["time"] == "12月4日 11:20" and buyer["body"].contains("すいません") and buyer["body"].contains("。。")
+		and buyer["body"].contains("アカウント") and buyer["body"].contains("森田佳奈"))
+	check("the Japanese locked backup keeps its original ID and both time clues",
+		jp.cloud_files()[2]["id"] == "vault" and jp.cloud_files()[2]["locked"]
+		and jp.cloud_files()[2]["body"].contains("管理用初期番号")
+		and jp.cloud_files()[2]["body"].contains("12月25日 01:09"))
+	var accepted_followup := jp.table_followup(true)
+	check("the translated table question preserves the call clue", accepted_followup["choice_id"] == AddresseeCase.ASK_TABLE["choice_id"]
+		and accepted_followup["label"].contains("テーブル") and jp.table_followup(false)["choice_id"] == AddresseeCase.ASK_PLACE["choice_id"])
+	phone.run.inquiry_moment = "night"
+	phone.run.inquiry_step = 2
+	var verdict := phone.run.judge("post:plate302")
+	check("the 302 post is a near answer", not verdict["proved"] and verdict["answer"].contains("表札"))
+	phone.run.inquiry_step = 1
+	phone.run.room_dark = true
+	check("a dark room gets the light-on instruction", phone.run.judge("cam:room_dark")["answer"].contains("明かり、点けて。"))
+	phone.run.room_dark = false
+	check("a lit room gets the keep-it-on instruction", phone.run.judge("cam:room_dark")["answer"].contains("そのまま"))
+
+	EndingRecord.add("truth")
+	EndingRecord.add("lost_witness")
+	EndingRecord.keep_plate("하늘")
+	check("Korean endings do not unlock the Japanese messages", AfterScreen.ready_for(kr) and not AfterScreen.ready_for(jp))
+	EndingRecord.add("truth", "jp")
+	check("one Japanese ending is insufficient", not AfterScreen.ready_for(jp))
+	EndingRecord.add("lost_witness", "jp")
+	EndingRecord.keep_plate("空", "jp")
+	AfterScreen._keep(jp, 2)
+	check("Japan has independent epilogue messages, replies and nameplates", AfterScreen.ready_for(jp)
+		and jp.after()["person"]["known"] == "森田 佳奈"
+		and AfterScreen.answer_to(jp) == 2 and AfterScreen.answer_to(kr) == -1
+		and EndingRecord.plate_name("jp") == "空" and EndingRecord.plate_name() == "하늘")
+	check("the epilogue builds its timestamps from numeric data", jp.after()["date"] == "12月29日 火曜日"
+		and jp.after()["clock"] == "19:22" and jp.after()["office"]["messages"][0][0] == "14:10")
+	var paper: Array = jp.letter("空")["paragraphs"]
+	check("the last letter preserves the name and uses a structural postscript",
+		paper.front()["text"] == "空 様へ。" and paper[9]["kind"] == "ps"
+		and paper[9]["text"].contains("三ノ輪"))
+	var after_screen := AfterScreen.make(game, jp, Rect2(0, 0, Ui.W, Ui.H), 1.0)
+	check("the Japanese epilogue renders its title and the caller", find_label(after_screen, "再び点いた美緒のスマホ") != null
+		and find_label(after_screen, "森田 佳奈") != null)
+	after_screen.queue_free()
+	finished = true
+
+
+func lost_jp_content() -> void:
+	await _start_lost_jp()
+	var jp := CaseFile.current as LostCase
+	await open_lost_phone()
+	check("the pilot opens in its own save slot", AutoSave.file_of(jp) != AutoSave.file_of(LostCase.new()))
+	for scene in jp.photo_assets:
+		var photo := PhotoScene.make(self, scene, Rect2(0, 0, 0, 0))
+		check("correct Japanese texture for " + scene, photo._texture != null
+			and photo._texture.resource_path.ends_with(jp.photo_assets[scene] + ".jpg")
+			and photo._texture.get_size() == Vector2(864, 1152))
+		photo.queue_free()
+
+	var run := phone.run as LostRun
+	check("locked documents remain outside the evidence picker",
+		run.evidence_item("note:leave").is_empty() and run.evidence_item("mail:order").is_empty()
+		and run.evidence_item("cloud:vault").is_empty())
+	check("Japanese key documents use the original evidence IDs",
+		jp.notes()[0]["id"] == "leave" and jp.notes()[0]["body"].contains("霞ケ関")
+		and jp.morning_mail()["id"] == "morning" and jp.morning_mail()["body"].contains("森田奈々"))
+	run.center_in = true
+	run.pocket_read[LostRun.MOBILE_TICKET] = true
+	run.fit_center()
+	var reply: Dictionary = run.open_replies("center").filter(func(option: Dictionary) -> bool: return option["id"] == "socks").front()
+	check("the first Sendai answer can show the Japanese habit", reply["label"].contains("仙台") and reply["answer"].contains("。。"))
+	run.center_slipped = true
+	run.fit_center()
+	reply = run.open_replies("center").filter(func(option: Dictionary) -> bool: return option["id"] == "socks").front()
+	check("the subsequent Sendai answer drops the Japanese habit", not reply["answer"].contains("。。"))
+	run.inquiry_moment = "night"
+	run.inquiry_step = 3
+	check("the exact exit station stays out of the Japanese choices until read",
+		not str(jp.inquiry["night"]["steps"][3]["choices"].filter(run.fits).map(func(option: Dictionary) -> String: return option["label"])).contains("霞ケ関"))
+	check("the six localized inquiry steps preserve their original proof IDs",
+		jp.inquiry["night"]["steps"][0]["proof"].has("mail:order")
+		and jp.inquiry["night"]["steps"][1]["proof"].has("talk:new")
+		and jp.inquiry["night"]["steps"][2]["proof"].has("c2_ev_window_eye")
+		and jp.inquiry["night"]["steps"][3]["proof"].has("note:leave")
+		and jp.inquiry["morning"]["steps"][0]["proof"].has("ticket")
+		and jp.inquiry["morning"]["steps"][1]["proof"].has("cloud:vault"))
+	check("six ending routes keep their IDs", jp.ending_ids() == LostCase.new().ending_ids()
+		and jp.ending("lost_police")["title"] == "先に来た警察")
+	finished = true
+
+
+func lost_jp_apps() -> void:
+	await open_lost_phone()
+	var korean := LostApps.lifestyle_pockets("kr", "ko")
+	var japanese := LostApps.lifestyle_pockets("jp", "ja")
+	var kr_rides: Array = korean["transit"]["rides"]
+	var jp_rides: Array = japanese["transit"]["rides"]
+	check("both editions share the same ride timeline", kr_rides.size() == jp_rides.size())
+	for i in kr_rides.size():
+		check("ride ID, date and timeline match",
+			kr_rides[i]["id"] == jp_rides[i]["id"] and kr_rides[i]["date_parts"] == jp_rides[i]["date_parts"]
+			and kr_rides[i]["on_minutes"] == jp_rides[i]["on_minutes"]
+			and kr_rides[i].get("off_minutes") == jp_rides[i].get("off_minutes"))
+	var kr_ticket: Dictionary = korean["transit"]["tickets"][0]
+	var jp_ticket: Dictionary = japanese["transit"]["tickets"][0]
+	check("both tickets use the same ID and structured timestamps",
+		kr_ticket["id"] == jp_ticket["id"] and kr_ticket["departAt"] == jp_ticket["departAt"]
+		and kr_ticket["bookedAt"] == jp_ticket["bookedAt"] and kr_ticket["evidence"]["evidenceId"] == jp_ticket["evidence"]["evidenceId"])
+	for i in korean["feed"]["posts"].size():
+		var kr_post: Dictionary = korean["feed"]["posts"][i]
+		var jp_post: Dictionary = japanese["feed"]["posts"][i]
+		check("the localized feed preserves dates, scenes and evidence IDs",
+			kr_post["id"] == jp_post["id"] and kr_post["when"] == jp_post["when"]
+			and kr_post["comments"][0][2] == jp_post["comments"][0][2] and kr_post["scene"] == jp_post["scene"]
+			and kr_post.get("evidence", {}).get("evidenceId") == jp_post.get("evidence", {}).get("evidenceId")
+			and ResourceLoader.exists("res://assets/photos/%s.jpg" % jp_post["scene"]))
+	for i in korean["delivery"]["days"].size():
+		var kr_day: Dictionary = korean["delivery"]["days"][i]
+		var jp_day: Dictionary = japanese["delivery"]["days"][i]
+		check("delivery day and count match", kr_day["date_parts"] == jp_day["date_parts"] and kr_day["entries"].size() == jp_day["entries"].size())
+		for j in kr_day["entries"].size():
+			for field in ["time_minutes", "delivered_minutes", "cancelled_minutes"]:
+				check("delivery time matches", kr_day["entries"][j].get(field) == jp_day["entries"][j].get(field))
+	var kr_logs: Array = korean["home"]["logs"]
+	var jp_logs: Array = japanese["home"]["logs"]
+	check("the same home timeline and evidence ID are loaded", kr_logs.size() == jp_logs.size() and japanese["home"]["records"].has("home:log"))
+	for i in kr_logs.size():
+		check("home record ID and timeline match", kr_logs[i].get("id") == jp_logs[i].get("id")
+			and kr_logs[i]["date_parts"] == jp_logs[i]["date_parts"] and kr_logs[i]["minutes"] == jp_logs[i]["minutes"])
+	var jp_warning: Dictionary = jp_logs.filter(func(row: Dictionary) -> bool: return row["id"] == "sh-1209-warn").front()
+	check("the wrong-PIN event is a structured warning",
+		jp_warning["severity"] == "warning" and jp_warning["minutes"] == 1339 and jp_warning["date_parts"]["year"] == 2026)
+	var visible_data := _pilot_text(japanese)
+	for word in ["霞ケ関", "霞ヶ関", "霞が関", "千代田線", "神田", "蔵前", "未乗車", "0926", "1119", "1103"]:
+		check("the pilot text omits " + word, not visible_data.contains(word))
+
+	CaseFile.current.pockets.merge(japanese, true)
+	phone.open_app("transit")
+	await wait(0.7)
+	check("Japanese transit renders yen and an unsettled fare", find_label(phone, "¥2,480") != null
+		and find_label(phone, "未精算") != null and find_label(phone, "¥0") == null)
+	await tap_text(GamePreferences.ui("apps.lifeCommon.tabTickets"))
+	await wait(0.5)
+	await tap_text("東京駅八重洲 → 仙台")
+	await wait(0.5)
+	var record_text: String = phone.run.evidence_item("transit:ticket").get("body", "")
+	check("the Japanese ticket detail and evidence show the same date",
+		find_label(phone, "12月12日 土曜日 00:40") != null and record_text.contains("12月12日 土曜日 00:40")
+		and find_label(phone, "出発済") != null and find_label(phone, "出発後の払戻不可") != null)
+	phone.open_app("delivery")
+	await wait(0.6)
+	check("Japanese delivery displays the yen total", find_label(phone, "¥950") != null and phone.run.evidence_item("app:delivery").is_empty())
+	phone.open_app("feed")
+	await wait(0.6)
+	check("the Japanese feed profile opens", find_label(phone, "@kana_morita · 비공개 계정") != null)
+	await tap(Vector2(310, 320))
+	await wait(0.6)
+	check("the September post gives no adoption-year inference",
+		find_label(phone, "おやつを一つ多めに。散歩から帰ってすぐ寝てしまった。") != null)
+	phone.open_app("home")
+	await wait(0.6)
+	var warning_label := find_label(phone, "暗証番号が複数回間違って入力されました。")
+	check("the smart-home warning is visually marked",
+		warning_label != null and warning_label.get_theme_color("font_color") == Color("9a4b14"))
+	check("Japanese smart home displays the same closing event in the app and record",
+		find_label(phone, "12月11日 23:08") != null and str(phone.run.evidence_item("home:log").get("body", "")).contains("12月11日 23:08 玄関ドア閉"))
+	finished = true
+
+
+func _pilot_text(value: Variant) -> String:
+	if value is String:
+		return value
+	if value is Dictionary:
+		return _pilot_text(value.values())
+	if value is Array:
+		return "\n".join(value.map(_pilot_text))
+	return ""
+
+
+func lost_polish() -> void:
+	phone.director._call_armed = true
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	await digits(CaseFile.current.passcode)
+	await wait(1.0)
+	phone.open_app("health")
+	await wait(0.7)
+	check("the three health charts render", find_label(phone, "자정을 넘긴 걸음 · 12월 11~12일") != null
+		and find_label(phone, "최근 7일 수면") != null
+		and find_label(phone, "22:15–22:19 · 121 bpm · 같은 시간 걸음 0보") != null)
+	await tap_text("00:04 이후")
+	check("the zero after the last step is a real sample", find_label(phone, "00:04 이후 · 0보") != null)
+	await snap("health_intervals")
+	phone.open_app("voice")
+	await wait(0.65)
+	await tap_text("문밖")
+	await wait(0.6)
+	check("opening the recording keeps the transcript unshared", phone.run.evidence_item("voice:door").is_empty())
+	await tap_text(GamePreferences.ui("apps.polish.play"))
+	await wait(0.6)
+	var memo: KeptApp = phone.cards["voice"].view
+	check("the first caption follows the waveform and the next is hidden", memo._caption_at == 0 and memo._lines[1].modulate.a == 0.0)
+	await snap("waveform")
+	phone.open_app("settings")
+	await wait(0.7)
+	var blocked := find_label(phone, GamePreferences.ui("apps.phoneSettings.rows.blocked_numbers"))
+	check("blocked numbers have a settings shortcut", blocked != null)
+	if blocked:
+		var pan := phone.cards["settings"].view.pages[0].find_children("*", "", true, false).filter(func(node: Node) -> bool: return node is Pan)[0] as Pan
+		var point := pan.content.get_global_transform().affine_inverse() * blocked.global_position
+		pan.jump_to(point.y - 430)
+		await tap_node(blocked)
+		await wait(0.6)
+		check("the blocked list keeps actual dates in order", phone.front == "phone" and
+			find_label(phone, "12월 10일 14:40에 차단") != null and find_label(phone, "12월 4일 21:14에 차단") != null)
+		await snap("blocked_dates")
+	finished = true
+
+
 func lost_records() -> void:
 	phone.director._call_armed = true
 	phone.lock.ask_passcode({})
 	await wait(0.6)
 	await digits("0926")
 	await wait(1.0)
+	check("the table photo is absent from evidence before it has been viewed", phone.run.evidence_item("ticket").is_empty())
 	phone.open_app("photos")
 	await wait(0.9)
 	phone.cards["photos"].view._grid.jump_to(0.0)
@@ -2052,7 +2686,7 @@ func lost_records() -> void:
 	var grid: Pan = phone.cards["photos"].view._grid
 	grid.jump_to(grid.limit())
 	await wait(0.2)
-	await tap_text("최근 삭제된 항목")
+	await tap_text(GamePreferences.ui("apps.photos.tabDeleted"))
 	await wait(0.6)
 	await digits("0926")
 	await wait(0.7)
@@ -2066,15 +2700,83 @@ func lost_records() -> void:
 		phone.open_app(id)
 		await wait(0.9)
 		await snap(id)
+		if id == "feed" and phone.run is LostRun:
+			check("the private profile shows three posts", find_label(phone, "게시물 3   팔로워 17   팔로잉 18") != null)
+			await tap_text("활동")
+			await wait(0.5)
+			check("the three follow requests are visible", find_label(phone, "팔로우 요청 3건") != null)
+			await tap_text("프로필")
+			await wait(0.5)
+			await tap(Vector2(195, 320))
+			await wait(0.6)
+			check("the original comment remains available as evidence",
+				not phone.run.evidence_item("post:blanket").is_empty() and find_label(phone, "2026-11-12 23:48") != null)
+			await tap_text("저장")
+			check("a tap bookmarks the post", phone.run.feed_bookmarks.has("post:blanket"))
+			await tap_text(CaseFile.current.pockets["feed"]["title"])
+			await wait(0.5)
+			var kept: KeptApp = phone.cards["feed"].view
+			var tab: Array = (kept.pages.back() as TouchArea).find_children("*", "", true, false).filter(func(node: Node) -> bool:
+				return node.get_meta("moment_tab", -1) == 1)
+			check("the saved tab can be opened", not tab.is_empty())
+			if not tab.is_empty():
+				await tap_node(tab.front())
+			await wait(0.5)
+			var post: Array = (kept.pages.back() as TouchArea).find_children("*", "", true, false).filter(func(node: Node) -> bool:
+				return node.get_meta("moment_post", "") == "post:blanket")
+			check("the saved post is in the grid", not post.is_empty())
+			if not post.is_empty():
+				await tap_node(post.front())
+			await wait(0.6)
+			await tap_text("저장 취소")
+			await tap_text(CaseFile.current.pockets["feed"]["title"])
+			await wait(0.5)
+			check("removing a bookmark updates the saved grid on return", find_label(phone, "저장한 게시물이 없습니다.") != null)
+		if id == "delivery":
+			check("delivery opens with the saved address and orders", find_label(phone, "중랑구 중화동") != null)
+			await tap(Vector2(195, 356))
+			await wait(0.6)
+			check("the receipt shows separate delivery and payment details",
+				find_label(phone, "전달 완료") != null and find_label(phone, "온담은행 체크카드") != null and find_label(phone, "배달 요청") != null)
+			await snap("delivery_receipt")
+			await tap_text("배달")
+			await wait(0.5)
+			await tap_text(GamePreferences.ui("apps.lifeCommon.tabFavoriteShops"))
+			await wait(0.5)
+			check("favorite shops open in their own tab", find_label(phone, "골목떡볶이") != null)
+			await tap_text(GamePreferences.ui("apps.lifeCommon.tabAccount"))
+			await wait(0.5)
+			check("the account keeps the default no-bell request", find_label(phone, "기본 배달 요청") != null)
+			await tap_text("등록 배송지")
+			await wait(0.5)
+			check("the home address is registered as the default", find_label(phone, "기본 배송지") != null)
+		if id == "transit":
+			check("the last ride shows no exit tag", find_label(phone, "하차 기록 없음") != null)
+			check("the bus ticket is unavailable as evidence before opening it", phone.run.evidence_item("transit:ticket").is_empty())
+			await tap_text(GamePreferences.ui("apps.lifeCommon.tabTickets"))
+			await wait(0.5)
+			await tap_text("서울 → 속초")
+			await wait(0.5)
+			check("the opened ticket preserves its departure and becomes a record",
+				find_label(phone, "12월 12일 토요일 00:40") != null
+				and find_label(phone, "12월 10일 23:02") != null
+				and str(phone.run.evidence_item("transit:ticket").get("body", "")).contains("12월 12일 토요일 00:40"))
+			check("a departed ticket shows the refund rule without spoiling the passenger's actions",
+				find_label(phone, "출발함") != null and find_label(phone, "출발 후 환불 불가") != null)
+			await tap_text(GamePreferences.ui("apps.lifeCommon.tabTickets"))
+			await wait(0.5)
+			await tap_text("자주 가는 역")
+			await wait(0.5)
+			check("favorite stations only show the everyday route", find_label(phone, "중화역") != null and find_label(phone, "을지로4가역") != null)
 		if id == "settings":
 			await tap_text("위치 서비스")
 			await wait(0.7)
 			await snap("location")
 		if id == "phone":
-			await tap_text("차단한 번호")
+			await tap_text(GamePreferences.ui("apps.phoneSettings.rows.blocked_numbers"))
 			await wait(0.6)
 			await snap("blocked")
-			await tap_text("최근 통화")
+			await tap_text(GamePreferences.ui("apps.phone.tabRecents"))
 			await wait(0.6)
 			await tap_text("연락처")
 			await wait(0.3)
@@ -2087,6 +2789,60 @@ func lost_records() -> void:
 			await until("call closes", func() -> bool: return not phone.phone_call.visible, 20)
 		await go_home()
 	check("the door's own record can be shown to someone", phone.run.pocket_read.has("home:log"))
+	var home_record: String = phone.run.evidence_item("home:log").get("body", "")
+	check("the home record includes the synchronized timeline without a spurious opening",
+		home_record.contains("12월 11일 22:02") and home_record.contains("12월 9일 23:18")
+		and home_record.contains("12월 11일 23:08 문 닫힘") and not home_record.contains("실내 수동 열림"))
+	var inquiry := LostRun.new()
+	var ids := {}
+	var valid := true
+	var pattern := RegEx.create_from_string("^c[1-5]_(night|morning)_s[1-9][0-9]*(_opt_[a-z0-9_]+)?$")
+	for case in CaseShelf.cases():
+		for phase in case.inquiry:
+			for step in case.inquiry[phase]["steps"]:
+				var step_id: String = step.get("step_id", "")
+				valid = valid and step_id.begins_with(CaseFile.STORY_IDS[case.id] + "_" + phase + "_") and pattern.search(step_id) != null and not ids.has(step_id)
+				ids[step_id] = true
+				for reply in step["choices"]:
+					var key: String = reply.get("choice_id", "")
+					valid = valid and key.begins_with(step_id + "_opt_") and pattern.search(key) != null and not ids.has(key)
+					ids[key] = true
+	check("all five cases have unique language-independent inquiry IDs", valid)
+	inquiry.start_inquiry()
+	inquiry.open_step()
+	var options: Array = inquiry.thread_by_id("mom")["replies"]
+	options[0]["label"] = "夫です。"
+	options[1]["label"] = "結婚して三年です。"
+	options[2]["label"] = "夫です。"
+	inquiry.send_reply("mom", options[0]["label"], "01:00", options[0])
+	inquiry.hold_choices("mom", options[0])
+	check("retry grouping uses IDs even when translated labels differ or coincide",
+		inquiry.inquiry_left.any(func(reply: Dictionary) -> bool: return reply["choice_id"] == "c2_night_s1_opt_not_family")
+		and not inquiry.inquiry_left.any(func(reply: Dictionary) -> bool: return reply.get("retry_group") == "c2_night_s1_opt_husband"))
+	inquiry.inquiry_moment = "night"
+	inquiry.inquiry_step = 3
+	var ticket_reply := inquiry.judge("mail:bus")
+	check("the three ticket sources receive the same near answer",
+		not ticket_reply["proved"] and ticket_reply == inquiry.judge("ticket") and ticket_reply == inquiry.judge("transit:ticket"))
+	inquiry.inquiry_moment = "morning"
+	inquiry.inquiry_step = 0
+	var mobile_ticket_reply := inquiry.judge("transit:ticket")
+	check("the mobile ticket cannot prove what the table photo shows",
+		not mobile_ticket_reply["proved"] and mobile_ticket_reply["answer"] == "그걸로는 모르겠어요. 표 사진에서 표 말고 다른 걸 봐 주세요."
+		and inquiry.judge("ticket")["proved"])
+	var door_reply := inquiry.judge("mail:door")
+	check("the door email and smart-home log receive the same near answer", not door_reply["proved"] and door_reply == inquiry.judge("home:log"))
+	var delivery: LifeApp = phone.cards["delivery"].view
+	var layout := Control.new()
+	add_child(layout)
+	var order: Dictionary = CaseFile.current.pockets["delivery"]["days"][0]["entries"][0].duplicate(true)
+	var plain_height := delivery._delivery_order_card(layout, 0.0, order, {"month": 12, "day": 10}, Ui.INK)
+	order["title"] = "Neighborhood Kitchen and Dining Room"
+	order["menu"] = "Pork and kimchi stew with a side of steamed rice and house vegetables"
+	order["state"] = "Handed off to the customer"
+	var expanded_height := delivery._delivery_order_card(layout, 0.0, order, {"month": 12, "day": 10}, Ui.INK)
+	check("the delivery card grows for long labels", expanded_height > plain_height)
+	layout.queue_free()
 	phone.run.add_capture()
 	check("new photo follows the last one", phone.run.library().back()["file"] == "IMG_2253.JPG")
 	for word in ["약수", "강윤재"]:
@@ -2173,9 +2929,16 @@ func series_finale() -> void:
 	check("four best endings do not unlock the finale", not EndingRecord.series_finale_waiting(cases))
 	EndingRecord.add(cases[1].epilogue["ending"])
 	await load_game(get_tree().reload_current_scene)
-	await wait(8.0)
 	var shelf_screen: ShelfScreen = get_tree().current_scene._shelf
 	check("the finale appears even when episode five was completed first", shelf_screen._finale != null)
+	var glasses: Array = shelf_screen._finale.find_children("ScreenCrackOverlay", "", true, false)
+	var cracked := glasses.filter(func(node: ScreenCrackOverlay) -> bool: return node.enabled())
+	check("only the fifth phone in the finale has cracked glass", glasses.size() == 5 and cracked.size() == 1 and glasses.back() == cracked[0])
+	if cracked.size() == 1:
+		var glass: ScreenCrackOverlay = cracked[0]
+		await until("the fifth screen reflects light when it turns on", func() -> bool: return glass._glint > 0.03, 6)
+		await snap("fifth_phone_glint")
+	await wait(5.0)
 	check("the last message is on the finale", find_label(shelf_screen, "임지안") != null)
 	var close := _scene_button("사건 목록")
 	check("the finale has a working return button", close != null)
@@ -2186,12 +2949,197 @@ func series_finale() -> void:
 	check("the finale returns to the list", shelf_screen._finale == null)
 	await load_game(get_tree().reload_current_scene)
 	check("the finale stays finished after reload", get_tree().current_scene._shelf._finale == null)
+	var replay := _scene_button(GamePreferences.ui("lobby.metaReplayButton"))
+	check("the completed finale has a replay button", replay != null)
+	if replay != null:
+		replay.pressed.emit()
+		await wait(5.0)
+		check("the replay lights the five phones again", find_label(get_tree().current_scene._shelf._finale, "임지안") != null)
 	finished = true
+
+
+func game_settings() -> void:
+	var game := get_tree().current_scene
+	check("Korean currency supports signed amounts and an explicit debit",
+		GamePreferences.format_currency(1550, "KRW", true) == "-1,550원"
+		and GamePreferences.format_currency(-1550, "KRW") == "-1,550원"
+		and GamePreferences.format_currency(1550, "KRW") == "1,550원")
+	var korean: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/locales/ui_ko.json"))
+	var japanese: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/locales/ui_ja.json"))
+	check("Korean and Japanese catalogues share every key and template field", _ui_catalog_shape(korean) == _ui_catalog_shape(japanese))
+	_check_ui_literal_dependencies()
+	var korean_font := Ui.font()
+	await tap_scene("설정")
+	await wait(0.5)
+	check("settings opens from the case list and receives focus", game._shelf._settings != null
+		and game._shelf._settings.is_ancestor_of(get_viewport().gui_get_focus_owner()))
+	await tap_scene("日本語")
+	await wait(0.4)
+	check("language changes immediately and Korean remains available",
+		find_label(game, "表示言語") != null and _scene_button("한국어") != null and GamePreferences.language == "ja")
+	check("Japanese UI loads its own font", Ui.font() != korean_font
+		and (Ui.font() as FontVariation).base_font.resource_path.ends_with("/NotoSansJP.ttf"))
+	check("the root theme changes immediately", game.theme.default_font == Ui.font())
+	check("dates and prices format without changing the case data",
+		LifeApp.display_date({"month": 12.0, "day": 12.0, "weekday_id": "sat"}) == "12月12日 土曜日"
+		and LifeApp.display_time(40) == "00:40" and LifeApp.won(-950, false, "JPY") == "-¥950"
+		and GamePreferences.ui("store.buySingle", {"price": "¥500"}).contains("¥500"))
+	await snap("settings_japanese")
+	var slider := game.find_child("MasterVolume", true, false) as HSlider
+	slider.value = 0
+	await wait(0.4)
+	var master := AudioServer.get_bus_index("Master")
+	check("setting zero mutes the master bus", AudioServer.is_bus_mute(master))
+	await tap_scene("振動   オン")
+	await wait(0.4)
+	check("vibration turns off", not GamePreferences.vibration)
+	await tap_scene("閉じる")
+	await wait(0.5)
+	check("closing settings returns to the localized case list", _scene_button("設定") != null
+		and find_label(game, "受取人") != null and find_label(game, "明かりを消さないで") != null)
+	await load_game(get_tree().reload_current_scene)
+	await wait(0.5)
+	game = get_tree().current_scene
+	check("language, volume and vibration survive reloading the main scene",
+		_scene_button("設定") != null and GamePreferences.language == "ja" and GamePreferences.volume == 0
+		and not GamePreferences.vibration and AudioServer.is_bus_mute(master))
+	await tap_scene("設定")
+	await wait(0.4)
+	var restore := _scene_button("購入を復元")
+	check("purchase restore is available in settings", restore != null)
+	if restore:
+		restore.grab_focus()
+		await wait(0.35)
+		await tap_button(restore)
+	await wait(0.4)
+	check("restore confirmation appears inside settings", find_label(game, "この端末の購入情報を確認しました。") != null)
+	var korean_button := _scene_button("한국어")
+	if korean_button:
+		korean_button.grab_focus()
+		await wait(0.35)
+	await tap_scene("한국어")
+	await wait(0.4)
+	slider = game.find_child("MasterVolume", true, false) as HSlider
+	slider.value = 65
+	await wait(0.4)
+	check("positive volume unmutes and adjusts the master bus",
+		not AudioServer.is_bus_mute(master) and is_equal_approx(AudioServer.get_bus_volume_db(master), linear_to_db(0.65)))
+	await tap_scene("닫기")
+	await wait(0.4)
+	check("switching back restores the Korean case list", _scene_button("설정") != null and find_label(game, "수신인") != null)
+	check("switching back restores the Korean font", Ui.font() == korean_font)
+	check("home preferences do not change the Korean edition save file", AutoSave.file_of(LostCase.new()).ends_with(LostCase.new().save_name))
+	await tap_scene("설정")
+	await wait(0.4)
+	await tap_scene(GamePreferences.ui("appSettings.editionOptions.jp"))
+	await wait(0.4)
+	var jp := CaseShelf.cases()[1]
+	check("selecting Tokyo changes the cases while leaving Korean UI active",
+		GamePreferences.language == "ko" and jp.edition_id == "jp" and jp.title == "マメの年齢を聞いてください"
+		and _scene_button("닫기") != null)
+	check("the Tokyo case has a separate save and the same entitlement",
+		AutoSave.file_of(jp) != AutoSave.file_of(LostCase.new()) and CaseShelf.product_of(jp) == CaseShelf.product_of(LostCase.new()))
+	await tap_scene("닫기")
+	await load_game(get_tree().reload_current_scene)
+	check("the selected edition survives reloading", GamePreferences.edition == "jp" and CaseShelf.cases()[0].edition_id == "jp")
+	finished = true
+
+
+func _check_ui_literal_dependencies() -> void:
+	var paths := ["apps/bank_app", "apps/life_app", "apps/messages_app", "apps/notes_app", "apps/phone_app",
+		"case_runtime", "phone_shell", "apps/settings_app", "call_screen", "ending_screen", "keyboard", "photo_scene", "ui"]
+	var match_literal := RegEx.create_from_string(r"""(?:==|!=|\bmatch\s+|\.(?:begins_with|contains|replace)\(\s*)\s*["'][^"'\r\n]*[가-힣][^"'\r\n]*["']""")
+	var match_arm := RegEx.create_from_string(r"""^\s*["'][^"'\r\n]*[가-힣][^"'\r\n]*["']:\s*$""")
+	for path: String in paths:
+		var source := FileAccess.get_file_as_string("res://scripts/" + path + ".gd")
+		var clear := not source.is_empty()
+		for line in source.split("\n"):
+			if match_literal.search(line) != null or match_arm.search(line) != null:
+				clear = false
+				print("       ", path, " ", line.strip_edges())
+		check(path + " does not use Korean display text to choose behavior", clear)
+
+
+func _ui_catalog_shape(catalog: Dictionary) -> Dictionary:
+	var fields := RegEx.create_from_string("\\{\\{[a-z_]+\\}\\}")
+	var shape := {}
+	for key: String in catalog:
+		var value: Variant = catalog[key]
+		if value is Dictionary:
+			shape[key] = _ui_catalog_shape(value)
+		elif value is String:
+			var tokens: Array = fields.search_all(value).map(func(found: RegExMatch) -> String: return found.get_string())
+			tokens.sort()
+			shape[key] = [not value.is_empty(), tokens]
+		else:
+			shape[key] = typeof(value)
+	return shape
+
+
+func ui_locale_apps() -> void:
+	var game := get_tree().current_scene
+	await tap_scene("설정")
+	await tap_scene("日本語")
+	await tap_scene("閉じる")
+	game._leave_shelf(CaseShelf.cases()[0])
+	await until("Korean case opens with Japanese UI selected", func() -> bool: return game._prologue != null)
+	await pass_prologue()
+	phone = game._phone
+	StoryClock.running = false
+	check("changing UI language keeps the original Korean world", CaseFile.current.edition_id == "kr"
+		and CaseFile.current.title == "불을 끄지 마세요")
+	phone.lock.ask_passcode({})
+	await wait(0.6)
+	_check_localized_label("パスコードを入力")
+	await tap_text(GamePreferences.ui("passcode.emergencyButton"))
+	_check_localized_label("112 または 119")
+	await tap_text(GamePreferences.ui("common.cancel"))
+	await wait(0.4)
+	await digits(CaseFile.current.passcode)
+	await wait(0.8)
+	for desk: Array in [["phone", "履歴"], ["notes", "メモ"], ["photos", "ライブラリ"], ["bank", "顔認証でログイン"],
+			["transit", "交通IC"], ["settings", "設定"]]:
+		phone.open_app(desk[0])
+		await wait(0.6)
+		_check_localized_label(desk[1])
+		if desk[0] == "bank":
+			_check_localized_label(AddresseeCase.BANK)
+		phone.go_home()
+		await wait(0.8)
+	phone.open_app("messages", {"thread": "yunjae"})
+	await wait(0.6)
+	var messages: MessagesApp = phone.cards["messages"].view
+	check("the conversation opens before attaching a record", messages.open_thread == "yunjae")
+	messages._open_records()
+	_check_localized_label("記録を送る")
+	_check_localized_label("送信")
+	phone.go_home()
+	await wait(0.8)
+	phone.shades.pull(true, Ui.H)
+	phone.shades.pull_end(true, Ui.H, 500.0)
+	await wait(0.8)
+	_check_localized_label("再生していません")
+	phone.shades.close_now()
+	phone.ending.open_record()
+	_check_localized_label("事件ボード")
+	_check_localized_label("閉じる")
+	finished = true
+
+
+func _check_localized_label(expected: String) -> void:
+	var label := find_label(phone, expected)
+	check("the Japanese UI shows " + expected, label != null)
+	if label != null and label.autowrap_mode == TextServer.AUTOWRAP_OFF:
+		var font := label.get_theme_font("font")
+		var width := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+		check("the label fits " + expected, width <= label.size.x + 1.0)
 
 
 func shelf() -> void:
 	var game := get_tree().current_scene
 	check("the list comes first", phone == null and game._shelf.visible)
+	var glasses: Array = game._shelf.find_children("ScreenCrackOverlay", "", true, false)
+	check("only one card in the lobby has cracked glass", glasses.size() == 1 and glasses[0].visible)
 	await wait(0.4)
 	await snap("list")
 	check("a case nobody has opened is new", find_label(get_tree().current_scene, "무료 · 새 사건") != null)
@@ -2252,7 +3200,7 @@ func shelf() -> void:
 	phone.open_menu()
 	await wait(0.4)
 	await snap("menu")
-	await tap_text("힌트 보기")
+	await tap_text(GamePreferences.ui("controlCenter.openHints"))
 	await wait(0.4)
 	await tap_text("확인")
 	await wait(0.4)
@@ -2263,7 +3211,7 @@ func shelf() -> void:
 	check("time stands still on the list", not StoryClock.running)
 	await wait(0.4)
 	await snap("list_started")
-	check("a started case can be continued", find_open_buttons().map(func(button: Button) -> String: return button.text) == ["폰 열기", "이어하기", "폰 열기", "폰 열기", "폰 열기"])
+	check("a started case can be continued", find_open_buttons().map(func(button: Button) -> String: return button.text) == [GamePreferences.ui("lobby.casePlay"), GamePreferences.ui("lobby.caseContinue"), GamePreferences.ui("lobby.casePlay"), GamePreferences.ui("lobby.casePlay"), GamePreferences.ui("lobby.casePlay")])
 	await open_from_list(0)
 	check("a fresh case 1 starts with the prologue", get_tree().current_scene._prologue != null)
 	check("the first case prologue names the address", find_label(get_tree().current_scene, "불을 끄지 마세요") != null)
@@ -2333,8 +3281,8 @@ func paywall() -> void:
 	check("the list comes first", phone == null and game._shelf.visible)
 	check("only the first case is free", CaseShelf.can_open(AddresseeCase.new()) and not CaseShelf.can_open(LostCase.new()))
 	await wait(0.4)
-	check("the free case can be opened", find_open_buttons()[0].text == "폰 열기")
-	check("a paid case asks to be unlocked", find_open_buttons()[1].text == "해금")
+	check("the free case can be opened", find_open_buttons()[0].text == GamePreferences.ui("lobby.casePlay"))
+	check("a paid case asks to be unlocked", find_open_buttons()[1].text == GamePreferences.ui("lobby.caseLocked"))
 	game._shelf._open_by_id("lost")
 	check("a card to a paid case shows the price first", game._shelf._sheet_case != null and game._prologue == null)
 	game._shelf._close_sheet()
@@ -2351,26 +3299,26 @@ func paywall() -> void:
 	await tap_button(find_open_buttons()[1])
 	await wait(0.3)
 	check("a locked case does not open", get_tree().current_scene._prologue == null and get_tree().current_scene._phone == null)
-	check("the unlock sheet offers this case", _scene_button("이 사건 열기 · ₩5,500") != null)
+	check("the unlock sheet offers this case", _scene_button(GamePreferences.ui("store.buySingle", {"price": "₩5,500"})) != null)
 	check("the unlock sheet warns before purchase", find_label(get_tree().current_scene, "스토킹 피해를 다룹니다.") != null)
 	check("and says that hints come with an ad", find_label(get_tree().current_scene, ShelfScreen.AD_NOTE) != null)
 	await snap("sheet")
 	await tap_scene("닫기")
 	await wait(0.2)
-	check("closing the sheet leaves the case locked", find_open_buttons()[1].text == "해금")
+	check("closing the sheet leaves the case locked", find_open_buttons()[1].text == GamePreferences.ui("lobby.caseLocked"))
 	await tap_button(find_open_buttons()[1])
 	await wait(0.2)
-	await tap_scene("이 사건 열기 · ₩5,500")
-	await until("the bought case can be opened", func() -> bool: return find_open_buttons()[1].text == "폰 열기")
-	check("buying one case leaves the next one locked", find_open_buttons()[2].text == "해금")
+	await tap_scene(GamePreferences.ui("store.buySingle", {"price": "₩5,500"}))
+	await until("the bought case can be opened", func() -> bool: return find_open_buttons()[1].text == GamePreferences.ui("lobby.casePlay"))
+	check("buying one case leaves the next one locked", find_open_buttons()[2].text == GamePreferences.ui("lobby.caseLocked"))
 	await scroll_list(1)
 	await tap_button(find_open_buttons()[2])
 	await wait(0.2)
-	await tap_scene("남은 사건 모두 열기 · ₩11,000")
+	await tap_scene(GamePreferences.ui("store.buyBundle", {"price": "₩11,000"}))
 	await until("the pack opens the rest", func() -> bool:
-		return find_open_buttons().all(func(button: Button) -> bool: return button.text == "폰 열기"))
+		return find_open_buttons().all(func(button: Button) -> bool: return button.text == GamePreferences.ui("lobby.casePlay")))
 	await reopen("after the pack")
-	check("a reload keeps the purchased cases", find_open_buttons().all(func(button: Button) -> bool: return button.text == "폰 열기"))
+	check("a reload keeps the purchased cases", find_open_buttons().all(func(button: Button) -> bool: return button.text == GamePreferences.ui("lobby.casePlay")))
 	await open_from_list(1)
 	check("the unlocked case starts", get_tree().current_scene._prologue != null and CaseShelf.can_open(LostCase.new()))
 	finished = true
@@ -2408,38 +3356,38 @@ func store() -> void:
 		prices.append({"id": id, "displayPrice": "₩7,700" if id == CaseShelf.PACK_ID else "₩3,300"})
 	fake.answer("products", {"result": "success", "products": prices})
 	await wait(0.3)
-	check("the open sheet takes the App Store price", _scene_button("이 사건 열기 · ₩3,300") != null and _scene_button("남은 사건 모두 열기 · ₩7,700") != null)
+	check("the open sheet takes the App Store price", _scene_button(GamePreferences.ui("store.buySingle", {"price": "₩3,300"})) != null and _scene_button(GamePreferences.ui("store.buyBundle", {"price": "₩7,700"})) != null)
 	await snap("store_sheet")
-	await tap_scene("이 사건 열기 · ₩3,300")
+	await tap_scene(GamePreferences.ui("store.buySingle", {"price": "₩3,300"}))
 	check("a purchase goes to the App Store", fake.asked[-1] == "purchase")
 	check("nothing opens before the App Store answers", not CaseShelf.can_open(LostCase.new()))
 	fake.answer("purchase", {"result": "userCancelled", "productID": "com.interest.whophone.lost"})
 	await wait(0.2)
 	check("a cancelled purchase opens nothing", not CaseShelf.can_open(LostCase.new()) and notes[-1] == "결제를 취소했습니다.")
-	await tap_scene("이 사건 열기 · ₩3,300")
+	await tap_scene(GamePreferences.ui("store.buySingle", {"price": "₩3,300"}))
 	fake.answer("purchase", {"result": "pending", "productID": "com.interest.whophone.lost"})
 	await wait(0.2)
 	check("a purchase waiting for approval opens nothing", not CaseShelf.can_open(LostCase.new()) and notes[-1].begins_with("구입 승인"))
 	fake.answer("purchase", {"result": "success", "productID": "com.interest.whophone.lost"})
 	await wait(0.3)
 	check("an approved purchase opens its case only", CaseShelf.can_open(LostCase.new()) and not CaseShelf.can_open(RoomCase.new()))
-	check("the sheet closes", _scene_button("닫기") == null and find_open_buttons()[1].text == "폰 열기")
+	check("the sheet closes", _scene_button("닫기") == null and find_open_buttons()[1].text == GamePreferences.ui("lobby.casePlay"))
 	fake.answer("purchase", {"result": "revoked", "productID": "com.interest.whophone.lost"})
 	await wait(0.3)
-	check("a refund locks the case again", not CaseShelf.can_open(LostCase.new()) and find_open_buttons()[1].text == "해금")
+	check("a refund locks the case again", not CaseShelf.can_open(LostCase.new()) and find_open_buttons()[1].text == GamePreferences.ui("lobby.caseLocked"))
 	CaseStore.restore()
 	check("restoring asks the App Store first", fake.asked[-1] == "appStoreSync")
 	fake.answer("appStoreSync", {"result": "success"})
 	await wait(0.2)
 	fake.answer("purchasedProducts", {"result": "success", "productIDs": []})
 	await wait(0.2)
-	check("an empty restore says so", notes[-1] == "복원할 구입이 없습니다.")
+	check("an empty restore says so", notes[-1] == GamePreferences.ui("store.restoreEmpty"))
 	CaseStore.restore()
 	fake.answer("appStoreSync", {"result": "success"})
 	await wait(0.2)
 	fake.answer("purchasedProducts", {"result": "success", "productIDs": [CaseShelf.PACK_ID]})
 	await wait(0.3)
-	check("restoring the pack opens every case", notes[-1] == "구입 항목을 복원했습니다." and find_open_buttons().all(func(button: Button) -> bool: return button.text == "폰 열기"))
+	check("restoring the pack opens every case", notes[-1] == GamePreferences.ui("store.restoreSuccess") and find_open_buttons().all(func(button: Button) -> bool: return button.text == GamePreferences.ui("lobby.casePlay")))
 	finished = true
 
 
@@ -2474,7 +3422,7 @@ func guide() -> void:
 	await wait(1.0)
 	check("no guide during a call", not phone.guide.showing())
 	await wait(0.4)
-	await tap_text("거절")
+	await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
 	await until("the call is over", func() -> bool: return phone.run.call_handled and not phone.phone_call.visible)
 	await until("every message has come", func() -> bool: return phone.run.beats.is_empty())
 	## With his texts answered, the hint no longer changes on its own.
@@ -2502,7 +3450,7 @@ func guide() -> void:
 	check("holding the clock opens the menu and ends the guide", phone.alert.visible and not phone.guide.showing())
 	check("the hint shows that it takes an ad", _ad_mark())
 	await snap("guide_menu")
-	await tap_text("힌트 보기")
+	await tap_text(GamePreferences.ui("controlCenter.openHints"))
 	await wait(0.4)
 	var clock := StoryClock.total()
 	await snap("guide_ad")
@@ -2511,7 +3459,7 @@ func guide() -> void:
 	check("leaving the ad early shows no hint", not phone.alert.visible and not phone.hint_ad.visible)
 	phone.open_menu()
 	await wait(0.4)
-	await tap_text("힌트 보기")
+	await tap_text(GamePreferences.ui("controlCenter.openHints"))
 	clock = StoryClock.total()
 	await watch_hint_ad()
 	check("the story waits for the ad", StoryClock.total() - clock <= 1)
@@ -2522,7 +3470,7 @@ func guide() -> void:
 	phone.open_menu()
 	await wait(0.4)
 	check("the same hint is free the second time", not _ad_mark())
-	await tap_text("힌트 보기")
+	await tap_text(GamePreferences.ui("controlCenter.openHints"))
 	await wait(0.4)
 	check("and opens at once", phone.alert.visible and not phone.hint_ad.visible)
 	await tap_text("확인")
@@ -2712,7 +3660,7 @@ func scroll_list(direction: int) -> void:
 func find_open_buttons() -> Array:
 	var found: Array = []
 	for button in get_tree().current_scene._shelf.find_children("*", "Button", true, false):
-		if button.text in ["폰 열기", "이어하기", "해금"]:
+		if button.text in [GamePreferences.ui("lobby.casePlay"), GamePreferences.ui("lobby.caseContinue"), GamePreferences.ui("lobby.caseLocked")]:
 			found.append(button)
 	return found
 
@@ -2834,15 +3782,26 @@ func send_record(title: String) -> void:
 	while banner_up() and left > 0.0:
 		await wait(0.2)
 		left -= 0.2
-	await tap_text("＋")
-	await wait(0.7)
+	var view: MessagesApp = phone.cards["messages"].view
+	for attempt in 3:
+		if not view.pages.is_empty() and view.pages.back().has_meta("evidence_drawer"):
+			break
+		await close_notice()
+		await decline()
+		await tap_text("＋")
+		await wait(0.7)
+	if view.pages.is_empty() or not view.pages.back().has_meta("evidence_drawer"):
+		check("open the record drawer", false)
+		return
 	await snap("records")
 	left = 6.0
 	while banner_up() and left > 0.0:
 		await wait(0.2)
 		left -= 0.2
-	var row := find_label(phone.cards["messages"], title)
-	if row == null:
+	var drawer: TouchArea = view.pages.back()
+	var row := find_label(drawer, title)
+	var send := find_label(drawer, GamePreferences.ui("common.send"))
+	if row == null or send == null:
 		check("find '%s'" % title, false)
 		return
 	## Swipes overshoot a long list, so the row is brought to the middle directly. The tap is real.
@@ -2853,7 +3812,21 @@ func send_record(title: String) -> void:
 	var down: float = (pan.content.get_global_transform().affine_inverse() * (row.get_global_transform() * Vector2.ZERO)).y
 	pan.jump_to(clampf(down - pan.size.y * 0.5, 0.0, pan.limit()))
 	await wait(0.3)
-	await tap_node(row)
+	var button := send.get_parent() as TouchArea
+	for attempt in 3:
+		if button.tappable:
+			break
+		if closes_notices:
+			await close_notice()
+			await decline()
+		await tap_node(row.get_parent())
+	if not button.tappable:
+		check("select '%s' in the record drawer" % title, false)
+		return
+	if closes_notices:
+		await close_notice()
+		await decline()
+	await tap_node(button)
 	await wait(0.6)
 
 
@@ -2875,10 +3848,23 @@ func records() -> void:
 	check("the sealed order is not offered", find_label(phone, "결정문 사본") == null)
 	check("a photo already on the phone is offered", find_label(phone, "콩이") != null)
 	await tap_text("콩이")
+	check("selecting a record does not send it", not phone.run.has_sent_record())
+	await tap_text(GamePreferences.ui("common.preview"))
+	await wait(0.6)
+	check("previewing a record does not send it", not phone.run.has_sent_record())
+	await tap_text("기록 보내기")
+	await wait(0.6)
+	await tap_text(GamePreferences.ui("common.send"))
 	await until("wrong age", func() -> bool: return phone.run.age_said.has("jaehyun"))
 	await wait(0.8)
 	await snap("sent_photo")
 	check("he says three", last_from("jaehyun").contains("세 살"))
+	phone.open_app("photos")
+	await wait(0.8)
+	await phone_open_photo("ticket")
+	await wait(0.6)
+	phone.open_app("messages", {"thread": "jaehyun"})
+	await wait(0.6)
 	await send_record("식탁 위의 표")
 	await until("he admits the table", func() -> bool: return phone.run.knows_inside)
 	await send_record("콩이")
@@ -2908,11 +3894,11 @@ func pressure() -> void:
 	await digits("0308")
 	await wait(1.0)
 	await until("call rings", func() -> bool: return phone.phone_call.visible)
-	await tap_text("거절")
+	await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
 	await until("follow-up", func() -> bool: return phone.run.thread_by_id("yunjae")["preview"]== CaseFile.current.followup["declined"])
 	await until("he calls again", func() -> bool: return phone.phone_call.visible, 90)
 	await snap("second_call")
-	await tap_text("거절")
+	await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
 	await until("he says he is still outside", func() -> bool: return phone.run.thread_by_id("yunjae")["preview"] == AddresseeCase.SECOND_DECLINED, 20)
 	await until("the other number sees the phone", func() -> bool: return phone.run.thread_by_id("unknown")["preview"] == AddresseeCase.STILL_ON, 80)
 	await snap("still_on")
@@ -3489,6 +4475,14 @@ func apps() -> void:
 	await wait(0.8)
 	await snap("apps_browser")
 	check("a search that was not opened cannot be sent", phone.run.evidence_item("web:trespass").is_empty())
+	await tap_text(GamePreferences.ui("apps.polish.tabs", {"count": 3}))
+	await wait(0.5)
+	check("opening the tab switcher leaves every search unread",
+		find_label(phone, "충전기 불빛이 밤에만 보여요") != null
+		and phone.run.evidence_item("web:cafe").is_empty())
+	await snap("browser_tabs")
+	await tap_text(GamePreferences.ui("apps.polish.history"))
+	await wait(0.5)
 	await tap_text("주거침입 초범 처벌")
 	await wait(0.8)
 	await snap("apps_search")
@@ -3604,7 +4598,7 @@ class FakeCells extends Node:
 		Ui.panel(card, Rect2(inset, 13, 24, 24), Color("2f7d5b"), 6)
 		Ui.label(card, "예시 광고주", Rect2(inset + 31, 13, 90, 24), 13, Color("3c3c43"), 500)
 		var badge := Ui.panel(card, Rect2(inset + 37 + Ui.measure("예시 광고주", 13, 500).x, 16, 32, 18), Color("e4e4e9"), 4)
-		Ui.label(badge, "광고", Rect2(0, 0, 32, 18), 11, Color("55555b"), 600, HORIZONTAL_ALIGNMENT_CENTER)
+		Ui.label(badge, style["label"], Rect2(0, 0, 32, 18), 11, Color("55555b"), 600, HORIZONTAL_ALIGNMENT_CENTER)
 		Ui.para(card, "광고 제목이 들어가는 자리입니다", Vector2(inset, 44), words, 16, Color.BLACK, 600)
 		Ui.label(card, "설치  ›", Rect2(inset, 112, 90, 26), 15, tint, 600)
 		var media := Ui.panel(card, Rect2(wide - 154, 10, 130, 130), Color("cfe3d8"), 10)
@@ -3638,6 +4632,7 @@ func list_ads() -> void:
 	check("without an ad there is no gap", slots.call(mail).is_empty() and cells.on == "")
 	await snap("mail_no_ad")
 	cells.on_native_cell_loaded.emit("mail")
+	mail.refresh()
 	await wait(0.3)
 	check("an ad that arrives late does not move the rows", slots.call(mail).is_empty() and mail._list.extent == plain)
 	await go_home()
@@ -3698,6 +4693,8 @@ func list_ads() -> void:
 	await wait(0.4)
 	check("but it is later", Array(cells.asked).count("load news " + Ads.LIST_TEST_UNIT) == 2)
 	cells.on_native_cell_loaded.emit("news")
+	news._front(false)
+	check("a live news refresh keeps the ad out while reading", slots.call(news).is_empty())
 	await go_home()
 	phone.open_app("news")
 	await wait(0.9)
@@ -3722,11 +4719,8 @@ func list_ads() -> void:
 	check("an ad older than an hour is replaced", Array(cells.asked).count("load mail " + Ads.LIST_TEST_UNIT) == 2 and slots.call(mail).is_empty())
 	cells.on_native_cell_loaded.emit("mail")
 	await wait(0.2)
-	var free := CaseFile.current
-	CaseFile.current = CaseShelf.cases()[1]
-	check("a paid case has none", not AdSlot.wanted(phone, mail) and Ads.list_ready("mail"))
-	CaseFile.current = free
 	check("the first case may have one", AdSlot.wanted(phone, mail))
+	await _music_ad(cells, slots)
 	finished = true
 
 
@@ -3882,8 +4876,12 @@ func news() -> void:
 		await snap("news_" + str(item["id"]).trim_prefix("news:"))
 		var pan: Pan = view.pages[1].find_children("*", "", true, false).filter(func(node: Node) -> bool: return node is Pan)[0]
 		check(item["title"] + " is a whole page", find_label(view.pages[1], item["title"]) != null and pan.extent > 500.0)
+		if item["id"] == "news:camera":
+			check("the unsent comment stays under the article", find_label(view.pages[1], GamePreferences.ui("apps.polish.draftComment")) != null)
 		if item.has("poll"):
-			pan.glide_to(maxf(pan.extent - pan.size.y - 640.0, 0.0))
+			var option := find_label(view.pages[1], "아직 그대로다")
+			var point := pan.content.get_global_transform().affine_inverse() * option.global_position
+			pan.glide_to(point.y - 400.0)
 			await wait(0.8)
 			await snap("news_poll")
 			await tap_text("아직 그대로다")
@@ -3967,7 +4965,7 @@ func music() -> void:
 	await wait(0.2)
 	check("a recording pauses the song", phone.sound._song.stream_paused)
 	phone.sound.stop_memo()
-	phone.phone_call.dial("엄마", "휴대전화", "응답 없음")
+	phone.phone_call.dial("엄마", "휴대전화", "no_answer")
 	await wait(0.4)
 	check("a call pauses the song", phone.sound._song.stream_paused)
 	phone.phone_call.hang_up()
@@ -3979,7 +4977,9 @@ func music() -> void:
 	view.pop_all()
 	view._deck = {}
 	await wait(0.3)
-	await tap(Vector2(34 + (Ui.W - 68) * 0.75, 158 + 118))
+	var mini: MusicApp.Scrubber = view._now["line"]
+	var mini_spot := Vector2(MusicApp.Scrubber.REACH + (mini.size.x - MusicApp.Scrubber.REACH * 2) * 0.75, mini.size.y * 0.5)
+	await tap(phone.get_global_transform().affine_inverse() * (mini.get_global_transform() * mini_spot))
 	await wait(0.3)
 	check("a tap on the line moves the song", absf(phone.sound.song_at() - 3.3) < 0.8 and phone.sound.song_on())
 	view._player("사포질 소리", "작업실")
@@ -4039,7 +5039,7 @@ func people() -> void:
 	await wait(0.5)
 	phone.open_menu()
 	await wait(0.4)
-	check("no cards before an ending", find_label(phone, "결말 기록") == null and not PeopleCards.ready(CaseFile.current))
+	check("no cards before an ending", find_label(phone, GamePreferences.ui("ending.caseBoardButton")) == null and not PeopleCards.ready(CaseFile.current))
 	await tap_text("확인한 사실")
 	await wait(0.5)
 	await snap("facts_early")
@@ -4050,7 +5050,7 @@ func people() -> void:
 	await tap_text("윤재")
 	await wait(0.7)
 	await snap("contacts_yunjae")
-	await tap_text("메시지")
+	await tap_text(GamePreferences.ui("apps.names.messages"))
 	await wait(0.8)
 	check("a contact opens the same thread", phone.is_reading("yunjae"))
 	check("reading the contact adds a fact", phone.run.facts().any(func(fact: Array) -> bool: return fact[1].begins_with("같은 작업실")))
@@ -4080,7 +5080,7 @@ func people() -> void:
 	check("one night ending does not name the unknown number", find_label(phone, "만 25세 · 문패 작업자") != null and find_label(phone, "문가영") == null)
 	await tap_text("닫기")
 	await wait(0.5)
-	check("closing the cards returns to the endings", find_label(phone, "결말 기록") != null)
+	check("closing the cards returns to the endings", find_label(phone, GamePreferences.ui("ending.caseBoardButton")) != null)
 	await tap_text("닫기")
 	await wait(0.8)
 	check("closing the endings returns to the phone", not phone.ending.visible)
@@ -4111,16 +5111,16 @@ func room() -> void:
 	await snap("room_lock")
 	await swipe(Vector2(195, 740), Vector2(195, 300), 0.2)
 	await wait(0.5)
-	await tap_text("긴급")
-	await tap_text("의료 정보")
+	await tap_text(GamePreferences.ui("passcode.emergencyButton"))
+	await tap_text(GamePreferences.ui("passcode.medicalIdButton"))
 	await wait(0.4)
 	await snap("room_medical")
-	await tap_text("완료")
+	await tap_text(GamePreferences.ui("common.done"))
 	await digits("1802")
 	await wait(1.0)
 	check("unlocked with the checkout time", not phone.locked)
 	await until("wife calls", func() -> bool: return phone.phone_call.visible)
-	await tap_text("응답")
+	await tap_text(GamePreferences.ui("apps.phone.actions.accept"))
 	await until("call ends", func() -> bool: return not phone.phone_call.visible, 40)
 	await until("wife follow-up", func() -> bool: return phone.run.thread_by_id("wife")["preview"].begins_with("통화 고마워요"))
 	phone.open_app("messages", {"thread": "wife"})
@@ -4157,7 +5157,7 @@ func room() -> void:
 	await wait(0.4)
 	await tap_text("보관함")
 	await wait(0.4)
-	await tap_text("최근 삭제된 항목")
+	await tap_text(GamePreferences.ui("apps.photos.tabDeleted"))
 	await wait(0.5)
 	await digits("1802")
 	await wait(0.6)
@@ -4207,16 +5207,16 @@ func room() -> void:
 	await wait(0.8)
 	await tap_text("이 폰과 비교")
 	check("comparison can highlight the missing lines", find_label(phone.cards["photos"], "원본 보기") != null)
-	await until("Chaewon calls after the deletions", func() -> bool: return phone.phone_call.visible and find_label(phone.phone_call, "응답") != null, 75)
-	await tap_text("거절")
-	await until("Chaewon retries a declined call", func() -> bool: return phone.phone_call.visible and find_label(phone.phone_call, "응답") != null, 45)
-	await tap_text("응답")
+	await until("Chaewon calls after the deletions", func() -> bool: return phone.phone_call.visible and find_label(phone.phone_call, GamePreferences.ui("apps.phone.actions.accept")) != null, 75)
+	await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
+	await until("Chaewon retries a declined call", func() -> bool: return phone.phone_call.visible and find_label(phone.phone_call, GamePreferences.ui("apps.phone.actions.accept")) != null, 45)
+	await tap_text(GamePreferences.ui("apps.phone.actions.accept"))
 	await until("the identity question appears in the call", func() -> bool: return find_label(phone.phone_call, "배정후 씨 본인이에요.") != null)
 	await tap_text("배정후 씨 본인이에요.")
 	await until("identity proof can be read aloud", func() -> bool: return phone.run.inquiry_proving)
 	await tap_text("종료")
-	await until("a cut call can be resumed", func() -> bool: return phone.phone_call.visible and find_label(phone.phone_call, "응답") != null, 45)
-	await tap_text("응답")
+	await until("a cut call can be resumed", func() -> bool: return phone.phone_call.visible and find_label(phone.phone_call, GamePreferences.ui("apps.phone.actions.accept")) != null, 45)
+	await tap_text(GamePreferences.ui("apps.phone.actions.accept"))
 	await until("the call resumes at the proof list", func() -> bool: return phone.run.inquiry_proving and find_label(phone.phone_call, "저장되지 않은 번호 대화") != null)
 	var record := find_label(phone.phone_call, "저장되지 않은 번호 대화")
 	var panel: Node = record
@@ -4281,15 +5281,15 @@ func room() -> void:
 	await digits("1102")
 	await wait(0.8)
 	check("vault open", phone.run.cloud_opened)
-	await tap_text("클라우드")
+	await tap_text(GamePreferences.ui("apps.names.cloud"))
 	await wait(0.4)
 	await tap_text("대화 백업")
 	await wait(0.7)
-	await tap_text("클라우드")
+	await tap_text(GamePreferences.ui("apps.names.cloud"))
 	await wait(0.4)
 	await tap_text("은행 문자")
 	await wait(0.6)
-	await tap_text("클라우드")
+	await tap_text(GamePreferences.ui("apps.names.cloud"))
 	await wait(0.4)
 	await tap_text("계약서")
 	await wait(0.6)
@@ -4336,7 +5336,23 @@ func room() -> void:
 	finished = true
 
 
+func lost_ads() -> void:
+	await _episode_ads()
+
+
 func room_ads() -> void:
+	await _episode_ads()
+
+
+func dorm_ads() -> void:
+	await _episode_ads()
+
+
+func taxi_ads() -> void:
+	await _episode_ads()
+
+
+func _episode_ads() -> void:
 	var consent := FakeAdPart.new()
 	var mobile := FakeAdPart.new()
 	var cells := FakeCells.new()
@@ -4344,24 +5360,40 @@ func room_ads() -> void:
 	consent.allowed = true
 	Ads.attach(mobile, FakeAdPart.new(), consent, FakeAdPart.new(), cells)
 	phone.director._call_armed = true
-	phone.lock.ask_passcode({})
+	if CaseFile.current.id in ["dorm", "taxi"]:
+		await until("the opening call arrives", func() -> bool: return phone.phone_call.visible)
+		await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
+		await until("the opening call leaves", func() -> bool: return not phone.phone_call.visible)
+	if phone.locked:
+		phone.lock.ask_passcode({})
 	await wait(0.6)
-	check("room ads wait for consent", cells.asked.is_empty())
+	check("list ads wait for consent", cells.asked.is_empty())
 	consent.say("on_consent_info_updated_success")
 	await wait(0.2)
-	await digits("1802")
+	if phone.locked:
+		await digits(CaseFile.current.passcode)
+	check("the episode is unlocked", not phone.locked)
+	if phone.locked:
+		return
 	await wait(0.8)
-	check("room ads request both native placements", cells.asked.has("load mail " + Ads.LIST_TEST_UNIT) and cells.asked.has("load news " + Ads.LIST_TEST_UNIT))
+	var slots_in := func(view: AppView) -> Array: return view.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node is AdSlot and not node.is_queued_for_deletion())
 	for app in ["mail", "news"]:
-		cells.on_native_cell_loaded.emit(app)
-		await wait(0.3)
 		phone.open_app(app)
 		await wait(1.1)
 		var view: AppView = phone.cards[app].view
-		var slots := view.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node is AdSlot and not node.is_queued_for_deletion())
+		check(app + " requests one native ad", Array(cells.asked).count("load " + app + " " + Ads.LIST_TEST_UNIT) == 1)
+		check(app + " has no slot before loading", slots_in.call(view).is_empty())
+		cells.on_native_cell_loaded.emit(app)
+		await wait(0.3)
+		check(app + " keeps rows still after loading", slots_in.call(view).is_empty())
+		phone.go_home()
+		await wait(0.8)
+		phone.open_app(app)
+		await wait(1.0)
+		var slots: Array = slots_in.call(view)
 		check(app + " has one native slot", slots.size() == 1)
 		if slots.size() == 1:
-			var list: Pan = view._list if app == "mail" else view._pan
+			var list: Pan = view._list if app == "mail" else (view._pan if view._pan else view._ad_pan)
 			list.jump_to(slots[0].position.y - 290.0)
 			await wait(0.6)
 			check(app + " shows the native placement", cells.on == app)
@@ -4369,8 +5401,257 @@ func room_ads() -> void:
 			await wait(0.2)
 			check(app + " hides the placement beneath an alert", cells.on == "")
 			phone.alert.visible = false
-		await go_home()
+		phone.go_home()
+		await wait(0.8)
+	await _music_ad(cells, slots_in)
 	finished = true
+
+
+func _music_ad(cells: FakeCells, slots_in: Callable) -> void:
+	var request := "load music " + Ads.LIST_TEST_UNIT
+	check("music does not preload before a visit", not cells.asked.has(request))
+	phone.open_app("music")
+	await wait(1.0)
+	var view: MusicApp = phone.cards["music"].view
+	var plain := view._ad_pan.extent
+	check("music requests once and has no empty ad space", Array(cells.asked).count(request) == 1 and slots_in.call(view).is_empty())
+	cells.on_native_cell_loaded.emit("music")
+	await wait(0.3)
+	check("music does not shift the playlists while open", view._ad_pan.extent == plain and slots_in.call(view).is_empty())
+	phone.go_home()
+	await wait(0.8)
+	phone.open_app("music")
+	await wait(1.0)
+	var slots: Array = slots_in.call(view)
+	check("music adds one ad below the playlists", slots.size() == 1)
+	if slots.is_empty():
+		return
+	view._ad_pan.jump_to(slots[0].position.y - 530.0)
+	await wait(0.6)
+	check("music shows the placement in its list", cells.on == "music")
+	if view._pocket.has("songs"):
+		view._playlist(view._pocket["rows"][0])
+		await wait(0.7)
+		check("music hides the ad in a playlist", cells.on == "")
+		view.pop()
+		await wait(0.7)
+		check("music shows the ad back on the list", cells.on == "music")
+	phone.go_home()
+	await wait(0.8)
+	check("music hides the ad on the phone home", cells.on == "")
+
+func analytics_progress() -> void:
+	var locked := analytics_reports.filter(func(row: Array) -> bool:
+		return row[0] == "case_access" and row[1].get("access_state") == "locked")
+	check("the first session reports the four locked episodes", locked.size() == 4)
+	CaseStore._purchase_answered("pending", CaseShelf.PRODUCTS["room"])
+	check("pending purchases never unlock a case", CaseShelf.access_for("room") == "locked")
+	CaseStore._purchase_answered("success", CaseShelf.PRODUCTS["room"])
+	CaseStore._purchase_answered("success", CaseShelf.PRODUCTS["room"])
+	var unlocked := analytics_reports.filter(func(row: Array) -> bool: return row[0] == "case_unlocked")
+	check("confirmed single purchase reports exactly one access change",
+		unlocked.size() == 1 and unlocked[0][1]["case_id"] == "room" and unlocked[0][1]["access_state"] == "single")
+	CaseStore._restoring = true
+	CaseStore._grant_ids([CaseShelf.PACK_ID])
+	unlocked = analytics_reports.filter(func(row: Array) -> bool: return row[0] == "case_unlocked")
+	check("pack restore unlocks only the three previously locked cases",
+		unlocked.size() == 4 and unlocked[-1][1]["access_source"] == "restore" and unlocked[-1][1]["access_state"] == "pack")
+	CaseStore._purchase_answered("revoked", CaseShelf.PACK_ID)
+	check("refund preserves the case also owned individually",
+		CaseShelf.access_for("room") == "single" and CaseShelf.access_for("lost") == "locked")
+
+	var room := RoomCase.new("jp")
+	var data := {"phone": {"locked": false}, "run": {"inquiry_moment": "night", "inquiry_step": 1}}
+	Analytics.saved_progress(room, data)
+	data["run"]["inquiry_step"] = 0
+	Analytics.saved_progress(room, data)
+	var progress := analytics_reports.filter(func(row: Array) -> bool:
+		return row[0] == "case_progress" and row[1]["case_id"] == "room")
+	check("checkpoint rewind cannot lower the recorded high-water mark",
+		progress.size() == 1 and progress[0][1]["progress_stage"] == "c3_night_s2" and progress[0][1]["edition"] == "jp")
+	data["run"] = {"morning": true, "choice_offered": true}
+	Analytics.saved_progress(room, data)
+	check("an earlier night choice is not reported as a morning choice", analytics_reports[-1][1]["progress_stage"] == "morning_start")
+	var ending: String = room.epilogue["ending"]
+	Analytics.ending_seen(room, ending, true)
+	Analytics.ending_seen(room, ending, true)
+	var ends := analytics_reports.filter(func(row: Array) -> bool: return row[0] == "case_ending_seen")
+	check("a true ending is identified once even if the card is shown twice",
+		ends.size() == 1 and ends[0][1]["ending_type"] == "true_ending")
+	var persisted: Dictionary = bytes_to_var(FileAccess.get_file_as_bytes(AutoSave.folder + Analytics.FILE))
+	check("the furthest milestone is durable and edition-specific",
+		persisted["jp:room"]["stage"] == "true_ending" and not persisted.has("kr:room"))
+	Analytics.track("telemetry_test", "room", "player's free text")
+	check("free text does not enter the transport payload", not analytics_reports[-1][1].has("detail"))
+	finished = true
+
+
+func sound_accessibility() -> void:
+	var stored_volume := GamePreferences.volume
+	GamePreferences.volume = 65
+	GamePreferences.set_sound(false)
+	GamePreferences.subtitles = true
+	GamePreferences.large_subtitles = true
+	GamePreferences.reduced_haptics = true
+	GamePreferences.reduced_motion = true
+	GamePreferences.save()
+	GamePreferences.load_from_disk()
+	check("sound, subtitle size and motion options survive reload", not GamePreferences.sound_enabled and GamePreferences.large_subtitles
+		and GamePreferences.reduced_haptics and GamePreferences.reduced_motion and GamePreferences.volume == 65)
+	check("sound switch mutes Master but leaves captions and vibration enabled",
+		AudioServer.is_bus_mute(AudioServer.get_bus_index("Master")) and GamePreferences.subtitles and GamePreferences.vibration)
+	phone.sound_cue("tap", "", -8.0)
+	await wait(0.4)
+	var presenter := phone._cue_presenter
+	var caption := presenter._caption
+	var label := find_label(caption, GamePreferences.ui("soundCue.tap"))
+	check("a muted glass tap has a large caption", presenter.presenting() and label != null and label.get_theme_font_size("font_size") == 20)
+	check("environmental captions identify the sound direction", find_label(caption, GamePreferences.ui("cueDirection.outside")) != null)
+	check("lock caption leaves notifications readable", caption.position.y + caption.size.y < phone.lock._list.position.y)
+	await snap("sound_caption")
+	await wait(4.1)
+	check("the caption holds and fades before freeing its slot", not presenter.presenting())
+	phone.sound_cue("siren")
+	var distant_label := find_label(presenter._caption, GamePreferences.ui("soundCue.siren"))
+	check("a distant sound uses an italic font and a distance label", distant_label != null
+		and (distant_label.get_theme_font("font") as FontVariation).variation_transform.y.x < 0.0
+		and find_label(presenter._caption, GamePreferences.ui("cueDirection.outside") + " · " + GamePreferences.ui("cueDirection.far")) != null)
+	presenter._caption.queue_free()
+	await wait(0.1)
+	GamePreferences.subtitles = false
+	phone.sound_cue("siren")
+	check("a disabled environmental subtitle does not take a slot", not presenter.presenting())
+	phone.hear("테스트 대사")
+	check("spoken story content remains readable", presenter.presenting() and find_label(presenter, "테스트 대사") != null)
+	check("the four haptic presets are distinct", SoundCues.PATTERNS.size() == 4
+		and SoundCues.PATTERNS["hap_tap_soft"].size() == 1
+		and SoundCues.PATTERNS["hap_double_tick"][0][1] == 45
+		and SoundCues.PATTERNS["hap_threat_knock"][0][1] == 110
+		and SoundCues.PATTERNS["hap_alarm_flutter"].size() == 3)
+	GamePreferences.vibration = false
+	phone.sound.stop_haptic()
+	var previous := phone.sound._haptic_motion
+	phone.sound.haptic("hap_alarm_flutter")
+	check("the vibration switch blocks a new pulse pattern", phone.sound._haptic_motion == previous)
+	var crack := ScreenCrackOverlay.mount(phone, TaxiCase.new().device_visual, Rect2(0, 0, Ui.W, Ui.H))
+	crack.pulse_glint()
+	await wait(0.31)
+	check("reduced motion lowers the reflection peak", crack._glint > 0.015 and crack._glint <= 0.046)
+	crack.queue_free()
+	GamePreferences.volume = stored_volume
+	GamePreferences.set_sound(true)
+	finished = true
+
+
+func room_android_jp() -> void:
+	GamePreferences.set_language("ja")
+	var game := get_tree().current_scene
+	game._leave_shelf(RoomCase.new("jp"))
+	await until("the Japanese prologue opens", func() -> bool: return game._prologue != null)
+	await pass_prologue()
+	phone = game._phone
+	await room_android()
+
+
+func room_android() -> void:
+	phone.director._call_armed = true
+	check("the room has the Android layout", phone.android_theme and phone.three_button_nav)
+	for edition in ["kr", "jp"]:
+		for case: CaseFile in [AddresseeCase.new(edition), LostCase.new(edition), RoomCase.new(edition), DormCase.new(edition), TaxiCase.new(edition)]:
+			var expected := case is RoomCase
+			check(edition + " layout stays isolated to episode three: " + case.id,
+				OsThemeManager.android(case.device_visual) == expected and (case.device_visual.get("navStyle") == "three_button") == expected)
+	var original_notices := phone.notices.duplicate()
+	phone.notices.clear()
+	phone.lock.wake()
+	phone.lock.refresh()
+	await wait(0.65)
+	check("idle lock screen has a two-line clock", phone.lock._minutes.visible and not phone.lock._clock.text.contains(":"))
+	var date := phone.lock._date
+	check("the current day and temperature fit on one line", Ui.measure(date.text, 20, 600).x < date.size.x)
+	await snap("android_lock")
+	phone.notices = [
+		{"app": "phone", "title": "Test 1", "body": "Missed call"},
+		{"app": "messages", "title": "Test 2", "body": "Text message"},
+		{"app": "mail", "title": "Test 3", "body": "Inbox"},
+	]
+	phone.lock.refresh()
+	check("a stack of notifications makes room for the cards", not phone.lock._minutes.visible and phone.lock._clock.text.contains(":")
+		and phone.lock._list.position.y >= phone.lock._clock.position.y + phone.lock._clock.size.y)
+	phone.notices = original_notices
+	phone.lock.refresh()
+	await tap(Vector2(195, 823))
+	await wait(0.5)
+	check("home on the lock screen opens the tonal PIN pad", phone.lock.pad != null and phone.lock.pad.tonal)
+	await tap(Vector2(195, 680))
+	check("the fingerprint target shows a localized PIN instruction", phone.lock._pin_hint.visible)
+	await snap("android_pin")
+	await digits(CaseFile.current.passcode)
+	await wait(1.0)
+	check("the original PIN still unlocks", not phone.locked)
+	phone._hide_banner()
+	await wait(0.35)
+	await snap("android_home")
+	await tap(Vector2(175, 764))
+	await wait(0.55)
+	check("the home search capsule launches the browser", phone.front == "browser")
+	var day: Dictionary = CaseFile.current.pockets["browser"]["days"].filter(func(row: Dictionary) -> bool: return not row["entries"].is_empty())[0]
+	await tap_text(day["entries"][0]["title"])
+	await wait(0.55)
+	check("a browser history item opens an app detail page", phone.cards["browser"].view.pages.size() == 2)
+	await tap(Vector2(65, 823))
+	await wait(0.4)
+	check("back returns from a detail to its list", phone.front == "browser" and phone.cards["browser"].view.pages.size() == 1)
+	await tap(Vector2(65, 823))
+	await wait(0.5)
+	check("back at the app root returns home", phone.front == "" and phone.home.visible)
+	await tap(Vector2(325, 823))
+	await wait(0.5)
+	check("recents opens the existing app switcher", phone.switching and phone.recent.has("browser"))
+	await tap(Vector2(195, 823))
+	await wait(0.55)
+	check("home closes the switcher", not phone.switching and phone.front == "")
+	await swipe(Vector2(345, 26), Vector2(345, 370), 0.4)
+	await wait(0.5)
+	check("the original upper-right swipe opens quick settings", phone.shades.control_open)
+	for key in ["controlCenter.tabFacts", "controlCenter.tabHints", "android.sound", "android.vibration", "ending.caseListButton"]:
+		var label := find_label(phone.shades, GamePreferences.ui(key))
+		check("quick setting fits in its capsule: " + key, label != null and Ui.measure(label.text, 15, 600).x <= label.size.x)
+	await snap("android_settings")
+	await tap(Vector2(255, 232))
+	check("the horizontal volume control reacts to taps", phone.sound.volume > 0.6 and phone.sound.volume < 0.8)
+	await tap_node(find_label(phone.shades, GamePreferences.ui("controlCenter.tabFacts")))
+	check("the facts capsule opens the existing record or empty-state alert", phone.ending.visible or phone.alert.visible)
+	if phone.ending.visible:
+		await tap_text(GamePreferences.ui("common.close"))
+	else:
+		await tap_text(GamePreferences.ui("common.confirm"))
+	await swipe(Vector2(345, 26), Vector2(345, 370), 0.4)
+	await wait(0.5)
+	var silent := phone.sound.silent
+	await tap_node(find_label(phone.shades, GamePreferences.ui("android.sound")))
+	check("the sound capsule controls in-game sound", phone.sound.silent != silent)
+	check("the sound status uses the display language", phone.status._note.text == GamePreferences.ui("controlCenter.silentOn" if phone.sound.silent else "controlCenter.silentOff"))
+	await tap(Vector2(195, 823))
+	await wait(0.45)
+	check("home closes quick settings", not phone.shades.on_screen())
+	press(Vector2(60, 30))
+	var held := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - held < 700:
+		await get_tree().process_frame
+	release(Vector2(60, 30))
+	check("the status clock still opens the shared case menu", phone.alert.visible)
+	await tap(Vector2(190, phone.alert.last_button()))
+	await wait(0.3)
+	phone.open_app("mail")
+	await wait(0.6)
+	var window := phone.list_window("mail")
+	check("a native list ad is clipped above the navigation strip", window.has_area() and window.end.y == OsThemeManager.NAV_TOP)
+	await tap(Vector2(195, 823))
+	await wait(0.5)
+	check("home immediately returns from an app", phone.front == "")
+	finished = true
+
 
 func room_apps() -> void:
 	phone.director._call_armed = true
@@ -4382,7 +5663,7 @@ func room_apps() -> void:
 	await snap("home_1")
 	var pages := [
 		[["map", "성수 호텔"], ["camera", "사진"]],
-		[["browser", "이 날짜의 기록이 없습니다."], ["music", "아직 켜진 집"], ["clock", "셔터, 12월 19일"], ["voice", "회의"], ["news", "성동구 밤비"]],
+		[["browser", GamePreferences.ui("apps.polish.noData")], ["music", "아직 켜진 집"], ["clock", "셔터 · 12월 19일"], ["voice", "회의"], ["news", "성동구 밤비"]],
 		[["bank", "온담은행"], ["lodging", "성수 호텔"], ["private_chat", "앱 잠금"], ["securities", "최근 접속"], ["navigation", "최근 목적지"], ["delivery", "돈가스 1인분"], ["property", "관심 일정"]],
 	]
 	for page in pages.size():
@@ -4417,7 +5698,7 @@ func room_unblock_soyoung() -> void:
 	await wait(0.8)
 	await tap_text("차단된 문자 3개")
 	await until("the blocked messages are readable", func() -> bool: return phone.run.blocked_messages_seen)
-	await tap_text("차단한 번호")
+	await tap_text(GamePreferences.ui("apps.phoneSettings.rows.blocked_numbers"))
 	await wait(0.6)
 	await tap_text("차단 해제")
 	await until("So-young is unblocked", func() -> bool: return not phone.run.thread_blocked("seoha"))
@@ -4482,7 +5763,7 @@ func room_endings() -> void:
 ## Case 4 from the duty desk to the morning where the finder gives the phone to the police.
 func dorm_nights() -> void:
 	await until("the opening call arrives", func() -> bool: return phone.phone_call.visible)
-	await tap_text("거절")
+	await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
 	await until("the mother's text arrives", func() -> bool: return phone.run.call_handled)
 	phone.lock.ask_passcode({})
 	await wait(0.6)
@@ -4505,7 +5786,7 @@ func dorm_nights() -> void:
 
 func dorm_fallback() -> void:
 	await until("the opening call rings", func() -> bool: return phone.phone_call.visible)
-	await tap_text("응답")
+	await tap_text(GamePreferences.ui("apps.phone.actions.accept"))
 	await wait(0.4)
 	phone.phone_call.hang_up()
 	await until("a cut call leaves the mother's text",
@@ -4582,7 +5863,7 @@ func dorm_apps() -> void:
 	check("browser searches open a result page", find_label(phone, "생활관 입사생 수칙") != null)
 	phone.open_app("clock")
 	await wait(0.8)
-	check("the paired alarms are present", find_label(phone, "올라가기, 12월 22일") != null and find_label(phone, "수아 깨우기, 12월 22일") != null)
+	check("the paired alarms are present", find_label(phone, "올라가기 · 12월 22일") != null and find_label(phone, "수아 깨우기 · 12월 22일") != null)
 	phone.open_app("news")
 	await wait(0.8)
 	await tap_text("관악구 새벽까지 비")
@@ -4598,7 +5879,7 @@ func dorm_apps() -> void:
 
 func dorm_records() -> void:
 	await until("the first call arrives before unlocking", func() -> bool: return phone.phone_call.visible)
-	await tap_text("거절")
+	await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
 	await until("a declined call leaves the mother's text",
 		func() -> bool: return phone.run.thread_by_id("unknown")["messages"].any(
 			func(entry: Dictionary) -> bool: return entry["text"] == CaseFile.current.followup["declined"]))
@@ -4645,25 +5926,30 @@ func dorm_records() -> void:
 func dorm() -> void:
 	await until("the borrowed phone rings while locked", func() -> bool: return phone.phone_call.visible)
 	check("the number is unsaved and the phone stays locked", phone.locked)
-	await tap_text("응답")
+	await tap_text(GamePreferences.ui("apps.phone.actions.accept"))
 	await until("call ends", func() -> bool: return not phone.phone_call.visible, 40)
 	await until("mother explains the text after the call", func() -> bool: return phone.run.thread_by_id("unknown")["preview"].contains("우리 애는"))
 	await wait(6.0)
 	await snap("dorm_lock")
 	await swipe(Vector2(195, 740), Vector2(195, 300), 0.2)
 	await wait(0.5)
-	await tap_text("긴급")
-	await tap_text("의료 정보")
+	await tap_text(GamePreferences.ui("passcode.emergencyButton"))
+	await tap_text(GamePreferences.ui("passcode.medicalIdButton"))
 	await wait(0.4)
 	await snap("dorm_medical")
-	await tap_text("완료")
+	await tap_text(GamePreferences.ui("common.done"))
 	await digits("0815")
 	await wait(1.0)
 	check("unlocked with the reversed room number", not phone.locked)
 	phone.open_app("messages", {"thread": "mate"})
 	await wait(0.8)
 	check("roommate thread opens", phone.is_reading("mate"))
-	await say("mate", "새봄 씨 얼굴을 보여 줘요.")
+	check("the state check is unavailable before Su-a says where Saebom is",
+		not phone.run.thread_by_id("mate")["replies"].any(func(reply: Dictionary) -> bool: return reply.has("show_bed")))
+	await say("mate", "새봄 씨 지금 어디 있어요?")
+	await until("Su-a says she can check the room", func() -> bool:
+		return phone.run.thread_by_id("mate")["replies"].any(func(reply: Dictionary) -> bool: return reply.has("show_bed")))
+	await say("mate", "새봄 씨 상태를 확인해 주실 수 있어요?")
 	await until("Su-a sends the bed photo when asked", func() -> bool:
 		return phone.run.thread_by_id("mate")["messages"].any(func(entry: Dictionary) -> bool: return entry.get("photo") == DormCase.BED_PHOTO))
 	check("the received bed photo can be submitted", not phone.run.evidence_item("room518_bed").is_empty())
@@ -4690,22 +5976,22 @@ func dorm() -> void:
 	await wait(0.6)
 	check("the roommate anniversary opens the note", phone.run.note_opened)
 	await go_home()
-	await deduce("수아 씨가 대신 했어요.", "5층 복도")
+	await deduce("수아 씨가 대신 올렸을 수 있어요.", "5층 복도")
 	phone.open_app("residence")
 	await wait(0.8)
 	await tap_text("출입 기록")
 	await wait(0.7)
-	await deduce("아직 건물 안에 있어요.", "출입 기록")
+	await deduce("건물 안부터 찾아봐야 해요.", "출입 기록")
 	await until("the watch reconnects after the exit records", func() -> bool: return phone.run.watch_connected_at > 0, 65)
 	await until("Su-a calls to explain the roll call", func() -> bool: return phone.phone_call.visible, 25)
 	await reopen("during Su-a's confession call")
 	await until("the pending confession call resumes", func() -> bool: return phone.phone_call.visible)
-	await tap_text("거절")
+	await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
 	await until("Su-a leads the roof deduction", func() -> bool: return phone.run.inquiry_open and phone.run.inquiry_thread() == "mate")
 	phone.open_app("health")
 	await wait(0.7)
 	check("health shows the recovered stairs record", not phone.run.evidence_item("health:stairs").is_empty())
-	await deduce("옥상에 있어요.", "오른 층 3")
+	await deduce("옥상부터 확인해 봐요.", "오른 층 3")
 	await until("Su-a calls from the roof door", func() -> bool: return phone.phone_call.visible)
 	await until("the watch joins Su-a's hotspot after the missed call", func() -> bool: return phone.run.watch_linked, 45)
 	check("the missed roof call sends the unheard hotspot instructions",
@@ -4815,6 +6101,85 @@ func dorm() -> void:
 
 
 ## Case 5 from the taxi to the morning where the finder keeps the record and calls 112.
+func _check_crack_search() -> void:
+	var id := "br-1207-screen"
+	var entry: Dictionary = CaseFile.current.pockets["browser"]["days"].back()["entries"][0]
+	var source := JSON.stringify(entry)
+	check("the repair search is dated before the taxi night and has no banned number",
+		entry["id"] == id and entry["time"] == "23:18" and ["0240", "2240", "0402", "0922"].all(func(code: String) -> bool: return not source.contains(code)))
+	phone.open_app("browser")
+	await wait(0.7)
+	await tap_text(entry["title"])
+	await wait(0.5)
+	check("the search opens in the browser without joining the evidence drawer",
+		find_label(phone, entry["hits"][0][1]) != null and phone.run.evidence_item(id).is_empty()
+		and not phone.run.pocket_read.has(id) and id not in CaseFile.current.pocket_entry_ids())
+
+
+func taxi_crack() -> void:
+	phone.run.call_handled = true
+	var crack := phone._screen_crack
+	check("only episode five installs visible glass damage", crack.visible and crack.enabled())
+	for case: CaseFile in CaseShelf.cases().slice(0, 4):
+		var other := ScreenCrackOverlay.mount(phone, case.device_visual, Rect2(0, 0, Ui.W, Ui.H))
+		check(case.id + " has intact glass", not other.visible and not other.enabled())
+		other.queue_free()
+	var safe := Rect2(0.10, 0.08, 0.80, 0.76).grow(0.003)
+	var legal := true
+	for line: Array in ScreenCrackOverlay.CORNER_LINES:
+		var previous: Vector2 = line[0]
+		for point: Vector2 in line:
+			var reach := Rect2(previous, Vector2.ZERO).expand(point).grow(0.001)
+			legal = legal and not safe.intersects(reach) and point.x <= 0.20 and point.y >= 0.80
+			previous = point
+	var corner := phone.get_global_transform() * Vector2(Ui.W * 0.025, Ui.H * 0.94)
+	var with_crack := TouchArea.chain_at(phone, corner)
+	crack.hide()
+	var without_crack := TouchArea.chain_at(phone, corner)
+	crack.show()
+	check("all crack segments stay away from reading and touch zones",
+		legal and crack.mouse_filter == Control.MOUSE_FILTER_IGNORE and with_crack == without_crack)
+	await _check_crack_search()
+	check("bright apps keep the scratch subtle", crack.visual_mode == "bright_app" and is_equal_approx(crack._tint.y, 0.06))
+	phone._hide_banner()
+	await wait(0.3)
+	await snap("bright_app")
+	phone.lock_device()
+	await wait(0.45)
+	check("sleeping glass uses the off contrast", crack.visual_mode == "screen_off")
+	phone.lock.wake()
+	await wait(0.22)
+	check("a real screen wake briefly catches the light", crack.visual_mode == "dark_screen" and crack._glint > 0.05)
+	await wait(0.52)
+	check("the glint settles back to the dark baseline", is_zero_approx(crack._glint) and is_equal_approx(crack._tint.y, 0.28))
+	await snap("dark_glass")
+	phone.unlock()
+	phone.go_home()
+	await wait(0.85)
+	phone.open_driver()
+	phone.driver_seat._log()
+	await wait(0.65)
+	check("the logbook is in front of the glass", phone.driver_seat.visible and not crack.visible
+		and phone.driver_seat.get_index() > phone.hands.get_index())
+	await snap("driver_log_no_glass")
+	phone.driver_seat._match()
+	await wait(0.6)
+	var match_glass := phone.driver_seat.find_child("ScreenCrackOverlay", true, false) as ScreenCrackOverlay
+	check("light matching owns a glass layer above its controls", match_glass != null and match_glass.visible and not crack.visible)
+	var alignment: TaxiLightMatch = phone.driver_seat.find_children("*", "", true, false).filter(
+		func(node: Node) -> bool: return node is TaxiLightMatch).back()
+	alignment._scrub(3)
+	alignment._scrub(4)
+	await wait(0.2)
+	check("a lit preview sends a brief reflection through the cracks", match_glass != null and match_glass._glint > 0.05)
+	phone.driver_seat.hide()
+	phone.paper.lay({"title": "기사석", "office": "운행일지"})
+	await wait(0.36)
+	check("the paper and ending UI are outside the glass layer", not crack.visible
+		and phone.paper.get_index() > phone.hands.get_index() and phone.ending.get_index() > phone.hands.get_index())
+	finished = true
+
+
 func taxi_lights() -> void:
 	phone.run.call_handled = true
 	phone.open_app("voicemail")
@@ -4822,7 +6187,7 @@ func taxi_lights() -> void:
 	await tap_text("재생")
 	await until("the night playback finishes", func() -> bool: return phone.run.voicemail_heard, 20)
 	check("night playback does not expose the clear ending",
-		phone.run.evidence_item("voicemail:clear").is_empty() and phone.run.evidence_item("voicemail:night").get("body", "").contains("들리지 않음"))
+		phone.run.evidence_item("c5_ev_voicemail_clear").is_empty() and phone.run.evidence_item("c5_ev_voicemail_night").get("body", "").contains("들리지 않음"))
 	phone.run.driver_lines = ["합정", "우산 없음", "임지안", "임도경"]
 	phone.run.report_made = true
 	phone.run.arrived = true
@@ -4866,11 +6231,11 @@ func taxi_lights() -> void:
 	await wait(0.8)
 	check("an unmatched frame cannot be sent as evidence", phone.run.evidence_item("driver:aligned").is_empty())
 	for _attempt in 3:
-		await tap_text("이 위치로 비교")
+		await tap_text(GamePreferences.ui("case5Special.lightMatch.confirmButton"))
 		await wait(0.2)
 	var matcher: TaxiLightMatch = phone.driver_seat.pages.back().get_children().filter(func(node: Node) -> bool: return node is TaxiLightMatch)[0]
 	check("three failed comparisons reveal numbered intervals", matcher._track.show_gaps and phone.run.cabin_attempts == 3)
-	await tap_text("1분 ›")
+	await tap_text(GamePreferences.ui("case5Special.lightMatch.stepForward1m"))
 	check("the timeline moves one minute", phone.run.cabin_shift == -3)
 	await reopen("while the taxi timelines are still unmatched")
 	check("the rear-seat conversation survives reload", phone.run.rear_seat_answers == ["key", "cold", "engine"])
@@ -4884,13 +6249,26 @@ func taxi_lights() -> void:
 	await swipe(Vector2(156, 534), Vector2(195, 534), 0.2)
 	await wait(0.4)
 	check("dragging the timeline moves the offset", phone.run.cabin_shift == 0)
-	await tap_text("이 위치로 비교")
+	await tap_text(GamePreferences.ui("case5Special.lightMatch.confirmButton"))
 	await wait(0.8)
 	check("alignment reveals 02:24 and registers a submit-ready record",
 		find_label(phone, "2026년 12월 23일 02:24") != null and not phone.run.evidence_item("driver:aligned").is_empty())
 	await snap("taxi_aligned")
 	await tap_text("남 형사 대화 열기")
 	await wait(0.8)
+	await tap_text("＋")
+	await wait(0.6)
+	var picker: Control = phone.cards["messages"].view.pages.back()
+	var filter_pan: Pan = picker.get_children().filter(func(child: Node) -> bool: return child is Pan)[0]
+	var chips := filter_pan.content.get_children().filter(func(child: Node) -> bool: return child.get_meta("record_filter", "") == "driver")
+	check("the record picker offers a driver-seat filter", not chips.is_empty())
+	if not chips.is_empty():
+		await tap_node(chips[0])
+		await wait(0.6)
+		check("the driver-seat filter keeps the aligned clip and hides unrelated photos",
+			find_label(phone, "맞춘 화면") != null and find_label(phone, "하린") == null)
+	await tap_text(GamePreferences.ui("apps.names.messages"))
+	await wait(0.5)
 	await deduce("실내 블랙박스요.", "맞춘 화면")
 	check("the detective accepts the calibrated clip", phone.run.inquiry_step == 1)
 	phone.open_app("voicemail")
@@ -4898,7 +6276,7 @@ func taxi_lights() -> void:
 	await tap_text("소리 키워 다시 듣기")
 	await until("the quiet replay finishes", func() -> bool: return phone.run.voicemail_clear, 20)
 	check("the original time is kept and the quiet ending becomes evidence",
-		phone.run.evidence_item("voicemail:clear").get("body", "").contains("하린아, 언니야. 문 열어."))
+		phone.run.evidence_item("c5_ev_voicemail_clear").get("body", "").contains("하린아, 언니야. 문 열어."))
 	await snap("taxi_voicemail")
 	await deduce("임도경 씨요.", "하린의 음성 메시지 · 다시 듣기")
 	check("the detective accepts the timed voicemail", phone.run.solved("morning"))
@@ -4936,7 +6314,7 @@ func taxi_lights() -> void:
 	await wait(4.6)
 	release(hold_at)
 	await until("the detective calls after Ji-an enters", func() -> bool: return phone.phone_call.visible)
-	await tap_text("거절")
+	await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
 	await until("the final relationship can be stated", func() -> bool: return find_label(phone.paper, "방금 내린 손님입니다.") != null)
 	await wait(1.2)
 	await tap_text("방금 내린 손님입니다.")
@@ -4988,7 +6366,16 @@ func taxi_morning_endings() -> void:
 	phone.open_app("messages", {"thread": "detective"})
 	await lived("제가 대신 말할게요.", "taxi_morning_dokyeong", "")
 	check("the witness does not receive an insurance correction", not phone.run.correction_received)
-	await load_game(func() -> void: phone._rewind("morning"))
+	await tap_text(GamePreferences.ui("ending.openEndings"))
+	var read_title: String = CaseFile.current.ending("taxi_morning_dokyeong")["title"]
+	await tap_text(read_title)
+	check("a seen ending can be read again from the board", find_label(phone.ending, GamePreferences.ui("ending.caseBoardButton")) != null
+		and find_label(phone.ending, CaseFile.current.ending("taxi_morning_dokyeong")["body"]) != null)
+	await tap_text(GamePreferences.ui("ending.caseBoardButton"))
+	await tap_text("닫기")
+	await tap_text(GamePreferences.ui("ending.rewindMorningCta"))
+	await until("the ending shortcut asks before rewinding", func() -> bool: return find_label(phone.alert, "이 물음으로 돌아갈까요?") != null)
+	await load_game(func() -> void: await tap_text("돌아가기"))
 	await lived("집 앞까지 모실게요.", "taxi_morning_jian", "")
 	check("the home branch cancels the transfer",
 		phone.run.thread_by_id("ondam")["messages"].back()["text"] == "예약 이체가 취소되었습니다.")
@@ -4998,8 +6385,16 @@ func taxi_morning_endings() -> void:
 func taxi_driver() -> void:
 	check("the recovered phone starts unlocked and silent at 38 percent",
 		not phone.locked and phone.sound.silent and StoryClock.battery == 38)
+	var game := get_tree().current_scene
+	game.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	var elapsed := StoryClock._accum
+	var beats: int = phone.run.beats.size()
+	await wait(2.0)
+	check("backgrounding freezes the clock and pending calls", get_tree().paused and StoryClock._accum == elapsed and phone.run.beats.size() == beats)
+	game.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	check("foregrounding restores normal processing", not get_tree().paused)
 	await until("the first caller rings at the unlocked phone", func() -> bool: return phone.phone_call.visible)
-	await tap_text("거절")
+	await tap_text(GamePreferences.ui("apps.phone.actions.decline"))
 	await until("the follow-up contains the claimed umbrella", func() -> bool:
 		return phone.run.thread_by_id("sister")["messages"].any(func(entry: Dictionary) -> bool: return entry["text"].contains("제 우산")))
 	await swipe(Vector2(8, 412), Vector2(170, 410), 0.18)
@@ -5025,7 +6420,11 @@ func taxi_driver() -> void:
 	await tap_text("합정역 뒷길")
 	await wait(0.6)
 	await until("the evidence list opens", func() -> bool: return find_label(phone, "근거 붙이기") != null)
+	await tap_text("기사석")
+	await wait(0.4)
+	check("the driver's record filter keeps the trip log", find_label(phone.driver_seat, "운행일지 12월 23일") != null)
 	await tap_driver_row("운행일지 12월 23일")
+	await tap_text("이 근거 붙이기")
 	check("the confirmed statement is stored as the driver's own line",
 		phone.run.driver_lines == ["손님은 합정역 뒷길에서 내렸다."])
 	await reopen("after recording the first driver statement")
@@ -5081,11 +6480,28 @@ func taxi_driver() -> void:
 
 func taxi() -> void:
 	await taxi_driver()
-	for app in [["market", "필름 카메라 · 450,000원"], ["delivery", "달 모양 전구 (건전지형)"],
+	var taxi_case := CaseFile.current as TaxiCase
+	check("Ji-an identifies Ha-rin's contact photo as Ha-rin",
+		taxi_case.reaction("unknown", "face", phone.run, false)["answer"] == "그 사진은 하린이예요.")
+	check("the detective acknowledges a forwarded item in his own voice",
+		taxi_case.reaction("detective", "sister_capture", phone.run, false)["answer"] == "정하린 씨가 왜 원본을 안 줬는지는 알겠습니다.")
+	for app in [["market", "필름 카메라 (바디+렌즈 일괄)"], ["delivery", "달 모양 전구 (건전지형)"],
 			["transit", "연희동 소극장 → 망원역"], ["lighting", "「받는 사람 없음」 리허설"]]:
 		phone.open_app(app[0])
 		await wait(0.8)
 		check("the life app opens its planned record: " + app[0], find_label(phone, app[1]) != null)
+		await snap("taxi_life_" + app[0])
+	await _check_taxi_market()
+	phone.open_app("delivery")
+	await wait(0.6)
+	await tap_text("달 모양 전구 (건전지형)")
+	check("the moon-lamp delivery detail shows its timeline", find_label(phone, "배송 완료 (문 앞 보관)") != null)
+	phone.open_app("lighting")
+	await wait(0.6)
+	await tap_text("리허설 기록")
+	check("the lighting timer shows the final rehearsal", find_label(phone, "「받는 사람 없음」 최종 리허설") != null)
+	check("the three life apps stay out of the evidence picker",
+		not phone.run.evidence().any(func(item: Dictionary) -> bool: return item["id"] in ["app:market", "app:delivery", "app:lighting"]))
 	check("the phone log includes the failed 119 attempt",
 		phone.run.calls.any(func(entry: Dictionary) -> bool: return entry["name"] == "119" and entry.get("long") == "연결 안 됨 · 0초"))
 
@@ -5096,6 +6512,7 @@ func prove_driver_line(question: String, choice: String, record: String) -> void
 	await tap_text(choice)
 	await wait(0.7)
 	await tap_driver_row(record)
+	await tap_text("이 근거 붙이기")
 
 
 func tap_driver_row(text: String) -> void:

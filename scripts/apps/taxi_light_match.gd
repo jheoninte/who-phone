@@ -49,15 +49,15 @@ class Tracks extends TouchArea:
 		draw_style_box(Ui.box(PANEL, 12), Rect2(Vector2.ZERO, size))
 		var left := LEFT
 		var right := LEFT + END * SCALE
-		draw_string(Ui.font(600), Vector2(left, 23), "폰 화면 켜짐 기록", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
-		draw_string(Ui.font(600), Vector2(left, 88), "실내 영상", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+		draw_string(Ui.font(600), Vector2(left, 23), GamePreferences.ui("case5Special.lightMatch.screenOnTrackLabel"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+		draw_string(Ui.font(600), Vector2(left, 88), GamePreferences.ui("case5Special.lightMatch.cabinLightTrackLabel"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 		draw_line(Vector2(left, SCREEN_Y), Vector2(right, SCREEN_Y), Color("596171"), 1.0)
 		draw_style_box(Ui.box(Color("292f3a"), 8), Rect2(left, VIDEO_Y - 10, right - left, 20))
 		if show_gaps and not aligned:
 			var times := [1, 4, 9, 14]
 			for i in range(1, times.size()):
 				var middle: float = (times[i - 1] + times[i]) * 0.5
-				draw_string(Ui.font(600), Vector2(left + middle * SCALE - 12, 70), "%d분" % (times[i] - times[i - 1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, CYAN)
+				draw_string(Ui.font(600), Vector2(left + middle * SCALE - 12, 70), GamePreferences.ui("case5Special.lightMatch.intervalLabel", {"min": times[i] - times[i - 1]}), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, CYAN)
 		var index := 0
 		for event: Dictionary in TaxiCase.SCREEN_WAKE:
 			index += 1
@@ -103,11 +103,12 @@ var _result: Label
 var _glow: Panel
 var _controls: Array[TouchArea] = []
 var _send_to_detective: TouchArea
+var _crack: ScreenCrackOverlay
 
 
 func build() -> void:
 	_run = os.run as TaxiRun
-	var made := list_page("불빛 맞추기", "", PAPER, PEN)
+	var made := list_page(GamePreferences.ui("case5Special.lightMatch.title"), "", PAPER, PEN)
 	var content: Control = made["pan"].content
 	_preview = PhotoScene.make(content, "taxi_cabin_dark", Rect2(16, 156, Ui.W - 32, 201))
 	_preview.radius = 10.0
@@ -121,17 +122,18 @@ func build() -> void:
 	_track.moved.connect(_move_to)
 	_track.scrubbed.connect(_scrub)
 	_controls = [
-		Ui.fill_button(content, "‹ 1분", Rect2(16, 600, 102, 44), PEN, func() -> void: _move_to(_run.cabin_shift - 1)),
-		Ui.fill_button(content, "1분 ›", Rect2(Ui.W - 118, 600, 102, 44), PEN, func() -> void: _move_to(_run.cabin_shift + 1)),
-		Ui.fill_button(content, "이 위치로 비교", Rect2(16, 703, Ui.W - 32, 48), PEN, _confirm),
+		Ui.fill_button(content, GamePreferences.ui("case5Special.lightMatch.stepBack1m"), Rect2(16, 600, 102, 44), PEN, func() -> void: _move_to(_run.cabin_shift - 1)),
+		Ui.fill_button(content, GamePreferences.ui("case5Special.lightMatch.stepForward1m"), Rect2(Ui.W - 118, 600, 102, 44), PEN, func() -> void: _move_to(_run.cabin_shift + 1)),
+		Ui.fill_button(content, GamePreferences.ui("case5Special.lightMatch.confirmButton"), Rect2(16, 703, Ui.W - 32, 48), PEN, _confirm),
 	]
-	_send_to_detective = Ui.fill_button(content, "남 형사 대화 열기", Rect2(16, 703, Ui.W - 32, 48), PEN, func() -> void:
+	_send_to_detective = Ui.fill_button(content, GamePreferences.ui("case5Special.lightMatch.openDetective"), Rect2(16, 703, Ui.W - 32, 48), PEN, func() -> void:
 		os.open_app("messages", {"thread": "detective"}))
 	_help = Ui.label(content, "", Rect2(18, 653, Ui.W - 36, 40), 14, INK)
 	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	made["pan"].set_extent(Ui.H)
 	push(made["page"])
 	_refresh()
+	_crack = ScreenCrackOverlay.mount(made["page"], CaseFile.current.device_visual, Rect2(0, 0, Ui.W, Ui.H))
 
 
 func _move_to(offset: int) -> void:
@@ -161,11 +163,14 @@ func _confirm() -> void:
 	_track.cursor = 4
 	os.director.pocket_seen("driver:aligned")
 	_refresh()
+	_crack.pulse_glint()
 	for i in TaxiCase.SCREEN_WAKE.size():
 		var delay: float = 0.13 * i
 		create_tween().tween_callback(func() -> void:
 			_track.confirmed = i + 1
 			_track.queue_redraw()
+			if not GamePreferences.reduced_motion or i == 0:
+				os.sound.haptic("hap_double_tick")
 			os.sound.play("connect", -18.0)).set_delay(delay)
 
 
@@ -179,15 +184,19 @@ func _refresh(failed := false) -> void:
 	var picture := "taxi_cabin_empty" if minute >= 20 else "taxi_cabin_lit" if phone_is_lit else "taxi_cabin_dark"
 	if _preview.kind != picture:
 		_preview.kind = picture
+		if _crack and phone_is_lit:
+			_crack.pulse_glint(0.7)
 	var color := Color.TRANSPARENT
 	if minute == 6:
 		color = Color(0.89, 0.46, 0.17, 0.24)
 	elif minute == 12:
 		color = Color(0.9, 0.93, 1.0, 0.30)
+	if GamePreferences.reduced_motion:
+		color.a *= 0.4
 	_glow.add_theme_stylebox_override("panel", Ui.box(color, 10.0))
 	_stamp.text = "2026년 12월 23일 02:24" if _run.cabin_aligned else "2020년 1월 4일 %02d:%02d" % [(START + minute) / 60, (START + minute) % 60]
-	_result.text = "하린 · 부재중 전화" if _run.cabin_aligned else "기록 시계 · 날짜 미확인"
-	_help.text = "맞춘 화면을 증거로 보낼 수 있습니다." if _run.cabin_aligned else "불빛 사이가 어긋납니다. 점 사이의 간격을 확인하세요." if failed else "영상 띠를 밀거나 버튼으로 1분씩 옮기세요."
+	_result.text = "하린 · 부재중 전화" if _run.cabin_aligned else GamePreferences.ui("case5Special.lightMatch.timestampUnknown")
+	_help.text = GamePreferences.ui("case5Special.lightMatch.canShare") if _run.cabin_aligned else GamePreferences.ui("case5Special.lightMatch.tryAgain") if failed else GamePreferences.ui("case5Special.lightMatch.adjust")
 	_send_to_detective.visible = _run.cabin_aligned
 	for button in _controls:
 		button.visible = not _run.cabin_aligned

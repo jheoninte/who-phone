@@ -3,3 +3,4 @@ build/
 web/*.import
 *.translation
 .DS_Store
+GoogleService-Info*.plist

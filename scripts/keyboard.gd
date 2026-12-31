@@ -36,8 +36,8 @@ func _init() -> void:
 	_keys["⇧"] = Rect2(5, 118, 44, 43)
 	_keys["⌫"] = Rect2(Ui.W - 49, 118, 44, 43)
 	_keys["123"] = Rect2(5, 172, 88, 43)
-	_keys["스페이스"] = Rect2(99, 172, 192, 43)
-	_keys["완료"] = Rect2(297, 172, 88, 43)
+	_keys["space"] = Rect2(99, 172, 192, 43)
+	_keys["done"] = Rect2(297, 172, 88, 43)
 	tapped_at.connect(func(pos: Vector2) -> void:
 		for key in _keys:
 			if _keys[key].grow(3).has_point(pos):
@@ -65,7 +65,7 @@ func flash(key: String) -> void:
 	_lit = key
 	queue_redraw()
 	if sound:
-		sound.key({"⌫": "delete", "스페이스": "space"}.get(key, "letter"))
+		sound.key({"⌫": "delete", "space": "space"}.get(key, "letter"))
 	if _fade:
 		_fade.kill()
 	_fade = create_tween()
@@ -82,7 +82,7 @@ static func _steps(text: String) -> Array:
 		var code := letter.unicode_at(0) - 0xAC00
 		if code < 0 or code >= 11172:
 			done += letter
-			steps.append([done, "스페이스" if letter == " " else "123"])
+			steps.append([done, "space" if letter == " " else "123"])
 			continue
 		var lead := LEADS[code / 588]
 		var vowel_at := (code / 28) % 21
@@ -100,7 +100,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("d1d3d9"))
 	for key in _keys:
 		var spot: Rect2 = _keys[key]
-		var special: bool = str(key).length() > 1 and key != "스페이스" or key in ["⇧", "⌫"]
+		var special: bool = str(key).length() > 1 and key != "space" or key in ["⇧", "⌫"]
 		draw_style_box(Ui.box(Color(0, 0, 0, 0.28), 5), Rect2(spot.position + Vector2(0, 1.2), spot.size))
 		var face := Color("abb0bb") if special else Color.WHITE
 		if key == _lit:
@@ -115,7 +115,7 @@ func _draw() -> void:
 			_stroke([center + Vector2(0, -9), center + Vector2(9, 0), center + Vector2(4, 0), center + Vector2(4, 8), center + Vector2(-4, 8), center + Vector2(-4, 0), center + Vector2(-9, 0), center + Vector2(0, -9)])
 		else:
 			var font_size := 21 if str(key).length() == 1 else 15
-			draw_string(Ui.font(400), Vector2(spot.position.x, center.y + font_size * 0.37), key, HORIZONTAL_ALIGNMENT_CENTER, spot.size.x, font_size, Ui.INK)
+			draw_string(Ui.font(400), Vector2(spot.position.x, center.y + font_size * 0.37), {"space": GamePreferences.ui("keyboard.actions.space"), "done": GamePreferences.ui("common.done")}.get(key, key), HORIZONTAL_ALIGNMENT_CENTER, spot.size.x, font_size, Ui.INK)
 
 
 func _stroke(points: PackedVector2Array) -> void:

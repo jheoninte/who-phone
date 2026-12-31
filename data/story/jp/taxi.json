@@ -1,0 +1,125 @@
+{
+  "caseId": "taxi",
+  "editionId": "jp",
+  "invariants": {
+    "lightMatchScreenOnMinutes": [
+      141,
+      144,
+      149,
+      154
+    ],
+    "lightMatchIntervalsMin": [
+      3,
+      5,
+      5
+    ],
+    "dashcamWrongTimestamp": "REC 2020/01/04 21:05",
+    "dashcamAlignedTimestamp": "REC 2026/12/23 02:24",
+    "dutyPhoneTail": "7741"
+  },
+  "economy": {
+    "currencyCode": "JPY",
+    "debtAmount": 2418000,
+    "sisterTransferAmount": 2500000,
+    "taxiFare": 3400,
+    "cameraSalePrice": 45000
+  },
+  "driverSeat": {
+    "driverProfile": "東京 個人タクシー（乗務26年）",
+    "logbookDate": {
+      "year": 2026,
+      "month": 12,
+      "day": 23,
+      "weekday_id": "wed"
+    },
+    "entries": [
+      {
+        "id": "log-pickup",
+        "minutes": 138,
+        "text": "02:18 三軒茶屋の裏通り。黒いフード付き撥水コート、傘なし。雨の工事迂回あり。"
+      },
+      {
+        "id": "log-dropoff",
+        "minutes": 160,
+        "text": "02:40 下北沢の裏通り（24時間コインランドリー前）。深夜料金 3,400円。"
+      }
+    ],
+    "yellowMemo": {
+      "title": "ダッシュボードの黄色いメモ",
+      "text": "ドラレコ時計が2020年のまま。\n室内録画は直近4時間分のみ保存（上書き注意）。"
+    },
+    "repairReceipt": {
+      "shopName": "木ノ葉自動車工業",
+      "dutyPhone": "090-****-7741",
+      "date_parts": {
+        "year": 2026,
+        "month": 9,
+        "day": 24,
+        "weekday_id": "thu"
+      },
+      "delayReason": "シルバーウィーク連休明けのため部品入荷に数日かかります。"
+    }
+  },
+  "voicemailRecords": {
+    "night": {
+      "evidenceId": "c5_ev_voicemail_night",
+      "durationSec": 14,
+      "subtitle": "［何かをたたく音］待って、誰か……［聞き取れない］",
+      "morningRejectReply": "エンジンと雨の音で肝心なところが聞こえません。静かになってから音量を上げて聞き直してみてください。"
+    },
+    "clear": {
+      "evidenceId": "c5_ev_voicemail_clear",
+      "durationSec": 14,
+      "unlockCondition": "engine_off_and_replayed_loud",
+      "subtitle": "［ドアをノックする音］待って、誰か来た。\n\n（ドアの向こう）凛、お姉ちゃんよ。開けて。"
+    },
+    "opening": "栞、私は大丈夫。少し頭が痛いだけ。今どこにいるの？"
+  },
+  "characters": {
+    "chr_owner": {
+      "name": "今井 栞",
+      "role": "owner"
+    },
+    "chr_sister": {
+      "name": "今井 緑",
+      "role": "family"
+    },
+    "chr_friend": {
+      "name": "高橋 凛",
+      "role": "friend"
+    },
+    "chr_caller_7741": {
+      "name": "090-****-7741",
+      "role": "caller_duty"
+    },
+    "chr_detective": {
+      "name": "中村 健二",
+      "role": "police"
+    },
+    "chr_director": {
+      "name": "小川 世良",
+      "role": "coworker"
+    }
+  },
+  "storyEventIds": {
+    "pickup_arrived": "c5_line_pickup_arrived",
+    "first_call_record": "driver:first_call"
+  },
+  "choiceVariants": {
+    "night_time_reply_template": "{{hour}}時{{min}}分です。",
+    "shiori_night_tone_sample": "おじさん、今どこ走ってるの？高円寺で降りたって言ったでしょ。",
+    "shiori_morning_tone_sample": "運転手さん、エンジン切って待っててくれたんですね。ありがとうございます。",
+    "opt_dropoff_pre_proof": {
+      "id": "c5_reply_opt_03",
+      "label": "下北沢の裏通りで降りました。"
+    },
+    "opt_dropoff_post_proof": {
+      "id": "c5_reply_opt_hapjeong_dropoff",
+      "label": "乗務記録どおり下北沢です。"
+    }
+  },
+  "finalCardLink": {
+    "title": "高円寺南 2-12",
+    "text": "12月25日の未明、あなたのタクシーは高円寺南2-12の前で一人の客を降ろしました。朗読劇「宛先のない手紙」の舞台は、まだ終わっていません。"
+  }
+}

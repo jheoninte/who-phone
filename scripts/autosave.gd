@@ -32,9 +32,11 @@ func _notification(what: int) -> void:
 func save() -> void:
 	if not _active:
 		return
-	var bytes := var_to_bytes(snapshot(os))
+	var saved := snapshot(os)
+	var bytes := var_to_bytes(saved)
 	if bytes != _last and store(file_of(CaseFile.current), bytes):
 		_last = bytes
+		Analytics.saved_progress(CaseFile.current, saved)
 
 
 func stop() -> void:
@@ -42,11 +44,14 @@ func stop() -> void:
 
 
 static func file_of(case: CaseFile) -> String:
-	return folder + case.save_name
+	# Existing Korean runs keep their on-disk paths.
+	return folder + (case.save_name if case.edition_id == "kr" else "%s_%s" % [case.edition_id, case.save_name])
 
 
 static func snapshot(shell: PhoneShell) -> Dictionary:
-	return {"version": VERSION, "run": shell.run.state(), "clock": StoryClock.state(), "phone": shell.state()}
+	var case := CaseFile.current
+	return {"version": VERSION, "schema_version": 2, "edition_id": case.edition_id, "locale_id": case.locale_id, "case_id": CaseFile.STORY_IDS.get(case.id, case.id),
+		"run": shell.run.state(), "clock": StoryClock.state(), "phone": shell.state()}
 
 
 ## Empty when there is nothing to continue, including a damaged or outdated file.
@@ -60,7 +65,10 @@ static func read(case: CaseFile) -> Dictionary:
 	var state: Variant = bytes_to_var(bytes)
 	if not state is Dictionary or state.get("version") != VERSION:
 		return {}
-	return state
+	var story_id: String = CaseFile.STORY_IDS.get(case.id, case.id)
+	if state.get("edition_id", "kr") != case.edition_id or state.get("case_id", story_id) != story_id:
+		return {}
+	return SaveMigratorV1ToV2.migrate(state, story_id, case)
 
 
 ## Writes an empty file instead of deleting: the browser only syncs its storage when a file is written.

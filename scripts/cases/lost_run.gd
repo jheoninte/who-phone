@@ -1,8 +1,13 @@
 class_name LostRun
 extends CaseRuntime
 
+const MOBILE_TICKET := "transit:ticket"
+const BUS_TICKET_RECORDS := ["ticket", "mail:bus", MOBILE_TICKET]
+
 ## Which of his numbers have said the dog is three.
 var age_said := {}
+var feed_likes := {}
+var feed_bookmarks := {}
 var center_in := false
 ## The "counsellor" wrote 되요 or 갈께요. Until that happens nothing in his words gives him away.
 var center_slipped := false
@@ -84,11 +89,11 @@ func knows(key: String) -> bool:
 		"both_wrote":
 			return read_talk.has("jaehyun") and read_talk.has("new")
 		"heard_married":
-			return heard_words("결혼한 지 3년")
+			return 1 in first_call_beats
 		"saw_center":
 			return read_talk.has("center")
 		"knows_sokcho":
-			return saw_ticket or read_mail.has("bus") or knows_inside
+			return has_seen_bus_ticket() or knows_inside
 		"knows_yaksu":
 			return note_opened or place_read.has("yaksu") or saw_platform
 		"knows_adapter":
@@ -97,14 +102,14 @@ func knows(key: String) -> bool:
 
 
 ## Her sister is awake in the morning. He cannot be on the phone while he stands at the window.
-func dial_answer(who: String, result: String) -> Dictionary:
-	var answer := super(who, result)
-	if who == LostCase.SISTER and morning:
-		answer["result"] = "통화 중"
-	elif who == "엄마" and replied.has("mom"):
-		answer.merge({"thread": "mom", "text": "지금은 목소리가 안 나올 것 같아요. 문자로 해 주세요."})
-	elif who == "서재현" and arrived and not morning and ending_id == "":
-		answer.merge({"result": "응답 없음", "thread": "jaehyun", "text": "전화 말고 나와서 얘기해요."}, true)
+func dial_answer(person_id: String, result: String) -> Dictionary:
+	var answer := super(person_id, result)
+	if person_id == "sister" and morning:
+		answer["result"] = "busy"
+	elif person_id == "mom" and replied.has("mom"):
+		answer.merge({"thread": "mom", "reply_id": "dial_mom_text_only", "text": "지금은 목소리가 안 나올 것 같아요. 문자로 해 주세요."})
+	elif person_id == "jaehyun" and arrived and not morning and ending_id == "":
+		answer.merge({"result": "no_answer", "thread": "jaehyun", "reply_id": "c2_dial_jaehyun_outside", "text": "전화 말고 나와서 얘기해요."}, true)
 	return answer
 
 
@@ -112,16 +117,23 @@ func dial_answer(who: String, result: String) -> Dictionary:
 func talk_line(thread: Dictionary, said: Array) -> String:
 	if thread["id"] in ["new", "jaehyun"] and age_said.has(thread["id"]):
 		for entry: Dictionary in said:
-			if str(entry["text"]).contains("세 살"):
+			if entry.get("line_id", "") == "c2_line_false_kongi_age":
 				return entry["text"]
 	return super(thread, said)
 
 
 ## She has only heard of the ticket if the player sent it.
 func question_of_step() -> String:
-	if inquiry_moment == "night" and inquiry_step == 3 and not already_shown("mom", "ticket") and not already_shown("mom", "mail:bus"):
-		return "그럼 우리 가영이는 지금 어디 있을까요?"
+	if inquiry_moment == "night" and inquiry_step == 3 and not BUS_TICKET_RECORDS.any(func(id: String) -> bool: return already_shown("mom", id)):
+		return (CaseFile.current as LostCase).pilot_text("mom_night_s4_without_ticket", "그럼 우리 가영이는 지금 어디 있을까요?")
 	return super()
+
+
+func evidence() -> Array:
+	var items := super()
+	if not saw_ticket:
+		return items.filter(func(item: Dictionary) -> bool: return item["id"] != "ticket")
+	return items
 
 
 func proved(moment: String, number: int) -> bool:
@@ -137,30 +149,37 @@ func mark_place(place_id: String) -> void:
 # --- The counsellor ---------------------------------------------------------
 
 ## What can be told to the counsellor grows with what has been read. Once he has slipped, he watches his spelling.
+func has_seen_bus_ticket() -> bool:
+	return saw_ticket or read_mail.has("bus") or pocket_read.has(MOBILE_TICKET)
+
+
 func fit_center() -> void:
 	if not center_in or scene != "" or ending_id != "" or morning:
 		return
 	var replies := []
+	var case := CaseFile.current as LostCase
+	var variant := "_clean" if center_slipped else "_typo"
 	## Once he knows the station there is nothing left to refuse.
 	if not trapped:
 		if (note_opened or place_read.has("yaksu")) and not center_asked.has("yaksu"):
-			replies.append({"label": "약수역에서 내렸대요.", "id": "yaksu", "trapped": true, "slips": true,
-				"answer": "확인 감사합니다. 바로 확인하겠습니다. 수고하셨습니다." if center_slipped else "확인 감사합니다. 약수역 방면으로 바로 확인하러 갈께요. 수고하셨습니다."})
-		if (saw_ticket or read_mail.has("bus")) and not center_asked.has("socks"):
-			replies.append({"label": "속초로 가신 것 같아요.", "id": "socks", "socks": true, "slips": true,
-				"answer": "속초요? …속초는 아닙니다. 추가 확인 전까지 폰만 켜 두십시오." if center_slipped else "속초요? …속초는 아닙니다. 추가 확인 전까지 폰만 켜 두시면 되요."})
+			replies.append({"label": "霞ケ関で降りたそうです。" if case.edition_id == "jp" else "약수역에서 내렸대요.", "id": "yaksu", "trapped": true, "slips": true,
+				"answer": case.pilot_text("center_prompt_after_trap" + variant, "확인 감사합니다. 바로 확인하겠습니다. 수고하셨습니다." if center_slipped else "확인 감사합니다. 약수역 방면으로 바로 확인하러 갈께요. 수고하셨습니다.")})
+		if has_seen_bus_ticket() and not center_asked.has("socks"):
+			replies.append({"label": "仙台へ行ったようです。" if case.edition_id == "jp" else "속초로 가신 것 같아요.", "id": "socks", "socks": true, "slips": true,
+				"answer": case.pilot_text("center_prompt_after_sendai" + variant, "속초요? …속초는 아닙니다. 추가 확인 전까지 폰만 켜 두십시오." if center_slipped else "속초요? …속초는 아닙니다. 추가 확인 전까지 폰만 켜 두시면 되요.")})
 	if not trapped and not center_asked.has("who"):
-		replies.append({"label": "신원 확인 전엔 못 드려요.", "id": "who", "slips": true,
-			"answer": "긴급 보호 사안이라 절차를 생략했습니다. 역 이름만 빠르게 확인해 주십시오." if center_slipped else "긴급 보호 사안이라 절차를 생략했습니다. 역 이름만 빠르게 확인해 주시면 되요."})
+		replies.append({"label": "本人確認が終わるまではお渡しできません。" if case.edition_id == "jp" else "신원 확인 전엔 못 드려요.", "id": "who", "slips": true,
+			"answer": case.pilot_text("center_prompt_after_refuse" + variant, "긴급 보호 사안이라 절차를 생략했습니다. 역 이름만 빠르게 확인해 주십시오." if center_slipped else "긴급 보호 사안이라 절차를 생략했습니다. 역 이름만 빠르게 확인해 주시면 되요.")})
 	thread_by_id("center")["replies"] = replies
 
 
-func send_reply(tid: String, label: String, clock: String) -> void:
+func send_reply(tid: String, label: String, clock: String, selected := {}) -> void:
 	if tid == "center":
+		var choice := selected
 		for reply in thread_by_id(tid)["replies"]:
-			if reply["label"] == label and reply.has("id"):
+			if same_reply(reply, choice) and reply.has("id"):
 				center_asked[reply["id"]] = true
-	super(tid, label, clock)
+	super(tid, label, clock, selected)
 
 
 # --- Outside the window -----------------------------------------------------
@@ -203,6 +222,10 @@ func can_offer_choice() -> bool:
 
 func judge(item: String) -> Dictionary:
 	var number := inquiry_step
+	if inquiry_moment == "night" and number == 3 and item in BUS_TICKET_RECORDS:
+		return super("mail:bus")
+	if inquiry_moment == "morning" and number == 0 and item == "home:log":
+		return super("mail:door")
 	var reply := super(item)
 	if inquiry_moment != "night":
 		return reply
@@ -225,9 +248,11 @@ func judge(item: String) -> Dictionary:
 					near = "기둥 옆에 서 있는 건 보이네요. 상담소 번호가 가짜라는 건 상담소 메일이랑 비교해 봐야 알 것 같아요." if outside_done else "기둥 옆에 서 있는 건 보이네요. 저 사람이 상담소 문자까지 보내는지, 조금 더 지켜봐 주세요."
 				else:
 					reply["answer"] = "기둥 옆 그 남자가 폰을 누르자마자 상담소 문자가 왔다고요? 세 번호가 전부 밖의 그 사람이었네요. 하마터면 큰일 날 뻔했어요."
-			if near == "" and reply["proved"] and trapped:
-				reply["answer"] = str(reply["answer"]).replace("하마터면 큰일 날 뻔했어요.", "").replace("그 번호에는 역 이름을 절대 알려 주지 마세요.", "").strip_edges() + " 벌써 말해 버렸으면 어떡해요. 이제라도 더는 말하지 말아 주세요."
-				reply["answer"] = str(reply["answer"]).strip_edges()
+			if near == "" and reply["proved"] and CaseFile.current.edition_id == "jp":
+				var version := "mom_night_s3_clear_" + ("window_" if item in LostLines.OUTSIDE else "") + ("trapped" if trapped else "clean")
+				reply["answer"] = (CaseFile.current as LostCase).pilot_text(version, reply["answer"])
+			elif near == "" and reply["proved"] and trapped:
+				reply["answer"] = CaseFile.localized("c2_night_s3_done_window_post_trap", "기둥 옆 그 남자가 폰을 누르자마자 상담소 문자가 왔다고요? 세 번호가 전부 밖의 그 사람이었네요. 벌써 말해 버렸으면 어떡해요. 이제라도 더는 말하지 말아 주세요.") if item in LostLines.OUTSIDE else CaseFile.localized("c2_night_s3_done_post_trap", "벌써 말해 버렸으면 어떡해요. 이제라도 더는 말하지 말아 주세요.")
 	return reply if near == "" else {"answer": near, "proved": false}
 
 
@@ -252,8 +277,10 @@ func scene_beats(ending: String) -> Array:
 func card_body(ending: String, body: String) -> String:
 	match ending:
 		"lost_police":
+			if CaseFile.current.edition_id == "jp":
+				return (CaseFile.current as LostCase).pilot_text("ending_night2_card_" + ("trapped" if trapped else "clean"), body)
 			if trapped:
-				return body.replace("가영이 어디에 있는지는, 아직 모릅니다.", "가영이 어디서 내렸는지도, 이제 압니다.")
+				return CaseFile.localized("c2_card_police_post_trap", "그 사람은 폰이 경찰에 있다는 것을 압니다.\n\n가영이 어디서 내렸는지도, 이제 압니다.")
 		"lost_first":
 			if not age_said.is_empty():
 				return body + "\n\n그는 끝까지 콩이가 몇 살이었는지 몰랐습니다."
@@ -273,7 +300,7 @@ func facts() -> Array:
 	add.call(note_opened, "문가영", "폰을 일부러 막차에 두고 내렸다고 적었다.")
 	add.call(proved("night", 3), "문가영", "속초가 아니라 약수역에서 내렸다.")
 	add.call(proved("morning", 1), "문가영", "그 사람의 말을 함께 본 사람을 남기려 했다.")
-	add.call(heard_words("결혼한 지 3년"), "서재현", "전화로 결혼한 지 3년 된 남편이라고 했다.")
+	add.call(1 in first_call_beats, "서재현", "전화로 결혼한 지 3년 된 남편이라고 했다.")
 	add.call(mail_opened, "서재현", "접근금지 결정을 받은 전 직장 동료. 혼인 관계가 아니다.")
 	add.call(age_said.has("jaehyun"), "서재현", "콩이가 세 살이라고 했다.")
 	add.call(knows_inside, "서재현", "집 안 식탁에 있던 속초 표를 알고 있다.")

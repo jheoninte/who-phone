@@ -2,7 +2,7 @@ diff --git a/platforms/ios/src/ads/PoingGodotAdMob.h b/platforms/ios/src/ads/Poi
 index 1668ecc..0401971 100644
 --- a/platforms/ios/src/ads/PoingGodotAdMob.h
 +++ b/platforms/ios/src/ads/PoingGodotAdMob.h
-@@ -57,6 +57,10 @@ public:
+@@ -57,6 +57,12 @@ public:
      void disable_sdk_crash_reporting();
      String get_platform_version();
      void open_ad_inspector();
@@ -10,6 +10,8 @@ index 1668ecc..0401971 100644
 +    void request_tracking();
 +    int get_charging();
 +    bool share_image(String path);
++    bool firebase_analytics_ready();
++    void firebase_log_event(String event, String json);
  
      static PoingGodotAdMob *get_singleton();
  
@@ -26,7 +28,7 @@ index 70b8044..d3f579c 100644
  
  PoingGodotAdMob *PoingGodotAdMob::instance = NULL;
  
-@@ -189,7 +191,61 @@ void PoingGodotAdMob::open_ad_inspector() {
+@@ -189,7 +191,79 @@ void PoingGodotAdMob::open_ad_inspector() {
      }];
  }
  
@@ -79,7 +81,25 @@ index 70b8044..d3f579c 100644
 +    return true;
 +}
 +
++@protocol SusininFirebaseBridge
+++ (BOOL)configure;
+++ (void)logEvent:(NSString *)event json:(NSString *)json;
++@end
++
++bool PoingGodotAdMob::firebase_analytics_ready() {
++    Class<SusininFirebaseBridge> bridge = (Class<SusininFirebaseBridge>)NSClassFromString(@"SusininFirebaseAnalytics");
++    return [bridge configure];
++}
++
++void PoingGodotAdMob::firebase_log_event(String event, String json) {
++    Class<SusininFirebaseBridge> bridge = (Class<SusininFirebaseBridge>)NSClassFromString(@"SusininFirebaseAnalytics");
++    [bridge logEvent:[NSString stringWithUTF8String:event.utf8().get_data()]
++                json:[NSString stringWithUTF8String:json.utf8().get_data()]];
++}
++
  void PoingGodotAdMob::_bind_methods() {
++    ClassDB::bind_method(D_METHOD("firebase_analytics_ready"), &PoingGodotAdMob::firebase_analytics_ready);
++    ClassDB::bind_method(D_METHOD("firebase_log_event", "event", "json"), &PoingGodotAdMob::firebase_log_event);
 +    ClassDB::bind_method(D_METHOD("get_charging"), &PoingGodotAdMob::get_charging);
 +    ClassDB::bind_method(D_METHOD("share_image", "path"), &PoingGodotAdMob::share_image);
 +    ADD_SIGNAL(MethodInfo("on_tracking_answered", PropertyInfo(Variant::INT, "status")));

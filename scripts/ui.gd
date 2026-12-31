@@ -15,17 +15,23 @@ const PAPER := Color("f2f2f7")
 const BUBBLE := Color("e9e9eb")
 
 const BASE_FONT := preload("res://assets/fonts/NotoSansKR.ttf")
+const JAPANESE_FONT := "res://assets/fonts/NotoSansJP.ttf"
 
 static var _fonts := {}
 
 
 static func font(weight := 400) -> Font:
-	if not _fonts.has(weight):
+	var profile := GamePreferences.ui("meta.fontProfile")
+	var key := "%s:%d" % [profile, weight]
+	if not _fonts.has(key):
 		var face := FontVariation.new()
-		face.base_font = BASE_FONT
+		var japanese := profile == "jp_sans"
+		face.base_font = load(JAPANESE_FONT) if japanese else BASE_FONT
+		if japanese:
+			face.fallbacks = [BASE_FONT]
 		face.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
-		_fonts[weight] = face
-	return _fonts[weight]
+		_fonts[key] = face
+	return _fonts[key]
 
 
 static func measure(text: String, font_size: int, weight := 400, width := -1.0) -> Vector2:
@@ -204,13 +210,14 @@ static func fill_button(parent: Node, text: String, rect: Rect2, color: Color, a
 	return node
 
 
-static func avatar(parent: Node, who: String, center: Vector2, diameter: float) -> Control:
+static func avatar(parent: Node, who: String, center: Vector2, diameter: float, person_id := "") -> Control:
 	var node := blank(parent, Rect2(center - Vector2.ONE * diameter * 0.5, Vector2.ONE * diameter))
 	if CaseFile.current.portraits.has(who):
 		PhotoScene.make(node, CaseFile.current.portraits[who], Rect2(Vector2.ZERO, node.size)).radius = diameter * 0.5
 		return node
 	var known := not CaseFile.current.strangers.has(who)
-	var tone := Color("a5aab8") if not known else (Color("e58a6b") if who == "엄마" else Color("6d8fd6"))
+	var role: String = CaseFile.current.avatar_roles.get(person_id, "")
+	var tone := Color("a5aab8") if not known else (Color("e58a6b") if role == "family" else Color("6d8fd6"))
 	panel(node, Rect2(Vector2.ZERO, node.size), tone, diameter * 0.5)
 	if known:
 		label(node, who.substr(0, 1), Rect2(Vector2.ZERO, node.size), int(diameter * 0.44), Color.WHITE, 600, HORIZONTAL_ALIGNMENT_CENTER)

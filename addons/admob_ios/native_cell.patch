@@ -85,7 +85,7 @@ new file mode 100644
 index 00000000..a6af10da
 --- /dev/null
 +++ b/platforms/ios/src/ads/PoingGodotAdMobNativeCell.mm
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,71 @@
 +// Added by who-phone. A native ad drawn as one row of a list that Godot scrolls.
 +
 +#import "PoingGodotAdMobNativeCell.h"
@@ -138,12 +138,14 @@ index 00000000..a6af10da
 +void PoingGodotAdMobNativeCell::place(String slot, Rect2 row, Rect2 window, Dictionary style) {
 +    CGRect rowRect = CGRectMake(row.position.x, row.position.y, row.size.x, row.size.y);
 +    CGRect windowRect = CGRectMake(window.position.x, window.position.y, window.size.x, window.size.y);
++    String label = style.get("label", String::utf8("광고"));
 +    [cells[slot_name(slot)] placeRow:rowRect
 +                              window:windowRect
 +                                wide:(CGFloat)(double)style["wide"]
 +                               inset:(CGFloat)(double)style["inset"]
 +                              radius:(CGFloat)(double)style["radius"]
-+                                tint:(int)style["tint"]];
++                                tint:(int)style["tint"]
++                               label:slot_name(label)];
 +}
 +
 +void PoingGodotAdMobNativeCell::hide(String slot) {
@@ -174,7 +176,7 @@ index 00000000..cc44f53f
 +
 +- (instancetype)initWithSlot:(NSString *)slot;
 +- (void)loadWithAdUnitId:(NSString *)adUnitId;
-+- (void)placeRow:(CGRect)row window:(CGRect)window wide:(CGFloat)wide inset:(CGFloat)inset radius:(CGFloat)radius tint:(int)tint;
++- (void)placeRow:(CGRect)row window:(CGRect)window wide:(CGFloat)wide inset:(CGFloat)inset radius:(CGFloat)radius tint:(int)tint label:(NSString *)label;
 +- (void)hide;
 +- (void)drop;
 +
@@ -279,7 +281,7 @@ index 00000000..cc06c2b4
 +    }
 +}
 +
-+- (void)placeRow:(CGRect)row window:(CGRect)window wide:(CGFloat)wide inset:(CGFloat)inset radius:(CGFloat)radius tint:(int)tint {
++- (void)placeRow:(CGRect)row window:(CGRect)window wide:(CGFloat)wide inset:(CGFloat)inset radius:(CGFloat)radius tint:(int)tint label:(NSString *)label {
 +    if (_ad == nil || wide <= 0.0) {
 +        return;
 +    }
@@ -293,6 +295,7 @@ index 00000000..cc06c2b4
 +    if (_window == nil) {
 +        [self build];
 +    }
++    _badge.text = label;
 +    if (_window.superview != game) {
 +        [game addSubview:_window];
 +    }
@@ -339,7 +342,6 @@ index 00000000..cc06c2b4
 +    _name.textColor = colorOf(0x3c3c43);
 +
 +    _badge = [self label];
-+    _badge.text = @"광고";
 +    _badge.textAlignment = NSTextAlignmentCenter;
 +    _badge.textColor = colorOf(0x55555b);
 +    _badge.backgroundColor = colorOf(0xe4e4e9);

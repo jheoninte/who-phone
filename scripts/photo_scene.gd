@@ -7,17 +7,8 @@ const GRAIN := preload("res://assets/shaders/photo.gdshader")
 var kind := "":
 	set(value):
 		kind = value
-		var asset := value
-		match value:
-			"taxi_sister_capture":
-				asset = ""
-			"room_front_note":
-				asset = "room_desk"
-			"dorm_duty_log":
-				asset = "dorm_office"
-			"dorm_button_done":
-				asset = "dorm_button"
-		_texture = load("res://assets/photos/%s.jpg" % asset) if asset != "" else null
+		var path := asset_path(value, CaseFile.current)
+		_texture = load(path) if not path.is_empty() else null
 		queue_redraw()
 var gain := 1.0:
 	set(value):
@@ -50,6 +41,15 @@ func _init() -> void:
 	var grain := ShaderMaterial.new()
 	grain.shader = GRAIN
 	material = grain
+
+
+static func asset_path(scene: String, case: CaseFile) -> String:
+	if scene.is_empty() or scene == "taxi_sister_capture":
+		return ""
+	var asset: String = {"room_front_note": "room_desk", "dorm_duty_log": "dorm_office", "dorm_button_done": "dorm_button"}.get(scene, scene)
+	if case != null:
+		asset = case.photo_assets.get(asset, asset)
+	return "res://assets/photos/%s.jpg" % asset
 
 
 static func make(parent: Node, scene: String, rect: Rect2) -> PhotoScene:
@@ -91,12 +91,30 @@ func _draw() -> void:
 		var note := Rect2(size * Vector2(0.14, 0.58), size * Vector2(0.72, 0.24))
 		draw_rect(note, Color("f6e9b7"))
 		var text_size := maxi(4, int(note.size.x * 0.052))
-		draw_multiline_string(Ui.font(600), note.position + Vector2(text_size, text_size * 1.45), str(CaseFile.current.camera.get("caption", "")).replace("? 확인", "?\n확인"), HORIZONTAL_ALIGNMENT_LEFT, note.size.x - text_size * 2, text_size, -1, Color("343021"))
+		draw_multiline_string(Ui.font(600), note.position + Vector2(text_size, text_size * 1.45), tr(str(CaseFile.current.camera.get("caption", "")), "camera evidence caption"), HORIZONTAL_ALIGNMENT_LEFT, note.size.x - text_size * 2, text_size, -1, Color("343021"), TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
 	if kind == "dorm_duty_log":
 		_draw_duty_log(corner, shown / Vector2(720, 1280))
+	if CaseFile.current is AddresseeCase and CaseFile.current.edition_id == "jp":
+		_draw_addressee_ink(corner, zoom)
 	var plate := CaseFile.current.plate if CaseFile.current else {}
-	if plate.get("scene", "") == kind and EndingRecord.plate_name() != "":
-		_engrave(EndingRecord.plate_name(), plate["at"], corner, zoom)
+	if not plate.is_empty() and plate["scene"] == kind and EndingRecord.plate_name(CaseFile.current.edition_id) != "":
+		_engrave(EndingRecord.plate_name(CaseFile.current.edition_id), plate["at"], corner, zoom)
+
+
+func _draw_addressee_ink(corner: Vector2, zoom: float) -> void:
+	var lines := (CaseFile.current as AddresseeCase).photo_ink(kind)
+	if lines.is_empty():
+		return
+	if kind == "paper":
+		draw_set_transform(corner + Vector2(160, 441) * zoom, -0.227, Vector2.ONE * zoom)
+		for i in lines.size():
+			draw_string(Ui.font(500), Vector2(0, i * 44), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color("484237"))
+	else:
+		draw_set_transform(corner + Vector2(157, 263) * zoom, -0.02, Vector2.ONE * zoom)
+		draw_rect(Rect2(1, 3, 151, 41), Color(0.05, 0.05, 0.04, 0.22))
+		draw_rect(Rect2(0, 0, 151, 41), Color("cec5ab"))
+		draw_string(Ui.font(600), Vector2(10, 28), lines[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Color("423e33"))
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_duty_log(corner: Vector2, scale_to_photo: Vector2) -> void:
@@ -111,10 +129,11 @@ func _draw_duty_log(corner: Vector2, scale_to_photo: Vector2) -> void:
 ## The player's name, cut into the blank plate: a light lower edge under dark letters.
 func _engrave(text: String, at: Rect2, corner: Vector2, zoom: float) -> void:
 	var letters := Ui.font(600)
-	var tall := 60
+	var tall := mini(60, int(at.size.y * 0.72))
 	while tall > 18 and letters.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x > at.size.x - 28.0:
 		tall -= 2
 	draw_set_transform(corner, 0.0, Vector2.ONE * zoom)
 	var base := at.get_center().y + (letters.get_ascent(tall) - letters.get_descent(tall)) * 0.5
 	draw_string(letters, Vector2(at.position.x + 1.5, base + 2.0), text, HORIZONTAL_ALIGNMENT_CENTER, at.size.x, tall, Color(1.0, 0.82, 0.68, 0.4))
 	draw_string(letters, Vector2(at.position.x, base), text, HORIZONTAL_ALIGNMENT_CENTER, at.size.x, tall, Color(0.09, 0.04, 0.03, 0.94))
+	draw_set_transform(Vector2.ZERO)

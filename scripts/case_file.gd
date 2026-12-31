@@ -5,8 +5,14 @@ extends RefCounted
 ## The case whose phone is open. Screens read everything about the owner from here.
 static var current: CaseFile
 
+const STORY_IDS := {"addressee": "c1", "lost": "c2", "room": "c3", "dorm": "c4", "taxi": "c5"}
+
 var id := ""
 var save_name := ""
+var edition_id := "kr"
+var pilot_story := {}
+var locale_id := "ko"
+var photo_assets := {}
 var title := ""
 ## The short name the shop and the list know it by, when it differs from the title.
 var subtitle := ""
@@ -27,6 +33,7 @@ var morning_clock: Array = [2, 7, 0, 20]
 ## Optional fixed story battery readings, each [day, hour, minute, percent].
 var battery_timeline: Array = []
 var wallpaper := ""
+var device_visual := {}
 ## The home screen's own picture. Empty means the same one as the lock screen.
 var home_wallpaper := ""
 ## [title, when it was set] for the lock screen and the home screen, shown in the settings.
@@ -53,6 +60,7 @@ var call_results := {}
 var first_thread := ""
 var first_text := ""
 var caller := ""
+var caller_id := ""
 var call_lines: Array = []
 ## thread, accepted, declined
 var followup := {}
@@ -162,6 +170,7 @@ var previews := "잠금 해제 시"
 var device_name := ""
 ## Photos the owner gave to people, as name -> scene. Everyone else gets an initial.
 var portraits := {}
+var avatar_roles := {"mom": "family", "minjae": "family"}
 ## Shown after an ending: name, role, text, scene, needs ("any", "morning" or an ending id), and
 ## later (changes for later endings), tally (adds the player's numbers) and next (a case id).
 var people: Array = []
@@ -179,24 +188,27 @@ var pockets := {}
 func pocket_entry(entry_id: String) -> Dictionary:
 	for day in pockets.get("browser", {}).get("days", []):
 		for entry in day["entries"]:
-			if entry["id"] == entry_id:
-				return entry.merged({"app": "방문 기록", "record": "%s %s 검색\n%s" % [day["day"], entry["time"], entry["hits"][0][0]]})
+			if entry["id"] == entry_id and entry.get("shareable", true):
+				return entry.merged({"app": "방문 기록", "app_id": "browser", "record": "%s %s 검색\n%s" % [day["day"], entry["time"], entry["hits"][0][0]]})
 	for post in pockets.get("feed", {}).get("posts", []):
 		if post["id"] == entry_id:
-			return post.merged({"app": "피드", "record": "%s\n%s: %s" % [post["text"], post["comments"][0][0], post["comments"][0][1]] if not post["comments"].is_empty() else post["text"]})
+			return post.merged({"app": "피드", "app_id": "feed", "record": "%s\n%s: %s" % [post["text"], post["comments"][0][0], post["comments"][0][1]] if not post["comments"].is_empty() else post["text"]})
 	for memo in pockets.get("voice", {}).get("memos", []):
 		if memo["id"] == entry_id:
-			return memo.merged({"app": "음성 메모", "record": "%s\n%s" % [memo["when"], "\n".join(memo["lines"].map(func(line: Array) -> String: return str(line[1])))]})
-	for kept: Dictionary in pockets.values():
+			return memo.merged({"app": "음성 메모", "app_id": "voice", "record": "%s\n%s" % [memo["when"], "\n".join(memo["lines"].map(func(line: Array) -> String: return str(line[1])))]})
+	for app_id in pockets:
+		var kept: Dictionary = pockets[app_id]
 		if kept.get("records", {}).has(entry_id):
-			return kept["records"][entry_id].merged({"app": kept["title"]})
+			return kept["records"][entry_id].merged({"app": kept["title"], "app_id": app_id})
 	return {}
 
 
 func pocket_entry_ids() -> Array:
 	var ids: Array = []
 	for day in pockets.get("browser", {}).get("days", []):
-		ids.append_array(day["entries"].map(func(entry: Dictionary) -> String: return entry["id"]))
+		for entry: Dictionary in day["entries"]:
+			if entry.get("shareable", true):
+				ids.append(entry["id"])
 	for kept: Array in [["feed", "posts"], ["voice", "memos"]]:
 		ids.append_array(pockets.get(kept[0], {}).get(kept[1], []).map(func(entry: Dictionary) -> String: return entry["id"]))
 	for kept: Dictionary in pockets.values():
@@ -300,6 +312,11 @@ func ending_ids() -> PackedStringArray:
 		for reply in moments[moment]["replies"]:
 			ids.append(ending_of(reply))
 	return ids
+
+
+static func localized(key: String, fallback: String) -> String:
+	var translated := TranslationServer.translate(key)
+	return fallback if translated == key else str(translated)
 
 
 static func ending_of(reply: Dictionary) -> String:

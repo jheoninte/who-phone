@@ -103,8 +103,11 @@ body {
     window.gtag = function () { dataLayer.push(arguments); };
     gtag('js', new Date());
     gtag('config', id, { send_page_view: true });
-    window.susininEvent = function (name, caseId, detail) {
-      gtag('event', name, { case_id: caseId || '', detail: detail || '' });
+    window.susininEvent = function (name, params, detail) {
+      var payload = typeof params === 'object' && params !== null ? params : {
+        case_id: params || '', detail: detail || ''
+      };
+      gtag('event', name, payload);
     };
   })('G-90FW6N4S52');
 </script>

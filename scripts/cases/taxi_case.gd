@@ -18,31 +18,31 @@ const JIAN_LINES := [
 	"망원 쪽에서 전화 왔으면 절대 주지 마세요. 그 여자가 훔친 겁니다.",
 	"아저씨, 검은 후드 코트 입고 있었어요. 제발 여기로 돌려주세요.",
 ]
-const SAFE_REPLY := {"label": "네, 금방 가겠습니다.", "answer": "그래요. 열어 보지는 마세요.", "stays": true}
-const NAME_REPLY := {"label": "기록에는 임지안입니다. 머리는요?", "answer": "언니 명의로 쓴 폰이라 그래요. 저는 단발이고, 망원 오피스텔에 혼자 살아요. 확인만 하지 말고 빨리 오세요.", "caught_name": true, "stays": true}
-const DROP_REPLY := {"label": "손님은 합정에서 내렸습니다.", "answer": "중간에 잠깐 내렸다가 걸어왔어요. 폰 화면만 끄고 계세요. 2분이면 나갈게요.", "caught_drop": true, "stays": true}
-const EXPOSE_REPLY := {"label": "임도경 씨죠? 하린이 아니에요.", "answer": "보셨네요. 하린 아니에요. 지안이 언니예요. 그 안에 집안일이 다 들어 있어요. 지금 내려가고 있으니 거기 서 계세요.", "expose": true, "stays": true}
+const SAFE_REPLY := {"choice_id": "c5_reply_opt_safe_pickup", "label": "네, 금방 가겠습니다.", "answer": "그래요. 열어 보지는 마세요.", "stays": true}
+const NAME_REPLY := {"choice_id": "c5_reply_opt_02", "label": "기록에는 임지안입니다. 머리는요?", "answer": "언니 명의로 쓴 폰이라 그래요. 저는 단발이고, 망원 오피스텔에 혼자 살아요. 확인만 하지 말고 빨리 오세요.", "caught_name": true, "stays": true}
+const DROP_REPLY := {"choice_id": "c5_reply_opt_03", "label": "손님은 합정에서 내렸습니다.", "answer": "중간에 잠깐 내렸다가 걸어왔어요. 폰 화면만 끄고 계세요. 2분이면 나갈게요.", "caught_drop": true, "stays": true}
+const EXPOSE_REPLY := {"choice_id": "c5_reply_opt_04", "label": "임도경 씨죠? 하린이 아니에요.", "answer": "보셨네요. 하린 아니에요. 지안이 언니예요. 그 안에 집안일이 다 들어 있어요. 지금 내려가고 있으니 거기 서 계세요.", "expose": true, "stays": true}
 const SAW_HIDDEN := "그 사진은 보지 마세요. 폰은 잠근 채로 두세요."
 const SAW_CHAT := "그 대화는 지운 줄 알았어요. 열지 말았어야 해요."
 const SAW_NOTE := "그 메모는 집안일이에요. 폰을 가져오세요. 거기 서 계세요."
 const FIRST_JIAN := "아저씨 이 문자 보시죠"
 const HERE := "아저씨, 저쪽 골목 비상등 켜진 택시 맞죠? 그 여자 말 듣지 마세요. 3분이면 갑니다."
 const HERE_REPLIES := [
-	{"label": "메모를 보고 다시 연락드릴게요.", "answer": "그 메모까지 봤으면 망원 쪽에는 주지 마세요.", "waits": 3},
-	{"label": "경찰이 오기 전에는 못 드려요.", "answer": "경찰이요? 저는 폰만 받으러 가는 거예요.", "waits": -2},
+	{"choice_id": "c5_reply_opt_read_note", "label": "메모를 읽었어요.", "answer": "그럼 제가 왜 폰을 두고 내렸는지 아시겠네요. 망원 쪽에는 주지 마세요.", "waits": 3},
+	{"choice_id": "c5_reply_opt_wait_for_police", "label": "경찰이 오기 전에는 못 드려요.", "answer": "경찰이요? 저는 폰만 받으러 가는 거예요.", "waits": -2},
 ]
 const READ_NO_ANSWER := "읽고도 답이 없네요. 아직 합정 쪽에 있어요."
 const SECOND_CALL := ["아저씨, 제 폰이에요.", "망원에서 온 전화는 받지 마세요.", "저는 합정에 있어요."]
 const SECOND_DECLINED := "안 받으셔도 돼요. 그거 제 폰이에요. 망원에서 온 전화는 받지 마세요. 저는 아직 합정에 있어요."
 const SECOND_CUT := "끊으셨네요. 그거 제 폰이에요. 저는 합정에 있어요. 망원에는 주지 마세요."
-const SECOND_TAKEN := "기사님이 아니네요. 그 폰, 망원에는 주지 마세요."
+const SECOND_TAKEN := "기사님, 저는 합정에 있어요. 그 폰은 망원에 주지 마세요."
 const SISTER_WAIT := "기사님, 지금 어디세요? 망원 골목으로 오고 계시죠? 안 보여서요."
 const SISTER_WAIT_READ := "읽고 계신 거 알아요. 폰 화면만 끄고 와 주세요."
 const SISTER_CLOSE := "움직이지 마세요. 300m 앞입니다. 폰 그대로 건네시면 돈은 말씀하신 대로 드립니다."
 const MORNING_PUSH := "아침이에요. 그 폰, 아직 차에 있죠. 상수동 소식은 보셨나요."
 
 
-func _init() -> void:
+func _init(edition := "kr") -> void:
 	id = "taxi"
 	save_name = "case_taxi.save"
 	title = "방금 내린 손님입니다"
@@ -80,11 +80,12 @@ func _init() -> void:
 		{"name": "010-****-7741", "thread": "sister"},
 		{"name": "010-****-9012", "thread": "unknown"},
 	]
-	call_results = {"정하린": "응답 없음", "010-****-7741": "통화 중", "010-****-9012": "통화 중"}
+	call_results = {"sister": "busy", "unknown": "busy"}
 
 	first_thread = "unknown"
 	first_text = "아저씨 이 문자 보시죠"
 	caller = "010-****-7741"
+	caller_id = "sister"
 	call_lines = [
 		"(나) 여보세요. 택시 기사입니다. 손님이 폰을 두고 내리셔서요.",
 		"…기사님. 방금 망원동에서 내린 손님인데요.",
@@ -103,14 +104,14 @@ func _init() -> void:
 	inquiry = {"morning": {"thread": "detective", "steps": [_cabin_question(), _voicemail_question()]}}
 	moments = {
 		"night": {"thread": "sister", "question": "기사님, 지금 어디세요? 폰은 언제 받을 수 있을까요?", "replies": [
-			{"label": "언니분께 드릴게요.", "answer": "고마워요. 폰 그대로 가져와 주세요.", "ending": "taxi_dokyeong"},
-			{"label": "지구대에 맡길게요.", "answer": "경찰이요? 그 폰은 집 일이에요.", "ending": "taxi_police"},
-			{"label": "합정으로 돌아갈게요.", "answer": "", "ending": "taxi_keep"},
+			{"choice_id": "c5_night_opt_taxi_dokyeong", "label": "언니분께 드릴게요.", "answer": "고마워요. 폰 그대로 가져와 주세요.", "ending": "taxi_dokyeong"},
+			{"choice_id": "c5_night_opt_taxi_police", "label": "지구대에 맡길게요.", "answer": "경찰이요? 그 폰은 집 일이에요.", "ending": "taxi_police"},
+			{"choice_id": "c5_night_opt_taxi_keep", "label": "합정으로 돌아갈게요.", "answer": "", "ending": "taxi_keep"},
 		]},
 		"morning": {"thread": "detective", "question": "어디로 모실까?", "replies": [
-			{"label": "제가 대신 말할게요.", "answer": "", "morning": "taxi_morning_dokyeong"},
-			{"label": "집 앞까지 모실게요.", "answer": "", "morning": "taxi_morning_jian"},
-			{"label": "가시던 곳까지 갈게요.", "answer": "", "morning": "taxi_morning_dark"},
+			{"choice_id": "c5_morning_opt_taxi_morning_dokyeong", "label": "제가 대신 말할게요.", "answer": "", "morning": "taxi_morning_dokyeong"},
+			{"choice_id": "c5_morning_opt_taxi_morning_jian", "label": "집 앞까지 모실게요.", "answer": "", "morning": "taxi_morning_jian"},
+			{"choice_id": "c5_morning_opt_taxi_morning_dark", "label": "가시던 곳까지 갈게요.", "answer": "", "morning": "taxi_morning_dark"},
 		]},
 	}
 	epilogue = {
@@ -162,17 +163,20 @@ func _init() -> void:
 	location = {"on": true, "rows": [{"title": "위치 서비스"}, {"title": "나의 찾기", "value": "켬"}, {"title": "임도경", "value": "공유 중"}], "footer": "00:42에 상수동 오피스텔 인근에 있었고, 마지막 위치는 합정입니다. 망원 도착은 남아 있지 않습니다."}
 	account = "jian.lim@메일 · 클라우드"
 	storage = "128GB 중 88GB 사용"
-	extras = ["voicemail", "music", "health", "calendar", "news"]
+	extras = ["voicemail", "music", "health", "calendar", "news", "browser", "clock"]
 	everyday = ["bank", "market", "delivery", "transit", "lighting"]
 	life = []
+	var case_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/lifestyle/taxi.json"))
+	device_visual = case_data.get("deviceVisual", {})
+	var life_config: Dictionary = case_data["lifestyleApps"]
 	pockets = {
-		"market": {"title": "중고마켓", "rows": [["필름 카메라 · 450,000원", "12월 16일 판매 완료 · 급전이라 조금 내렸습니다"]]},
-		"delivery": {"title": "택배", "rows": [["달 모양 전구 (건전지형)", "12월 21일 13:02 배송 완료 · 문 앞 보관"]]},
+		"market": life_config["fleamarket"].merged({"title": life_config["fleamarket"]["appName"], "locale_id": locale_id}),
+		"delivery": life_config["parcel"].merged({"title": life_config["parcel"]["appName"]}),
 		"transit": {"title": "교통", "rows": [["연희동 소극장 → 망원역", "12월 22일 21:40 하차 · 버스"]]},
-		"lighting": {"title": "조명 타이머", "rows": [["「받는 사람 없음」 리허설", "12월 21일 · 23큐 · 마지막 암전 3초"]]},
+		"lighting": life_config["lightingTimer"].merged({"title": life_config["lightingTimer"]["appName"]}),
 		"voicemail": {"title": "음성 메시지", "records": {
-			"voicemail:night": {"title": "하린의 음성 메시지", "record": "02:24 · 14초\n" + VOICEMAIL_OPEN + "\n" + VOICEMAIL_NIGHT},
-			"voicemail:clear": {"title": "하린의 음성 메시지 · 다시 듣기", "record": "02:24 · 14초\n" + VOICEMAIL_OPEN + "\n" + VOICEMAIL_CLEAR},
+			"c5_ev_voicemail_night": {"title": "하린의 음성 메시지", "record": "02:24 · 14초\n" + VOICEMAIL_OPEN + "\n" + VOICEMAIL_NIGHT},
+			"c5_ev_voicemail_clear": {"title": "하린의 음성 메시지 · 다시 듣기", "record": "02:24 · 14초\n" + VOICEMAIL_OPEN + "\n" + VOICEMAIL_CLEAR},
 		}},
 		"screen_wake": {"title": "설정", "records": {
 			"phone:wake": {"title": "화면 켜짐 기록", "record": "02:21 도경의 문자\n02:24 하린의 전화\n02:29 도경의 문자\n02:34 도경의 문자\n02:35 화면 사용 · 약 5분"},
@@ -193,13 +197,108 @@ func _init() -> void:
 	}
 
 
+	var browser_history: Array = case_data.get("browser", [])
+	if edition == "jp":
+		var jp_data := preload("res://scripts/cases/japanese_case_apps.gd").load_pilot(self)
+		browser_history = jp_data.get("browser", [])
+		var voices: Dictionary = pilot_story["voicemailRecords"]
+		for variant in ["night", "clear"]:
+			var voice: Dictionary = voices[variant]
+			var record: Dictionary = pockets["voicemail"]["records"][voice["evidenceId"]]
+			record["title"] = "凛の留守番電話" + ("・聞き直し" if variant == "clear" else "")
+			record["record"] = "02:24 · 14秒\n%s\n%s" % [voices["opening"], voice["subtitle"]]
+		inquiry["morning"]["steps"][1]["near"]["c5_ev_voicemail_night"] = voices["night"]["morningRejectReply"]
+	_fill_phone_apps(edition == "jp", browser_history)
+	var market: Dictionary = pockets["market"]
+	market["records"] = {}
+	for listing: Dictionary in market["listings"]:
+		var evidence: Dictionary = listing.get("evidence", {})
+		if not evidence.get("unlockOnView", false):
+			continue
+		var prices: Array = listing.get("priceHistory", [listing["price"]]).map(func(price: int) -> String:
+			return LifeApp.won(price, false, market["currencyCode"]))
+		market["records"][evidence["evidenceId"]] = {
+			"title": evidence["shareLabel"],
+			"record": "%s · %s\n%s\n%s" % [LifeApp.display_date(listing["date_parts"], false, locale_id),
+				listing["statusLabel"], listing["title"], " → ".join(prices)],
+			"replies": evidence["replies"],
+		}
+
+
+func _fill_phone_apps(japanese: bool, browser_history: Array) -> void:
+	var health: Dictionary = pockets["health"]
+	health["charts"] = [{"title": "今夜の心拍数" if japanese else "오늘 밤 심박수", "labels": ["01:21"], "bars": [132], "unit": " bpm", "line": true}]
+	if japanese:
+		health["stats"] = [["心拍数", "01:21 · 132"], ["歩数", "01:54以降は少なめ"], ["睡眠", "記録なし"]]
+		health["rows"] = [["今夜", "01:21以降、心拍数が高い状態が続いています。"]]
+		health["footer"] = "最近の記録はこの端末に保存されています。"
+	var music: Dictionary = pockets["music"]
+	var night_list := "夜の運転" if japanese else "밤 운전"
+	var morning_list := "朝" if japanese else "아침"
+	var bus := "夜のバス" if japanese else "밤 버스"
+	var window := "窓辺の席" if japanese else "창가 자리"
+	music.merge({
+		"now": "夜を走る" if japanese else "밤 운전", "detail": night_list, "songs": {bus: "night_bus", window: "window_seat"},
+		"covers": {night_list: "taxi_wallpaper", morning_list: "life_dk_cafe"},
+		"rows": [[night_list, "4曲" if japanese else "재생 목록 · 4곡", "%s\n%s\n%s" % [
+			"夜を走る" if japanese else "밤 운전", bus, "ワイパーの跡\n閉店のあと" if japanese else "와이퍼 자국\n셋업 끝나고"]],
+			[morning_list, "3曲" if japanese else "재생 목록 · 3곡", "%s\n%s" % [
+				window, "湯気の向こう\n最初の青信号" if japanese else "커피 김 너머\n첫 파란불"]]],
+		"played_at": {night_list: "01:46"}, "footer": "",
+	}, true)
+	pockets["news"]["rows"] = [
+		["天気", "都内では明け方まで雨", "深夜は西側の住宅街でも雨が続きます。朝の通勤時間帯は橋の手前や横断歩道で滑らないよう注意してください。"] if japanese else
+			["날씨", "마포구, 새벽까지 비", "새벽까지 가는 비가 이어집니다. 해 뜨기 전에는 한강 쪽에서 바람이 강해 빗길 보행에 주의해야 합니다."],
+		["交通", "住宅街の生活道路、雨で徐行", "夜間は住宅街の路面が見えづらくなっています。歩行者が多い通りでは速度を落としてください。"] if japanese else
+			["교통", "합정 이면도로, 빗길 서행", "비가 온 뒤 좁은 생활도로의 시야가 나빠졌습니다. 야간 운행 차량은 골목 입구와 횡단보도에서 서행해 주세요."],
+		["地域", "早朝の搬入が一部遅れる見通し", "雨による荷物の積み替えで、商店街の朝の搬入が一部遅れる見通しです。開店時間の変更は各店舗が案内します。"] if japanese else
+			["지역", "망원시장 새벽 배송 지연", "비를 피해 하역 장소를 옮기면서 일부 가게의 식재료 반입이 늦어집니다. 영업 시작 시각은 각 점포에서 안내합니다."],
+		["舞台", "朗読劇『宛先のない手紙』に当日席", "年末の朗読劇で、当日のキャンセル分だけを受付で案内します。開場までの待ち時間は建物内の案内に従ってください。"] if japanese else
+			["문화", "낭독극 「받는 사람 없음」 취소표 현장 안내", "연희동 소극장이 연말 낭독극의 당일 취소표를 안내합니다. 현장 대기는 공연장 안에서 시작하며 좌석이 생기는 순서대로 입장합니다."],
+		["暮らし", "冷え込みを受け、学生寮が防寒対策を案内", "都内の学生寮で共有部の防寒対策を呼びかけています。不具合に気づいた場合は夜間の窓口へ。"] if japanese else
+			["생활", "대학 생활관, 한파 대비 시설 점검", "서울 시내 일부 생활관이 공용 복도와 외부 계단을 점검합니다. 야간에는 결빙 구역 출입을 피하라고 안내했습니다."],
+	]
+	if japanese:
+		pockets["news"]["footer"] = "登録地域は東京都です。"
+	var topics := [
+		["個人再生の相談に必要なもの", "暮らしの相談室", "毎月の収入と支出をメモしておくと、初回の相談が進めやすくなります。"] if japanese else
+			["개인회생 첫 상담 준비물", "생활 상담 게시판", "월 수입과 고정 지출부터 적어두면 첫 상담 때 설명하기 편합니다."],
+		["中古レンズ 売却相場", "中古機材の価格メモ", "箱がない場合でも、動作とレンズの状態が分かる写真を添えると比較しやすくなります。"] if japanese else
+			["중고 렌즈 판매 시세", "중고 장비 시세 게시판", "박스가 없으면 렌즈 상태와 작동 여부를 먼저 적어 두세요."],
+		["深夜 コインランドリー 営業時間", "深夜営業の確認", "営業時間は店舗ごとに異なります。出かける前にお店の案内を確認してください。"] if japanese else
+			["심야 무인 빨래방 영업시간", "동네 생활 정보", "무인으로 운영해도 자정에 문을 닫는 곳이 있습니다. 출발 전에 영업시간을 확인하세요."],
+	]
+	var entries: Array = []
+	for i in topics.size():
+		var topic: Array = topics[i]
+		entries.append({"id": "web:taxi_%s" % ["budget", "lens", "laundry"][i],
+			"time": ["18:42", "16:15", "14:18"][i], "title": topic[0], "hits": [[topic[1], topic[2]]]})
+	pockets["browser"] = {"title": "ブラウザ" if japanese else "브라우저",
+		"days": [{"day": LifeApp.display_date({"month": 12, "day": 22}, false, locale_id), "entries": entries}],
+		"open_tabs": [entries[0]["id"], entries[1]["id"], entries[2]["id"]], "bookmarks": [entries[1]["id"]],
+		"draft_query": "コインランドリー 乾燥だけ" if japanese else "빨래방 건조기만"}
+	for search: Dictionary in browser_history:
+		var date := LifeApp.display_date(search["date_parts"], false, locale_id)
+		pockets["browser"]["days"].append({"day": date, "entries": [{
+			"id": search["id"], "title": search["query"], "time": LifeApp.display_time(search["minutes"]),
+			"shareable": false, "hits": [[search["query"], search["snippet"]]],
+		}]})
+	pockets["clock"] = {"title": "アラーム" if japanese else "알람", "footer": "", "alarms": [
+		{"half": "PM" if japanese else "오후", "time": "7:30", "time_minutes": 1170,
+			"name": "劇場入り" if japanese else "극장 콜타임", "when": "公演日" if japanese else "공연일", "on": false},
+		{"half": "AM" if japanese else "오전", "time": "8:10", "time_minutes": 490,
+			"name": "姪の登園を確認" if japanese else "이서 등원 확인", "when": "平日" if japanese else "월~금", "on": false},
+	]}
+
+
 func _cabin_question() -> Dictionary:
 	return {
 		"ask": "폰이 그 택시에 있었다는 건 압니다. 사람이 타고 있었다는 건 뭐로 압니까?",
+		"step_id": "c5_morning_s1",
 		"choices": [
-			{"label": "택시 앱 기록이요.", "answer": "택시 앱에는 망원동에서 내렸다고 나옵니다. 기사님이 내려 준 곳과 다르고요."},
-			{"label": "실내 블랙박스요.", "answer": "얼굴과 어젯밤 시각이 함께 나오는 화면을 보내 주십시오.", "right": true},
-			{"label": "제가 기억합니다.", "answer": "믿습니다. 그런데 기억은 서류에 못 붙입니다."},
+			{"choice_id": "c5_morning_s1_opt_ride_app", "label": "택시 앱 기록이요.", "answer": "택시 앱에는 망원동에서 내렸다고 나옵니다. 기사님이 내려 준 곳과 다르고요."},
+			{"choice_id": "c5_morning_s1_opt_cabin_camera", "label": "실내 블랙박스요.", "answer": "얼굴과 어젯밤 시각이 함께 나오는 화면을 보내 주십시오.", "right": true},
+			{"choice_id": "c5_morning_s1_opt_my_memory", "label": "제가 기억합니다.", "answer": "믿습니다. 그런데 기억은 서류에 못 붙입니다."},
 		],
 		"proof": ["driver:aligned"],
 		"near": {
@@ -217,13 +316,14 @@ func _cabin_question() -> Dictionary:
 func _voicemail_question() -> Dictionary:
 	return {
 		"ask": "그럼 그 시각에, 402호에는 누가 있었습니까?",
+		"step_id": "c5_morning_s2",
 		"choices": [
-			{"label": "하린 씨 혼자요.", "answer": "아래층에서는 큰 소리가 나기 전에 말소리를 들었다고 합니다. 혼자는 아니었습니다."},
-			{"label": "임도경 씨요.", "answer": "본인은 3시가 넘어서 갔고 그때는 이미 늦었다고 했습니다. 그 전에 402호에 있었다는 기록이 있습니까?", "right": true},
-			{"label": "아래층 사람이요.", "answer": "신고해 주신 분입니다. 올라가지는 않았습니다."},
+			{"choice_id": "c5_morning_s2_opt_harin_alone", "label": "하린 씨 혼자요.", "answer": "아래층에서는 큰 소리가 나기 전에 말소리를 들었다고 합니다. 혼자는 아니었습니다."},
+			{"choice_id": "c5_morning_s2_opt_dokyeong", "label": "임도경 씨요.", "answer": "본인은 3시가 넘어서 갔고 그때는 이미 늦었다고 했습니다. 그 전에 402호에 있었다는 기록이 있습니까?", "right": true},
+			{"choice_id": "c5_morning_s2_opt_downstairs", "label": "아래층 사람이요.", "answer": "신고해 주신 분입니다. 올라가지는 않았습니다."},
 		],
-		"proof": ["voicemail:clear"],
-		"near": {"voicemail:night": "끝부분이 안 들립니다. 조용한 데서 다시 들어 보시죠.",
+		"proof": ["c5_ev_voicemail_clear"],
+		"near": {"c5_ev_voicemail_night": "끝부분이 안 들립니다. 조용한 데서 다시 들어 보시죠.",
 			"talk:sister": "가서 봤다고는 했네요. 본인 말로는 3시가 넘어서랍니다. 시각이 나오는 게 필요합니다."},
 		"done": "‘언니야. 문 열어.’ …2시 24분. 정하린 씨는 살아 있었고, 문밖에 임도경 씨가 있었습니다.",
 		"weak": "그 시각에 402호에 누가 있었는지 확인할 수 있는 기록이 필요합니다.",
@@ -310,7 +410,7 @@ func threads() -> Array:
 			"unread": false,
 			"messages": [],
 			"replies": [
-				{"label": "누구세요?", "answer": "임지안이에요. 기사님이 합정에서 내려 준 사람이에요. 폰은 제가 두고 내린 거예요.", "named": true, "stays": true},
+				{"choice_id": "c5_reply_opt_13", "label": "누구세요?", "answer": "임지안이에요. 기사님이 합정에서 내려 준 사람이에요. 폰은 제가 두고 내린 거예요.", "named": true, "stays": true},
 			],
 		},
 	]
@@ -318,13 +418,13 @@ func threads() -> Array:
 
 func calls() -> Array:
 	return [
-		{"name": "언니", "kind": "부재중", "time": "02:44", "day": 23, "count": 1},
-		{"name": "언니", "kind": "부재중", "time": "02:42", "day": 23, "count": 1},
-		{"name": "하린", "kind": "부재중", "time": "02:24", "day": 23, "count": 1, "long": "음성 메시지 14초"},
-		{"name": "119", "kind": "발신", "time": "02:12", "day": 23, "count": 1, "long": "연결 안 됨 · 0초"},
-		{"name": "언니", "kind": "발신", "time": "22:15", "day": 22, "count": 1, "long": "1분 4초"},
-		{"name": "오세라 감독님", "kind": "수신", "time": "15:20", "day": 20, "count": 1, "long": "3분 5초"},
-		{"name": "하린", "kind": "수신", "time": "13:04", "day": 20, "count": 1, "long": "3분 12초"},
+		{"name": "언니", "person_id": "sister", "kind": "missed", "time": "02:44", "day": 23, "count": 1},
+		{"name": "언니", "person_id": "sister", "kind": "missed", "time": "02:42", "day": 23, "count": 1},
+		{"name": "하린", "person_id": "harin", "kind": "missed", "time": "02:24", "day": 23, "count": 1, "long": "음성 메시지 14초"},
+		{"name": "119", "kind": "outgoing", "time": "02:12", "day": 23, "count": 1, "long": "연결 안 됨 · 0초"},
+		{"name": "언니", "person_id": "sister", "kind": "outgoing", "time": "22:15", "day": 22, "count": 1, "long": "1분 4초"},
+		{"name": "오세라 감독님", "kind": "incoming", "time": "15:20", "day": 20, "count": 1, "long": "3분 5초"},
+		{"name": "하린", "person_id": "harin", "kind": "incoming", "time": "13:04", "day": 20, "count": 1, "long": "3분 12초"},
 	]
 
 
@@ -362,19 +462,19 @@ func deleted_photos() -> Array:
 
 func notes() -> Array:
 	return [
-		{"id": "leave", "title": "내린 뒤에", "when": "12월 23일 02:38", "locked": true,
+		{"id": "leave", "title": "내린 뒤에", "when": "12월 23일 02:38", "month": 12, "day": 23, "locked": true,
 			"body": "이걸 읽는 분께.\n\n저는 임지안입니다. 오늘 새벽 2시 9분에 상수동 402호에서 제가 정하린을 죽였습니다.\n\n가방을 서로 당기다가 제가 놓았습니다. 하린이가 책상에 부딪혔고, 숨을 안 쉬었습니다.\n\n119를 누르다가 언니한테 먼저 연락했습니다. 언니가 간호사라서요. 언니가 가서 봤는데 이미 늦었다고 했습니다.\n\n언니는 아무 잘못이 없습니다. 하린이는 나쁜 말을 한 적이 없습니다. 이틀만 기다려 달라고 한 제가 나쁩니다.\n\n이 폰은 경찰에 주세요. 저도 곧 가겠습니다."},
 		{
 			"id": "home",
 			"title": "귀가",
-			"when": "12월 22일 22:42",
+			"when": "12월 22일 22:42", "month": 12, "day": 22,
 			"locked": false,
 			"body": "원본 받기 전에는 집에 가지 말 것.\n위치는 켜 둔다.",
 		},
 		{
 			"id": "debt",
 			"title": "추심",
-			"when": "12월 21일 15:10",
+			"when": "12월 21일 15:10", "month": 12, "day": 21,
 			"locked": false,
 			"body": "12월 24일 강제추심.\n미납 원리금 24,180,000원.",
 		},
@@ -422,15 +522,15 @@ func places() -> Array:
 
 func mails() -> Array:
 	return [
-		{"id": "insurance", "from": "다온손해보험", "subject": "사고 접수 확인", "time": "09월 22일 09:30", "locked": false,
+		{"id": "insurance", "from": "다온손해보험", "subject": "사고 접수 확인", "time": "09월 22일 09:30", "sort_minutes": 446970, "locked": false,
 			"body": "사고 일시: 9월 22일 01:40\n장소: 서교동 이면도로\n신고 운전자: 임지안\n진술서에 기재된 운전자 이름으로 접수했습니다."},
-		{"id": "repair", "from": "한길공업사", "subject": "수리 접수증", "time": "09월 24일 11:20", "locked": false,
+		{"id": "repair", "from": "한길공업사", "subject": "수리 접수증", "time": "09월 24일 11:20", "sort_minutes": 449960, "locked": false,
 			"body": "고객명: 임도경\n연락처: 010-****-7741\n접수: 정하린\n내용: 앞 범퍼, 오른쪽 전조등 교체\n요청: 블랙박스 떼어서 폐기\n\n추석 연휴라 부품은 다음 주에 들어옵니다.\n소개해 주신 임지안 님께도 함께 보내 드립니다. 다음에 오시면 커피 살게. (이건 회사 말고 내가)"},
 		{
 			"id": "debt",
 			"from": "캐피탈 채권관리팀",
 			"subject": "[최종 독촉] 09/22 합의금 대납 대출금 미납 안내",
-			"time": "12월 21일 14:30",
+			"time": "12월 21일 14:30", "sort_minutes": 584070,
 			"locked": false,
 			"body": "임지안님, 상환 기한 경과로 오는 12월 24일 강제추심 절차가 예정되어 있습니다.\n미납 원리금: 24,180,000원",
 		},
@@ -438,7 +538,7 @@ func mails() -> Array:
 			"id": "ride",
 			"from": "택시 호출",
 			"subject": "승차 안내",
-			"time": "12월 23일 02:18",
+			"time": "12월 23일 02:18", "sort_minutes": 586218,
 			"locked": false,
 			"body": "02:18 승차.\n상수–합정 인근에서 탔고, 목적지는 망원동입니다.\n선결제가 완료되었습니다.",
 		},
@@ -446,7 +546,7 @@ func mails() -> Array:
 			"id": "fare",
 			"from": "택시 호출",
 			"subject": "하차 영수증",
-			"time": "12월 23일 02:41",
+			"time": "12월 23일 02:41", "sort_minutes": 586241,
 			"locked": false,
 			"body": "완료 시각 02:41\n완료 장소 망원동\n위치 기록의 마지막 지점은 합정입니다.",
 		},
@@ -499,15 +599,27 @@ func morning_mail() -> Dictionary:
 		"id": "morning",
 		"from": "마포 소식",
 		"subject": "상수동 402호",
-		"time": "12월 24일 09:12",
+		"time": "12월 24일 09:12", "sort_minutes": 588072,
 		"locked": false,
 		"body": "12월 24일 아침, 마포구 상수동 오피스텔 402호에서 20대 여성이 숨진 채 발견되었습니다.\n경찰은 출입 기록을 확보했습니다.\n\n같은 밤 호출은 02:41에 망원 완료로 처리되었지만, 위치 기록의 마지막 지점은 합정입니다.",
 	}
 
 
 func reaction(tid: String, item: String, run: CaseRuntime, again: bool) -> Dictionary:
+	if tid == "detective":
+		if again:
+			return {"answer": "같은 자료는 한 번만 기록해 두겠습니다."}
+		if item == "sister_capture":
+			return {"answer": "정하린 씨가 왜 원본을 안 줬는지는 알겠습니다."}
+		return {"answer": "자료 받았습니다. 확인해 보겠습니다."}
+	if run.morning:
+		return {}
 	if again:
 		return {"answer": _again(tid)}
+	var market_record: Dictionary = pockets["market"]["records"].get(item, {})
+	var market_reply: String = market_record.get("replies", {}).get(tid, "")
+	if not market_reply.is_empty():
+		return {"answer": market_reply}
 	var said := _said(tid, item)
 	if said == "":
 		return {"answer": _brush(tid)}
@@ -539,11 +651,11 @@ func _said(tid: String, item: String) -> String:
 	var lines := {
 		"sister": {
 			"mirror": "뒷길이 비어 있다고요. 폰만 가져다 주세요.",
-			"face": "그 사진은 지안이 거예요. 폰만 주세요.",
+			"face": "하린이 사진이네요. 폰만 가져다 주세요.",
 			"bath": "칫솔이 두 개라고요. 그건 집안일이에요.",
 			"room": "그 방은 보지 마세요. 폰을 가져오세요.",
 			"coat": "비에 젖은 옷이네요. 망원으로 오세요.",
-			"selfie": "그 사진은 보여 주지 마세요. 폰은 잠근 채로 두세요.",
+			"selfie": "그 사진은 다른 사람한테 보내지 마세요. 화면만 꺼 주세요.",
 			"door": "402호 사진이 왜 당신 손에 있어요.",
 			"chat": "그 대화는 지운 줄 알았어요. 열지 말았어야 해요.",
 			"note:leave": "그 메모까지 봤군요. 거기 서 계세요.",
@@ -551,14 +663,14 @@ func _said(tid: String, item: String) -> String:
 			"mail:debt": "지안이 빚은 제가 막고 있어요.",
 		},
 		"unknown": {
-			"face": "그 사진의 사람이 저예요. 긴 머리예요.",
+			"face": "그 사진은 하린이예요.",
 			"selfie": "그날 밤 그 코트를 입고 있었어요. 망원에는 주지 마세요.",
 			"coat": "비에 젖어서 벗어 둔 거예요.",
 			"room": "그 방은 하린이 방이에요. 저는 불을 끄고 나왔어요.",
 			"door": "402호 문이에요. 그 사진은 지웠어야 했어요.",
 			"chat": "하린이가 원본을 안 줬어요. 그 캡처는 망원에 보여 주지 마세요.",
 			"note:leave": "읽으셨으면 아시겠죠. 망원에는 주지 마세요.",
-			"bath": "망원 집 욕실이에요. 혼자 사는 집은 아니에요.",
+			"bath": "하린이 집 욕실이에요.",
 		},
 	}
 	return str(lines.get(tid, {}).get(item, ""))
@@ -630,7 +742,7 @@ func scene(ending_id: String) -> Array:
 		"taxi_morning_dark":
 			return [
 				[0.5, "clock", [23, 7, 52]],
-				[0.6, "hear", "switch", "[시동이 켜지는 소리]", -12.0, 0],
+				[0.6, "hear", "taxi_engine_start", "[시동이 켜지고 무전기가 잠깐 치직거린다.]", -12.0, 0],
 				[0.6, "paper", {"title": "증거 목록", "office": "남기철 형사에게 제출", "rows": [], "button": "목록 확인"}],
 				[0.4, "paper_off"],
 				[0.5, "clock", [23, 8, 0]],

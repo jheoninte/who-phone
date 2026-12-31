@@ -1,0 +1,96 @@
+{
+  "caseId": "dorm",
+  "editionId": "jp",
+  "browserPolish": {
+    "web:dorm_curfew": {"title": "学生寮 退寮処分の基準", "hits": [["入寮者の規則", "代理で点呼に応じた場合、本人と代理人の双方が処分の対象となります。"]]},
+    "web:dorm_work": {"title": "バイトで帰寮が遅れる日の点呼", "hits": [["門限に遅れる場合", "帰りが遅くなるときは、当直室に事前に連絡してください。"]]},
+    "web:dorm_sensor": {"title": "寒い日に温度計を正しく読むには", "hits": [["気温センサーの扱い方", "測定中に本体を手で覆うと、体温で周囲の気温より高く表示されることがあります。"]]}
+  },
+  "alarmPolish": [
+    {"half": "午前", "name": "上に行く", "when": "12月22日"},
+    {"half": "午前", "name": "鈴を起こす", "when": "12月22日"}
+  ],
+  "weatherContext": {
+    "date_parts": {
+      "year": 2026,
+      "month": 12,
+      "day": 22,
+      "weekday_id": "tue"
+    },
+    "tempC": 1,
+    "feelsLikeC": -4,
+    "alertLabel": "強い寒気・冷雨・強風注意報",
+    "exposureNote": "濡れた衣服で屋上の強風にさらされた場合、短時間で低体温の恐れがあります。"
+  },
+  "characters": {
+    "chr_owner": {
+      "name": "吉野 遥",
+      "role": "owner"
+    },
+    "chr_roommate": {
+      "name": "鈴",
+      "role": "roommate"
+    },
+    "chr_warden": {
+      "name": "女子寮 管理人室",
+      "role": "system"
+    }
+  },
+  "systemMessageIds": {
+    "charge_notice_0720": {
+      "id": "c4_line_watch_charged",
+      "excludeFromClockShift": true,
+      "minutes": 440,
+      "text": "腕時計を充電しました。メッセージを入力できます。"
+    }
+  },
+  "rollcallMessageIds": {
+    "night_notice": "c4_line_roll_call"
+  },
+  "callLineTracking": {
+    "roommate_confession": [
+      {
+        "call_line_id": "c4_confession_1",
+        "text": "……部屋にいません。"
+      },
+      {
+        "call_line_id": "c4_confession_2",
+        "text": "台所でけんかしました。また点呼を頼んだら、もうやめようって。"
+      },
+      {
+        "call_line_id": "c4_confession_3",
+        "text": "スマホも置いて出たからすぐ戻ると思って、私が在室を送信したんです。"
+      },
+      {
+        "call_line_id": "c4_confession_4",
+        "text": "1階も洗濯室も見ました。でもいません。"
+      }
+    ],
+    "rooftop": [
+      {
+        "call_line_id": "c4_roof_1",
+        "text": "閉まってて、開きません。"
+      },
+      {
+        "call_line_id": "c4_roof_2",
+        "text": "遥！ 遥！"
+      },
+      {
+        "call_line_id": "c4_roof_3",
+        "text": "……返事がありません。雨の音だけです。"
+      },
+      {
+        "call_line_id": "c4_roof_4",
+        "text": "本当にここに？ 腕時計に何か送れますか？ テザリングをオンにします。"
+      }
+    ]
+  },
+  "variants": {
+    "msg_dorm_rollcall_notice": "寮からも在室だと通知が来ました。でも電話に出ないんです。",
+    "msg_dorm_rollcall_absent": "【点呼未確認】518号 吉野遥さんの在室が確認できませんでした。至急連絡してください。",
+    "msg_dorm_recover_full": "通話が切れました。屋上に閉じ込められています。雨が冷たくて扉が開きません。",
+    "msg_dorm_recover_after_l01": "声が届かなかったみたいです。屋上の扉が閉まって戻れません。",
+    "msg_dorm_recover_after_l02": "バッテリーが落ちそうです。屋上の階段側の扉です。",
+    "msg_dorm_recover_after_l03": "すぐ切れます。開けてください。"
+  }
+}

@@ -281,15 +281,27 @@ static func _fill_details(sheet: Control, photo: Dictionary) -> void:
 		y += 24.0
 	Ui.label(sheet, photo["file"], Rect2(20, y, Ui.W - 40, 20), 13, Ui.GRAY)
 	y += 30.0
-	var card := Ui.panel(sheet, Rect2(16, y, Ui.W - 32, 82), Color.WHITE, 12)
+	var card := Ui.panel(sheet, Rect2(16, y, Ui.W - 32, 61), Color.WHITE, 12)
 	Ui.panel(card, Rect2(0, 0, Ui.W - 32, 34), Color("e9e9ee"), 12)
 	Ui.panel(card, Rect2(0, 20, Ui.W - 32, 14), Color("e9e9ee"))
-	Ui.label(card, photo.get("camera", "모델 15"), Rect2(14, 0, 240, 34), 14, Ui.INK, 600)
+	Ui.label(card, photo.get("camera", GamePreferences.ui("apps.phoneSettings.modelNumber")), Rect2(14, 0, 240, 34), 14, Ui.INK, 600)
 	Ui.label(card, "JPEG", Rect2(Ui.W - 122, 0, 76, 34), 12, Ui.GRAY, 600, HORIZONTAL_ALIGNMENT_RIGHT)
-	Ui.label(card, "12MP  ·  3024 × 4032", Rect2(14, 36, 260, 22), 13, Ui.GRAY)
-	Ui.label(card, photo["place"], Rect2(14, 56, Ui.W - 60, 22), 13, Ui.GRAY)
-	y += 96.0
-	Ui.label(sheet, "사진에 보이는 것", Rect2(20, y, Ui.W - 40, 20), 13, Ui.GRAY, 600)
+	var file := str(photo["file"])
+	var lens: String = photo.get("lens", "26 mm ƒ/1.6" if file.begins_with("IMG_") and not photo.has("camera") else "")
+	if not lens.is_empty():
+		Ui.label(card, GamePreferences.ui("apps.polish.focalLength") + " · " + lens, Rect2(14, 36, 300, 22), 13, Ui.GRAY)
+	else:
+		card.size.y = 34.0
+	y += card.size.y + 9.0
+	var place := str(photo["place"])
+	if not place.is_empty():
+		var location := Ui.panel(sheet, Rect2(16, y, Ui.W - 32, 58), Color.WHITE, 12)
+		Ui.symbol(location, "pin", Rect2(14, 18, 22, 22), Color("586f83"))
+		Ui.label(location, GamePreferences.ui("apps.polish.capturePlace"), Rect2(48, 6, location.size.x - 62, 19), 12, Ui.GRAY, 600)
+		var name := Ui.para(location, place, Vector2(48, 25), location.size.x - 62, 14, Ui.INK, 600)
+		location.size.y = maxf(58.0, name.position.y + name.size.y + 8.0)
+		y += location.size.y + 10.0
+	Ui.label(sheet, GamePreferences.ui("apps.photos.caption"), Rect2(20, y, Ui.W - 40, 20), 13, Ui.GRAY, 600)
 	y += 22.0
 	y += Ui.para(sheet, photo["caption"], Vector2(20, y), Ui.W - 40, 15, Ui.INK, 400, HORIZONTAL_ALIGNMENT_LEFT, 2).size.y + 18.0
 	sheet.size = Vector2(Ui.W, y)

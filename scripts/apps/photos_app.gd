@@ -11,7 +11,7 @@ var _spent := 1.0
 
 
 func build() -> void:
-	var made := list_page("보관함")
+	var made := list_page(GamePreferences.ui("apps.photos.library"))
 	_grid = made["pan"]
 	_grid.pinchable = true
 	_grid.pinched.connect(_on_pinch)
@@ -51,7 +51,7 @@ func _on_pinch(spread: float) -> void:
 	if to == at:
 		return
 	_columns = COLUMNS[to]
-	Input.vibrate_handheld(10)
+	GamePreferences.vibrate(10)
 	refresh()
 	for tile: Control in _grid.content.get_children().filter(func(node: Node) -> bool: return node.has_meta("tile") and not node.is_queued_for_deletion()):
 		tile.pivot_offset = tile.size * 0.5
@@ -72,7 +72,7 @@ func refresh() -> void:
 	if not os.run.hidden_library().is_empty():
 		_album_row(content, row_y, "person", "숨긴 항목", not os.run.hidden_unlocked, _open_hidden)
 		row_y += 52.0
-	_album_row(content, row_y, "trash", "최근 삭제된 항목", not os.run.deleted_unlocked, _open_deleted)
+	_album_row(content, row_y, "trash", GamePreferences.ui("apps.photos.tabDeleted"), not os.run.deleted_unlocked, _open_deleted)
 	_grid.set_extent(row_y + 140.0)
 
 
@@ -106,11 +106,11 @@ func _open_hidden() -> void:
 
 func _open_deleted() -> void:
 	if os.run.deleted_unlocked:
-		push(_album_page("최근 삭제된 항목", os.run.deleted_library(), true))
+		push(_album_page(GamePreferences.ui("apps.photos.tabDeleted"), os.run.deleted_library(), true))
 		return
-	push(lock_page("최근 삭제된 항목", _album_prompt(), _album_code(), "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "보관함", Ui.BLUE, func() -> void:
+	push(lock_page(GamePreferences.ui("apps.photos.tabDeleted"), _album_prompt(), _album_code(), "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "보관함", Ui.BLUE, func() -> void:
 		os.run.deleted_unlocked = true
-		replace_top(_album_page("최근 삭제된 항목", os.run.deleted_library(), true))))
+		replace_top(_album_page(GamePreferences.ui("apps.photos.tabDeleted"), os.run.deleted_library(), true))))
 
 
 func _album_code() -> String:

@@ -1,0 +1,522 @@
+{
+  "caseId": "taxi",
+  "editionId": "jp",
+  "browser": [
+    {
+      "id": "br-1207-screen",
+      "date_parts": {"year": 2026, "month": 12, "day": 7, "weekday_id": "mon"},
+      "minutes": 1398,
+      "query": "スマホ 画面割れ 隅 修理 料金",
+      "snippet": "タッチ操作に問題がなくても液晶パネル一体交換となり、2万円前後かかります。"
+    }
+  ],
+  "lifestyleApps": {
+    "fleamarket": {
+      "appName": "フリマ",
+      "defaultTab": "listings",
+      "currencyCode": "JPY",
+      "toasts": {
+        "writeDisabled": "出品するには再ログインしてください。",
+        "chatDisabled": "この取引チャットには返信できません。",
+        "editDisabled": "出品内容の編集は現在利用できません。"
+      },
+      "profile": {
+        "nickname": "しおり",
+        "regionLabel": "杉並区 高円寺",
+        "trustBadgeLabel": "評価 ★5.0 (14件)",
+        "trustSubLabel": "本人確認済み · 返信まで平均15分",
+        "reviews": [
+          {
+            "id": "rv-1",
+            "date_parts": {
+              "year": 2026,
+              "month": 12,
+              "day": 16,
+              "weekday_id": "wed"
+            },
+            "text": "急なお願いにも丁寧に対応していただきました。大切に使います。"
+          },
+          {
+            "id": "rv-2",
+            "date_parts": {
+              "year": 2026,
+              "month": 12,
+              "day": 14,
+              "weekday_id": "mon"
+            },
+            "text": "説明通りの美品でした。現場で助かります！"
+          },
+          {
+            "id": "rv-3",
+            "date_parts": {
+              "year": 2026,
+              "month": 11,
+              "day": 28,
+              "weekday_id": "sat"
+            },
+            "text": "時間通りに来ていただけました。ありがとうございました。"
+          }
+        ]
+      },
+      "listings": [
+        {
+          "id": "fm-camera",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 16,
+            "weekday_id": "wed"
+          },
+          "minutes": 1028,
+          "title": "ミラーレス一眼・レンズ付き",
+          "price": 45000,
+          "priceHistory": [
+            62000,
+            54000,
+            45000
+          ],
+          "bumpLabel": "値下げ済 · 2回更新",
+          "deliveryMethod": "高円寺駅 手渡し",
+          "status": "sold",
+          "statusLabel": "取引完了",
+          "stats": {
+            "views": 184,
+            "likes": 19,
+            "chats": 7
+          },
+          "description": "動作良好、標準レンズ付き。箱・説明書なし。\n急ぎのため大きく値下げしました。本日中にお取引いただける方を優先します。",
+          "evidence": {
+            "evidenceId": "fleamarket:camera",
+            "shareLabel": "フリマ · カメラ急処分の出品記録",
+            "unlockOnView": true,
+            "replies": {
+              "sister": "あのカメラまで売ってたんですか。何度も修理して使っていたのに……私には何も言わなかったんです。",
+              "unknown": "私が出したやつです。買ってくれた人には、大事に使ってくださいって言いました。"
+            }
+          },
+          "tile": [
+            "letter",
+            "撮",
+            "#334155"
+          ],
+          "condition": "やや傷や汚れあり",
+          "image": "market_camera_jp"
+        },
+        {
+          "id": "fm-led",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 16,
+            "weekday_id": "wed"
+          },
+          "minutes": 915,
+          "title": "小型LEDライト（充電式）",
+          "price": 3800,
+          "deliveryMethod": "高円寺 手渡し",
+          "status": "sold",
+          "statusLabel": "取引完了",
+          "stats": {
+            "views": 73,
+            "likes": 8,
+            "chats": 2
+          },
+          "description": "サブ機として持っていたものです。ケーブル付き。",
+          "tile": [
+            "letter",
+            "光",
+            "#996822"
+          ],
+          "condition": "目立った傷や汚れなし",
+          "image": "market_led"
+        },
+        {
+          "id": "fm-tripod",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 14,
+            "weekday_id": "mon"
+          },
+          "minutes": 1215,
+          "title": "照明用ライトスタンド 2本セット",
+          "price": 6800,
+          "deliveryMethod": "高円寺 手渡し",
+          "status": "sold",
+          "statusLabel": "取引完了",
+          "stats": {
+            "views": 61,
+            "likes": 5,
+            "chats": 3
+          },
+          "description": "予備のスタンド2本です。ケースに少し擦れあり。",
+          "tile": [
+            "letter",
+            "脚",
+            "#52657c"
+          ],
+          "condition": "収納ケースに擦れあり",
+          "image": "market_stands"
+        },
+        {
+          "id": "fm-coat",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 5,
+            "weekday_id": "sat"
+          },
+          "minutes": 850,
+          "title": "冬用ウールコート（グレー・M）",
+          "price": 5200,
+          "deliveryMethod": "匿名配送 / 高円寺 手渡し",
+          "status": "active",
+          "statusLabel": "出品中",
+          "stats": {
+            "views": 112,
+            "likes": 14,
+            "chats": 4
+          },
+          "description": "昨冬に3回ほど着用。クリーニング済み。普段は撥水パーカーばかり着ていて出番がないため出品します。",
+          "tile": [
+            "letter",
+            "服",
+            "#706c80"
+          ],
+          "condition": "クリーニング済み",
+          "shippingCost": "送料込み（出品者負担）",
+          "dispatchTime": "1〜2日で発送",
+          "image": "market_coat"
+        },
+        {
+          "id": "fm-pouch",
+          "date_parts": {
+            "year": 2026,
+            "month": 11,
+            "day": 28,
+            "weekday_id": "sat"
+          },
+          "minutes": 970,
+          "title": "舞台作業用ツールポーチ（未使用）",
+          "price": 1900,
+          "deliveryMethod": "匿名配送",
+          "status": "sold",
+          "statusLabel": "取引完了",
+          "stats": {
+            "views": 47,
+            "likes": 4,
+            "chats": 1
+          },
+          "description": "予備で買って保管していた未使用品です。",
+          "tile": [
+            "letter",
+            "袋",
+            "#536b60"
+          ],
+          "condition": "未使用",
+          "shippingCost": "送料込み（出品者負担）",
+          "dispatchTime": "2〜3日で発送",
+          "image": "market_pouch"
+        }
+      ],
+      "chats": [
+        {
+          "id": "fmc-camera",
+          "listingId": "fm-camera",
+          "partnerName": "高円寺カメラ",
+          "partnerRegion": "高円寺",
+          "statusLabel": "取引完了",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 16,
+            "weekday_id": "wed"
+          },
+          "messages": [
+            {
+              "sender": "partner",
+              "minutes": 1062,
+              "text": "コメント失礼いたします。購入を考えているのですが、40,000円にお値下げ可能でしょうか？即決します。"
+            },
+            {
+              "sender": "me",
+              "minutes": 1065,
+              "text": "ご覧いただきありがとうございます。レンズ付きで、54,000円まで下げたばかりなので、40,000円は少し厳しいです…"
+            },
+            {
+              "sender": "partner",
+              "minutes": 1068,
+              "text": "箱なしで使用感もあるので、43,000円が限界です。難しければ今回は見送ります。"
+            },
+            {
+              "sender": "me",
+              "minutes": 1072,
+              "text": "……分かりました。本日中にお取引いただけるなら、45,000円で専用にいたします。"
+            },
+            {
+              "sender": "partner",
+              "minutes": 1075,
+              "text": "ありがとうございます。18時ごろ、高円寺駅北口でお受け取りします。"
+            },
+            {
+              "sender": "partner",
+              "minutes": 1095,
+              "text": "先ほど受け取りました。動作も確認できました。大切に使います。"
+            },
+            {
+              "sender": "me",
+              "minutes": 1096,
+              "text": "ありがとうございます。よく使っていたカメラなので、そう言っていただけて嬉しいです。"
+            },
+            {
+              "sender": "system",
+              "minutes": 1097,
+              "text": "取引が完了しました。"
+            }
+          ]
+        },
+        {
+          "id": "fmc-coat",
+          "listingId": "fm-coat",
+          "partnerName": "mimi_88",
+          "partnerRegion": "阿佐ヶ谷",
+          "statusLabel": "出品中",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 17,
+            "weekday_id": "thu"
+          },
+          "messages": [
+            {
+              "sender": "partner",
+              "minutes": 1040,
+              "text": "コメント失礼します。着丈と肩幅、毛玉の具合を教えていただけますか？"
+            },
+            {
+              "sender": "me",
+              "minutes": 1046,
+              "text": "コメントありがとうございます。着丈106cm、肩幅44cmです。去年の冬に3回ほど着ただけで毛玉はほとんどなく、クリーニング済みです。ご検討よろしくお願いいたします。",
+              "readByPartner": true
+            }
+          ]
+        },
+        {
+          "id": "fmc-tripod",
+          "listingId": "fm-tripod",
+          "partnerName": "stage_k",
+          "partnerRegion": "阿佐ヶ谷",
+          "statusLabel": "取引完了",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 14,
+            "weekday_id": "mon"
+          },
+          "messages": [
+            {
+              "sender": "partner",
+              "minutes": 1218,
+              "text": "無事受け取りました！状態すごく綺麗ですね。もしかして小劇場関係の方ですか？"
+            },
+            {
+              "sender": "me",
+              "minutes": 1228,
+              "text": "はい、そうです。お役に立てれば嬉しいです。"
+            },
+            {
+              "sender": "partner",
+              "minutes": 1229,
+              "text": "年末公演でお忙しい時期なのに、機材整理ですか？"
+            },
+            {
+              "sender": "me",
+              "minutes": 1234,
+              "text": "はい、今月ちょっと片付けないといけないことがあって。また機会があればよろしくお願いします。"
+            }
+          ]
+        }
+      ],
+      "wishlist": [
+        {
+          "id": "wl-books",
+          "title": "幼児向け絵本 5冊まとめ売り（美品）",
+          "price": 800,
+          "status": "sold",
+          "statusLabel": "売り切れ",
+          "region": "杉並区",
+          "tile": [
+            "letter",
+            "本",
+            "#816856"
+          ],
+          "condition": "目立った傷や汚れなし",
+          "deliveryMethod": "匿名配送",
+          "shippingCost": "送料込み（出品者負担）",
+          "dispatchTime": "2〜3日で発送",
+          "description": "絵本5冊セットです。表紙に少し擦れがあります。書き込みや破れはありません。",
+          "image": "market_books"
+        },
+        {
+          "id": "wl-gloves",
+          "title": "キッズ防水防寒グローブ 7歳向け（新品）",
+          "price": 1200,
+          "status": "active",
+          "statusLabel": "出品中",
+          "region": "中野区",
+          "tile": [
+            "letter",
+            "手",
+            "#597578"
+          ],
+          "condition": "新品・未使用",
+          "deliveryMethod": "匿名配送",
+          "shippingCost": "送料込み（出品者負担）",
+          "dispatchTime": "1〜2日で発送",
+          "description": "子ども用の防水グローブです。サイズが合わなかったので、タグ付きのまま出品します。",
+          "image": "market_gloves"
+        },
+        {
+          "id": "wl-lamp",
+          "title": "コードレス月型LEDライト（乾電池式）",
+          "price": 1500,
+          "status": "active",
+          "statusLabel": "出品中",
+          "region": "世田谷区",
+          "tile": [
+            "letter",
+            "月",
+            "#a07144"
+          ],
+          "condition": "動作確認済み",
+          "deliveryMethod": "匿名配送",
+          "shippingCost": "送料込み（出品者負担）",
+          "dispatchTime": "2〜3日で発送",
+          "description": "電池式の小さな月型ライトです。枕元で使っていました。電池は付属しません。",
+          "image": "market_moon"
+        }
+      ],
+      "recentSearches": [
+        "コードレス ライト",
+        "キッズ 手袋 7歳",
+        "舞台 照明 バッテリー"
+      ]
+    },
+    "parcel": {
+      "appName": "宅配便",
+      "carrierName": "ひかり便",
+      "defaultTab": "history",
+      "shipments": [
+        {
+          "id": "pcl-1218-lamp",
+          "trackingNo": "4821-7305-1194",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 18,
+            "weekday_id": "fri"
+          },
+          "minutes": 912,
+          "itemName": "コードレス月型LEDライト（乾電池式）",
+          "status": "delivered",
+          "statusLabel": "配達完了",
+          "destination": "杉並区高円寺（置き配）",
+          "courierNote": "玄関脇にお届けしました。呼び鈴は鳴らしていません。",
+          "route": [
+            {"date_parts": {"year": 2026, "month": 12, "day": 18, "weekday_id": "fri"}, "minutes": 525, "location": "杉並営業所", "description": "配達に持ち出し"},
+            {"date_parts": {"year": 2026, "month": 12, "day": 17, "weekday_id": "thu"}, "minutes": 1282, "location": "東京西ベース", "description": "中継拠点を通過"},
+            {"date_parts": {"year": 2026, "month": 12, "day": 17, "weekday_id": "thu"}, "minutes": 893, "location": "多摩集荷センター", "description": "荷物をお預かり"}
+          ],
+          "evidence": {
+            "evidenceId": "parcel:moon_lamp",
+            "shareLabel": "宅配便 · コードレス月型ライト配送履歴",
+            "unlockOnView": true
+          }
+        },
+        {
+          "id": "pcl-1208-filter",
+          "trackingNo": "4821-6910-8317",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 8,
+            "weekday_id": "tue"
+          },
+          "minutes": 875,
+          "itemName": "舞台照明用カラーフィルター 12枚組",
+          "status": "delivered",
+          "statusLabel": "配達完了",
+          "destination": "下北沢 小劇場 楽屋口"
+        }
+      ],
+      "currencyCode": "JPY",
+      "toasts": {
+        "addTracking": "荷物の登録には本人確認が必要です。",
+        "editAddress": "配送先の編集には本人確認が必要です。"
+      },
+      "addresses": [
+        {
+          "label": "自宅",
+          "detail": "杉並区高円寺"
+        },
+        {
+          "label": "劇場",
+          "detail": "下北沢 小劇場 楽屋口"
+        }
+      ]
+    },
+    "lighting": {
+      "appName": "照明タイマー",
+      "projectTitle": "朗読劇「宛先のない手紙」",
+      "venue": "下北沢 小劇場",
+      "totalCues": 23,
+      "lastEdited": {
+        "date_parts": {
+          "year": 2026,
+          "month": 12,
+          "day": 21,
+          "weekday_id": "mon"
+        },
+        "minutes": 1185
+      },
+      "cues": [
+        {
+          "cueNo": 1,
+          "preview": "11121a",
+          "label": "客電アウト・雨音イン",
+          "durationSec": 8
+        },
+        {
+          "cueNo": 12,
+          "preview": "c28950",
+          "label": "卓上スタンドのみ点灯（手紙朗読）",
+          "durationSec": 15
+        },
+        {
+          "cueNo": 22,
+          "preview": "6e92c3",
+          "label": "窓枠青白フェードイン（明け方）",
+          "durationSec": 12
+        },
+        {
+          "cueNo": 23,
+          "preview": "11121a",
+          "label": "全暗転・カーテンコール",
+          "durationSec": 6
+        }
+      ],
+      "memo": "小川監督確認済み。23日の最終通しは19:30集合。",
+      "toasts": {
+        "startConsole": "照明卓には接続していません。",
+        "editCue": "キューの変更には接続中の照明卓が必要です。"
+      },
+      "rehearsalLogs": [
+        {
+          "title": "通し稽古",
+          "dateTime": "12月21日 19:45",
+          "detail": "小劇場の照明を確認しました。"
+        }
+      ]
+    }
+  }
+}

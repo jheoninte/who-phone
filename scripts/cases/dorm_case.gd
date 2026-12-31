@@ -16,8 +16,8 @@ const ANOMALY_AT := 22 * 1440 + 100
 const DUTY_LOG := "12월 22일 (화)\n00:57 518호 재실 2. 문밖에서 대답 확인\n01:00 전원 재실로 순찰 생략. 정문, 세탁실, 옥상 잠금\n01:24 5층 주방에서 폰 1대 습득\n특이 사항: 이상 없음"
 const HERE := "당직실 앞이에요. 폰, 지금 받을게요."
 const HERE_REPLIES := [
-	{"label": "영수증 시각을 보고 연락드릴게요.", "answer": "그 시각까지 봤으면 수아 씨한테는 주지 마세요.", "waits": 3},
-	{"label": "경찰이 오기 전에는 못 드려요.", "answer": "경찰이요? 점호 사진은 제가 설명할게요.", "waits": -2},
+	{"choice_id": "c4_reply_opt_01", "label": "영수증 시각을 보고 연락드릴게요.", "answer": "그 시각까지 봤으면 수아 씨한테는 주지 마세요.", "waits": 3},
+	{"choice_id": "c4_reply_opt_wait_for_police", "label": "경찰이 오기 전에는 못 드려요.", "answer": "경찰이요? 점호 사진은 제가 설명할게요.", "waits": -2},
 ]
 const READ_NO_ANSWER := "읽고도 답이 없네요. 계단 아래에서 기다릴게요."
 const SECOND_CALL := ["저 새봄 엄마예요.", "새봄이 폰, 아직 당직실에 있죠.", "1시 10분 문자는 우리 애가 보낸 게 아니에요."]
@@ -29,8 +29,9 @@ const MATE_WAIT_READ := "새봄이가 문 안쪽에 있어요. 문은 어떻게 
 const MORNING_PUSH := "아침이에요. 옥상 문은 보셨나요. 그 폰은요."
 
 
-func _init() -> void:
+func _init(edition := "kr") -> void:
 	id = "dorm"
+	air = ["dorm_air", "air_morning"]
 	save_name = "case_dorm.save"
 	title = "점호는 끝났습니다"
 	blurb = "당신은 생활관 야간 당직입니다. 점호가 끝난 뒤 주방에 남은 폰을 두고, 룸메이트와 보호자가 서로 다른 말을 합니다."
@@ -67,11 +68,12 @@ func _init() -> void:
 		{"name": "수아", "thread": "mate"},
 		{"name": "엄마", "thread": "minjae"},
 	]
-	call_results = {"수아": "통화 중", "엄마": "응답 없음", "저장되지 않은 번호": "통화 중"}
+	call_results = {"mate": "busy", "unknown": "busy"}
 
 	first_thread = "unknown"
 	first_text = "새봄이가 ‘들어왔어. 잘게.’라고 보냈어요. 우리 애는 그렇게 안 써요."
 	caller = "저장되지 않은 번호"
+	caller_id = "unknown"
 	call_lines = ["여보세요? 새봄이니?", "…누구세요. 우리 새봄이 폰 아니에요?", "저 새봄이 엄마예요. 제 폰을 집에 두고 나와서 택시 기사님 걸 빌렸어요.", "새봄이가 이상한 문자를 보내서요. 지금 가고 있어요. 문자로 할게요."]
 	followup = {
 		"thread": "unknown",
@@ -88,14 +90,14 @@ func _init() -> void:
 	}
 	moments = {
 		"night": {"thread": "mate", "question": "문, 누가 열어요? 빨리요.", "replies": [
-			{"label": "수아 씨가 열어 주세요.", "answer": "네. 승강기로 열쇠 올려 주세요. 여기서 받을게요.", "ending": "dorm_mate"},
-			{"label": "팀장님이 열어 주세요.", "answer": "그 사람이요? …알았어요. 기다릴게요.", "ending": "dorm_police"},
-			{"label": "119 부르고 올라갈게요.", "answer": "네. 저 문 앞에 있을게요. 빨리 오세요.", "ending": "dorm_keep"},
+			{"choice_id": "c4_night_opt_dorm_mate", "label": "수아 씨가 열어 주세요.", "answer": "네. 승강기로 열쇠 올려 주세요. 여기서 받을게요.", "ending": "dorm_mate"},
+			{"choice_id": "c4_night_opt_dorm_police", "label": "팀장님이 열어 주세요.", "answer": "그 사람이요? …알았어요. 기다릴게요.", "ending": "dorm_police"},
+			{"choice_id": "c4_night_opt_dorm_keep", "label": "119 부르고 올라갈게요.", "answer": "네. 저 문 앞에 있을게요. 빨리 오세요.", "ending": "dorm_keep"},
 		]},
 		"morning": {"thread": WATCH_THREAD, "question": "08시에 학교에서 조사하러 온대요. 팀장님은 제 폰을 운영팀에 맡기래요. 어떻게 하실 거예요?", "replies": [
-			{"label": "팀장님께 드릴게요.", "answer": "…네. 선생님이 그렇게 정하신 거면요.", "morning": "dorm_morning_mate"},
-			{"label": "새봄 씨께 돌려줄게요.", "answer": "고마워요. 제가 다시 신고해 볼게요.", "morning": "dorm_morning_first"},
-			{"label": "제 일지와 같이 낼게요.", "answer": "선생님 일지도요? …그거 내면 선생님도 곤란하잖아요.", "morning": "dorm_morning_police"},
+			{"choice_id": "c4_morning_opt_dorm_morning_mate", "label": "팀장님께 드릴게요.", "answer": "…네. 선생님이 그렇게 정하신 거면요.", "morning": "dorm_morning_mate"},
+			{"choice_id": "c4_morning_opt_dorm_morning_first", "label": "새봄 씨께 돌려줄게요.", "answer": "고마워요. 제가 다시 신고해 볼게요.", "morning": "dorm_morning_first"},
+			{"choice_id": "c4_morning_opt_dorm_morning_police", "label": "제 일지와 같이 낼게요.", "answer": "선생님 일지도요? …그거 내면 선생님도 곤란하잖아요.", "morning": "dorm_morning_police"},
 		]},
 	}
 	continues = "dorm_keep"
@@ -107,10 +109,10 @@ func _init() -> void:
 		{"thread": "mate", "time": "07:04", "text": "저 다시 병원 가요."},
 		{"thread": "warden", "time": "07:16", "text": "고생하셨습니다. 학생은 저체온으로 하루 입원하고, 건강에는 문제없다고 들었습니다."},
 		{"thread": "warden", "time": "07:16", "text": "보고서는 학생의 무단 옥상 출입과 룸메이트의 대리 점호로 정리하겠습니다. 선생님 일지는 ‘01:00 자동 잠금’으로 고쳐 두면 됩니다. 폰은 운영팀에 맡겨 주세요."},
-		{"thread": WATCH_THREAD, "time": "07:20", "text": "시계 충전됨. 메시지를 입력할 수 있습니다."},
-		{"thread": WATCH_THREAD, "time": "07:20", "text": "여기요."},
-		{"thread": WATCH_THREAD, "time": "07:20", "text": "아 이제 써진다. 충전하니까 되네요."},
-		{"thread": WATCH_THREAD, "time": "07:20", "text": "저 윤새봄이에요. 어젯밤에 열 걸음 걸으라고 한 분 맞죠?"},
+		{"thread": WATCH_THREAD, "time": "07:20", "line_id": "c4_line_watch_charged", "text": "시계 충전됨. 메시지를 입력할 수 있습니다."},
+		{"thread": WATCH_THREAD, "time": "07:20", "line_id": "c4_line_watch_reply_here", "watch_origin": "시계에서", "text": "여기요."},
+		{"thread": WATCH_THREAD, "time": "07:20", "line_id": "c4_line_watch_reply_charge", "watch_origin": "시계에서", "text": "아 이제 써진다. 충전하니까 되네요."},
+		{"thread": WATCH_THREAD, "time": "07:20", "line_id": "c4_line_watch_reply_identity", "watch_origin": "시계에서", "text": "저 윤새봄이에요. 어젯밤에 열 걸음 걸으라고 한 분 맞죠?"},
 	]
 	epilogue = {"ending": "dorm_morning_police", "only": true, "case": "taxi", "title": "빌려준 폰", "next": "다음 폰 보기",
 		"body": "그날 밤 어머니가 쓰던 번호는 야간 택시 기사의 것이었습니다. 그는 폰을 빌려주고 신호마다 곧 도착한다고 말해 줬습니다. 요금은 받지 않았다고 합니다.\n\n다음 날 새벽, 그 택시 뒷좌석에 휴대폰 하나가 남습니다."}
@@ -170,19 +172,21 @@ func _init() -> void:
 		"music": {"title": "음악", "now": "우산 하나", "detail": "과제할 때", "elapsed": "1:34", "length": "3:24",
 			"covers": {"과제할 때": "dorm_station", "집에 갈 때": "life_sr_campus"},
 			"songs": {"우산 하나": "one_umbrella", "창틀": "window_frame", "밤 버스": "night_bus"},
-			"rows": [["과제할 때", "재생 목록 · 2곡", "우산 하나\n창틀"], ["집에 갈 때", "재생 목록 · 1곡", "밤 버스"]], "footer": "12월 22일 00:31 · 우산 하나"},
-		"browser": {"title": "브라우저", "days": [
-			{"day": "12월 21일", "entries": [
+			"rows": [["과제할 때", "재생 목록 · 2곡", "우산 하나\n창틀"], ["집에 갈 때", "재생 목록 · 1곡", "밤 버스"]],
+			"played_at": {"과제할 때": "12월 22일 00:31"}, "footer": "12월 22일 00:31 · 우산 하나"},
+		"browser": {"title": "브라우저", "open_tabs": ["web:dorm_work", "web:dorm_curfew", "web:dorm_sensor"],
+			"bookmarks": ["web:dorm_sensor"], "days": [
+			{"day": "12월 21일", "date_parts": {"month": 12, "day": 21}, "entries": [
 				{"id": "web:dorm_curfew", "time": "21:10", "title": "생활관 퇴사 기준", "hits": [["생활관 입사생 수칙", "대리 점호가 확인되면 본인과 대리인 모두 퇴사 대상입니다. 사유가 있으면 운영팀에 미리 문의하세요."]]},
 				{"id": "web:dorm_work", "time": "20:42", "title": "늦게 들어오는 아르바이트 점호 예외", "hits": [["생활관 외박과 지연 입실", "귀가가 늦어질 경우 미리 당직실에 연락하세요. 당일 현장 확인이 필요한 경우가 있습니다."]]},
 			]},
-			{"day": "12월 20일", "entries": [
+			{"day": "12월 20일", "date_parts": {"month": 12, "day": 20}, "entries": [
 				{"id": "web:dorm_sensor", "time": "11:22", "title": "손이 시릴 때 온도계 읽는 법", "hits": [["기온 센서 다루기", "측정 중에는 센서 본체를 손으로 감싸지 마세요. 손의 열이 전달되면 주변 기온보다 높게 표시됩니다."]]},
 			]},
 		]},
 		"clock": {"title": "알람", "footer": "", "alarms": [
-			{"half": "오전", "time": "0:50", "name": "올라가기", "when": "12월 22일", "on": true},
-			{"half": "오전", "time": "7:00", "name": "수아 깨우기", "when": "12월 22일", "on": true},
+			{"half": "오전", "time": "0:50", "time_minutes": 50, "name": "올라가기", "when": "12월 22일", "on": true},
+			{"half": "오전", "time": "7:00", "time_minutes": 420, "name": "수아 깨우기", "when": "12월 22일", "on": true},
 		]},
 		"shared_wallet": {"title": "같이 쓰는 지갑", "rows": [
 			["518호", "윤새봄 · 송수아"],
@@ -193,11 +197,39 @@ func _init() -> void:
 		"bank": {"title": "온담은행", "brand": "온담은행", "login": "윤*봄", "text": "ondam"},
 		"news": _campus_news(),
 		"calendar": {"title": "캘린더", "rows": [["2월 27일", "수아랑 룸메 된 날"], ["12월 21일", "관측 끝!"], ["12월 22일 10:00", "마지막 수업"], ["12월 23일", "집에 가기"]], "footer": "2월 27일 수아랑 룸메이트가 됨."},
-		"delivery": {"title": "배달", "address": "기본 주소 · 생활관 정문", "rows": [["12월 16일", "떡볶이 · 배달 완료", "배달 장소: 생활관 정문\n요청 사항: 안 매운 거 맞죠?"], ["12월 14일", "편의점 · 배달 완료"]], "footer": "기숙사 앞에서는 정문 수령으로 되어 있습니다."},
+		"delivery": {"title": "배달", "address": "생활관 정문 픽업존", "note": "정문 픽업존에서 받아 주세요.",
+			"account": {"name": "윤새봄", "payment": "등록 카드", "relay": "사용", "ask": "생활관 정문 픽업존에 도착하면 전화 주세요."},
+			"favorites": ["관악 떡볶이", "낙성대 덮밥", "봉천 치킨"],
+			"days": [
+				{"day": "12월 16일 수요일", "date_parts": {"month": 12, "day": 16, "weekday_id": "wed"}, "entries": [
+					{"time": "21:20", "time_minutes": 1280, "delivered": "21:54", "delivered_minutes": 1314, "title": "관악 떡볶이", "menu": "순한맛 떡볶이 1, 순대 1", "state": "배달 완료", "tile": ["letter", "떡", "#aa482e"], "items": [["순한맛 떡볶이와 순대", 12500]], "total": 12500, "to": "생활관 정문 픽업존", "shop_ask": "안 매운 거 맞죠?", "ask": "정문 픽업존에 도착하면 전화 주세요."},
+				]},
+				{"day": "12월 13일 일요일", "date_parts": {"month": 12, "day": 13, "weekday_id": "sun"}, "entries": [
+					{"time": "18:30", "time_minutes": 1110, "delivered": "19:08", "delivered_minutes": 1148, "title": "낙성대 덮밥", "menu": "연어덮밥 1, 가츠동 1", "state": "배달 완료", "tile": ["letter", "덮", "#85693f"], "items": [["연어덮밥과 가츠동", 21000]], "total": 21000, "to": "생활관 정문 픽업존", "shop_ask": "수저 2개 챙겨 주세요.", "ask": "정문 픽업존에서 받을게요."},
+				]},
+				{"day": "12월 6일 일요일", "date_parts": {"month": 12, "day": 6, "weekday_id": "sun"}, "entries": [
+					{"time": "20:10", "time_minutes": 1210, "delivered": "20:42", "delivered_minutes": 1242, "title": "봉천 치킨", "menu": "순살 반마리 1인분", "state": "배달 완료", "tile": ["letter", "닭", "#995b33"], "items": [["순살 반마리 1인분", 13500]], "total": 13500, "to": "생활관 정문 픽업존", "ask": "정문 픽업존에서 받을게요."},
+				]},
+			], "footer": "기숙사 앞에서는 정문 수령으로 되어 있습니다."},
 		"health": {"title": "건강", "records": {
 			"health:stairs": {"title": "오른 층 3", "record": "12월 22일 00:50 · 오른 층 3. 내려간 층 0."},
 		}},
 	}
+
+
+	if edition == "jp":
+		preload("res://scripts/cases/japanese_case_apps.gd").load_pilot(self)
+		home_pages[1].append_array(["transit", "feed"])
+		var forecast: Dictionary = pilot_story["weatherContext"]
+		weather.merge({"place": "文京区", "now": "%d°" % int(forecast["tempC"]), "sky": "雨・強風",
+			"range": "体感 %d°" % int(forecast["feelsLikeC"]), "note": forecast["alertLabel"]}, true)
+		var notice: Dictionary = pilot_story["systemMessageIds"]["charge_notice_0720"]
+		for entry: Dictionary in morning_messages:
+			if entry.get("line_id", "") == notice["id"]:
+				entry["text"] = notice["text"]
+				entry["time"] = LifeApp.display_time(notice["minutes"])
+			elif entry.has("watch_origin"):
+				entry["watch_origin"] = "腕時計から"
 
 
 func _campus_news() -> Dictionary:
@@ -222,42 +254,45 @@ func _night_questions() -> Array:
 	return [
 		{
 			"ask": "재실이라는 거, 누가 확인한 거예요?",
+			"step_id": "c4_night_s1",
 			"choices": [
-				{"label": "새봄 씨가 올렸어요.", "answer": "새봄이가 올렸으면 저한테 온도도 보냈을 거예요. 매일 그 시간이거든요."},
-				{"label": "당직인 제가 했어요.", "answer": "얼굴을 보신 거예요? …문밖에서요. 그럼 사진은 누가 올렸어요?"},
-				{"label": "수아 씨가 대신 했어요.", "answer": "수아가요? 왜요. 그걸 어떻게 아세요?", "right": true},
+				{"choice_id": "c4_night_s1_opt_saebom", "label": "새봄 씨가 올렸어요.", "answer": "새봄이가 올렸으면 저한테 온도도 보냈을 거예요. 매일 그 시간이거든요."},
+				{"choice_id": "c4_night_s1_opt_staff", "label": "당직인 제가 했어요.", "answer": "얼굴을 보신 거예요? …문밖에서요. 그럼 사진은 누가 올렸어요?"},
+				{"choice_id": "c4_night_s1_opt_sua", "label": "수아 씨가 대신 올렸을 수 있어요.", "answer": "수아가요? 왜요. 그걸 어떻게 아세요?", "right": true},
 			],
 			"proof": ["hall"],
-			"done": "바닥에 흰 이어폰이 있네요. 새봄이 건 까만 거예요. 제가 사 줬어요. 수아가 새봄이 폰으로 올린 거네요.",
+			"done": "바닥에 흰 이어폰이 있네요. 새봄이 건 까만 거예요. 제가 사 줬거든요. 저게 수아 거라면, 수아한테 확인해 봐야겠어요.",
 			"weak": "그걸로는 모르겠어요. 점호 사진 같은 건 없어요?",
 			"hint": "사진의 ‘5층 복도’에 새봄의 것이 아닌 물건이 찍혀 있습니다.",
 		},
 		{
 			"ask": "그럼 우리 애, 밖에 나간 거예요? 이 비에?",
+			"step_id": "c4_night_s2",
 			"choices": [
-				{"label": "편의점에 간 것 같아요.", "answer": "돌아왔으면 방에 있겠죠. 1층에 아직 있어요?"},
-				{"label": "밖으로 나갔어요.", "answer": "어디로요. 나간 시간이 있어요?"},
-				{"label": "아직 건물 안에 있어요.", "answer": "어떻게 알아요? 나간 적이 없는 거예요?", "right": true},
+				{"choice_id": "c4_night_s2_opt_store", "label": "편의점에 간 것 같아요.", "answer": "돌아왔으면 방에 있겠죠. 1층에 아직 있어요?"},
+				{"choice_id": "c4_night_s2_opt_outside", "label": "밖으로 나갔어요.", "answer": "어디로요. 나간 시간이 있어요?"},
+				{"choice_id": "c4_night_s2_opt_search_inside", "label": "건물 안부터 찾아봐야 해요.", "answer": "나갔는지 확인할 기록이 있어요?", "right": true},
 			],
 			"proof": ["residence:access"],
-			"done": "22시 52분에 들어와서, 나간 적이 없네요. 그럼 거기 있는 거네요. 그 건물 안에.",
+			"done": "22시 52분에 들어온 뒤 나간 기록은 없네요. 건물 안부터 찾아봐 주세요.",
 			"weak": "문을 드나든 기록 같은 건 없을까요?",
 			"hint": "생활관 앱에서 ‘출입 기록’을 열고 엄마에게 보내세요.",
 		},
 		{
 			"thread": "mate",
 			"ask": "건물 안이라면서요. 다 봤는데, 어디 있는 거예요?",
+			"step_id": "c4_night_s3",
 			"choices": [
-				{"label": "다른 방에 있는 것 같아요.", "answer": "걔 친구 저밖에 없어요. 있었으면 저한테 왔을 거예요."},
-				{"label": "지하에 있는 것 같아요.", "answer": "세탁실은 잠겨서 유리로 봤어요. 불 꺼져 있었어요."},
-				{"label": "옥상에 있어요.", "answer": "옥상이요? 관측은 어제 끝났다고 했는데. 거기 1시에 잠기잖아요.", "right": true},
+				{"choice_id": "c4_night_s3_opt_other_room", "label": "다른 방에 있는 것 같아요.", "answer": "걔 친구 저밖에 없어요. 있었으면 저한테 왔을 거예요."},
+				{"choice_id": "c4_night_s3_opt_basement", "label": "지하에 있는 것 같아요.", "answer": "세탁실은 잠겨서 유리로 봤어요. 불 꺼져 있었어요."},
+				{"choice_id": "c4_night_s3_opt_check_roof", "label": "옥상부터 확인해 봐요.", "answer": "옥상이요? 관측은 어제 끝났다고 했는데. 거기 1시에 잠기잖아요.", "right": true},
 			],
 			"proof": ["health:stairs", "observatory:anomaly", "note:leave"],
 			"done": "저 지금 올라갈게요.",
 			"done_for": {
-				"health:stairs": "5층에서 세 층이면… 옥상이에요. 7층까지밖에 없으니까. 저 지금 올라갈게요.",
-				"observatory:anomaly": "비 오는데 온도가 왜 올라요. …누가 잡고 있는 거네요. 저 지금 올라갈게요.",
-				"note:leave": "하루 더 한다고요. …저한테 말하려고 했네요. 저 지금 올라갈게요.",
+				"health:stairs": "5층에서 세 층이면 옥상 쪽이에요. 저 지금 올라가 볼게요.",
+				"observatory:anomaly": "비 오는데 온도가 올랐네요. 새봄이가 관측함 쪽에 있는지 확인해 볼게요.",
+				"note:leave": "하루 더 한다고요? 그럼 옥상에 갔을 수도 있어요. 저 지금 올라가 볼게요.",
 			},
 			"weak": "그걸로는 모르겠어요. 걔 시계나 관측함은요?",
 			"hint": "건강 앱의 ‘오른 층 3’이나 관측함 이상값을 수아에게 보내세요.",
@@ -270,10 +305,11 @@ func _morning_questions() -> Array:
 		{
 			"lead": ["버튼 고쳤다고 해서 그날은 1시까지 있었던 거거든요. 다섯 번 눌렀어요."],
 			"ask": "버튼, 고쳤다면서 왜 안 열렸어요?",
+			"step_id": "c4_morning_s1",
 			"choices": [
-				{"label": "비에 젖어 고장 났어요.", "answer": "원래 비 맞는 데 있는 버튼인데요. 고친 날에 또 고장 났다고요?"},
-				{"label": "고친 적이 없어요.", "answer": "안내 메일도 왔는데요. 사진까지 붙어서.", "right": true},
-				{"label": "수아 씨가 막았어요.", "answer": "수아는 제가 거기 있는 것도 몰랐어요. 그러지 마세요."},
+				{"choice_id": "c4_morning_s1_opt_rain", "label": "비에 젖어 고장 났어요.", "answer": "원래 비 맞는 데 있는 버튼인데요. 고친 날에 또 고장 났다고요?"},
+				{"choice_id": "c4_morning_s1_opt_unrepaired", "label": "고친 적이 없어요.", "answer": "안내 메일도 왔는데요. 사진까지 붙어서.", "right": true},
+				{"choice_id": "c4_morning_s1_opt_sua", "label": "수아 씨가 막았어요.", "answer": "수아는 제가 거기 있는 것도 몰랐어요. 그러지 마세요."},
 			],
 			"proof": ["cloud:facility_report"],
 			"near": {"mail:roof_done": "거기 붙은 사진, 언제 찍은 거예요? 제 신고 폴더에 원본이 있어요. 암호는 처음 신고한 날이에요.",
@@ -286,10 +322,11 @@ func _morning_questions() -> Array:
 		{
 			"lead": ["하나만 더요. 수아도 모른다고 하고, 운영팀은 자동이라고 해요. 엄마도 말을 안 해 줘요."],
 			"ask": "문은 누가 잠근 거예요?",
+			"step_id": "c4_morning_s2",
 			"choices": [
-				{"label": "저절로 잠겼어요.", "answer": "운영팀도 그렇게 말했어요. 정말이에요?"},
-				{"label": "팀장님이 잠갔어요.", "answer": "그 시간에 그분은 집에 계셨대요."},
-				{"label": "제가 잠갔어요.", "answer": "…확인하고 잠그신 거예요?", "right": true},
+				{"choice_id": "c4_morning_s2_opt_automatic", "label": "저절로 잠겼어요.", "answer": "운영팀도 그렇게 말했어요. 정말이에요?"},
+				{"choice_id": "c4_morning_s2_opt_manager", "label": "팀장님이 잠갔어요.", "answer": "그 시간에 그분은 집에 계셨대요."},
+				{"choice_id": "c4_morning_s2_opt_i_locked_it", "label": "제가 잠갔어요.", "answer": "…확인하고 잠그신 거예요?", "right": true},
 			],
 			"proof": ["cam:dorm_duty_log"],
 			"near": {"mail:roof_permit": "1시에 당직실에서 잠근다고 적혀 있네요. 어젯밤 누가 어떻게 잠갔는지 적힌 거 있어요?"},
@@ -334,6 +371,7 @@ func threads() -> Array:
 				{"from": "them", "text": "나 막차야. 점호 부탁해ㅠ", "time": "23:52", "day": 15},
 				{"from": "me", "text": "올렸어. 이어폰 또 복도에 떨어뜨렸더라. 흰 거.", "time": "23:53", "day": 15},
 				{"from": "them", "text": "그거 맨날 흘려… 고마워", "time": "23:54", "day": 15},
+				{"from": "me", "text": "나 먼저 잘게. 내일 내 알람 또 먼저 들리면 꺼 줘. 폰 잠겨 있으면 잠금 화면에서 의료 정보 들어가 봐. 거기 적어 놨어.", "time": "23:58", "day": 15},
 				{"from": "them", "text": "어제 호텔에 불 켜진 방 있었거든. 퇴실한 방인데. 경찰이 왔대.", "time": "13:20", "day": 19},
 				{"from": "them", "text": "나 메모만 붙이고 왔는데. 두드려 볼걸.", "time": "13:21", "day": 19},
 				{"from": "me", "text": "메모라도 붙였잖아.", "time": "13:24", "day": 19},
@@ -342,9 +380,10 @@ func threads() -> Array:
 				{"from": "me", "text": "응. 물 끓여.", "time": "00:20", "day": 22},
 			],
 			"replies": [
-				{"label": "새봄 씨 폰을 보관 중입니다.", "answer": "고마워요. 열어 보지는 말아 주세요. 제가 로비에서 기다릴게요.", "stays": true},
-				{"label": "새봄 씨 얼굴을 보여 줘요.", "answer": "자는 애를요? …잠깐만요.", "show_bed": true},
-				{"label": "본인이 와야 드려요.", "answer": "네. 일어나면 말할게요.", "stays": true},
+				{"choice_id": "c4_reply_opt_09", "label": "새봄 씨 폰을 보관 중입니다.", "answer": "고마워요. 열어 보지는 말아 주세요. 제가 로비에서 기다릴게요.", "stays": true},
+				{"choice_id": "c4_reply_opt_10", "label": "새봄 씨 지금 어디 있어요?", "answer": "518호에서 자고 있어요. 제가 방에 들어가서 확인할 수 있어요.", "stays": true, "before_confession": true,
+					"next": [{"choice_id": "c4_reply_opt_11", "label": "새봄 씨 상태를 확인해 주실 수 있어요?", "answer": "잠깐만요.", "show_bed": true, "stays": true, "before_confession": true}]},
+				{"choice_id": "c4_reply_opt_12", "label": "본인이 와야 드려요.", "answer": "네. 새봄이한테 전할게요.", "stays": true},
 			],
 		},
 		{
@@ -366,7 +405,7 @@ func threads() -> Array:
 				{"from": "them", "text": "새봄이 맞아?", "time": "01:11", "day": 22},
 			],
 			"replies": [
-				{"label": "새봄 씨 폰을 보관 중입니다.", "answer": "1시 10분 문자는 새봄이 말투가 아니에요. 그 폰, 수아 씨한테 주지 마세요. 제가 생활관으로 갈게요.", "stays": true},
+				{"choice_id": "c4_reply_opt_09", "label": "새봄 씨 폰을 보관 중입니다.", "answer": "1시 10분 문자는 새봄이 말투가 아니에요. 그 폰, 수아 씨한테 주지 마세요. 제가 생활관으로 갈게요.", "stays": true},
 			],
 		},
 		{
@@ -405,9 +444,9 @@ func threads() -> Array:
 			"unread": false,
 			"messages": [],
 			"replies": [
-				{"label": "정말 어머니세요?", "answer": "네. 새봄이는 밤마다 온도만 보내요. 어제는 3도라고 왔어요. 폰에 있을 거예요.", "named": true, "stays": true},
-				{"label": "룸메이트는 잔다고 해요.", "answer": "수아가요? …직접 보셨어요? 새봄이 얼굴이요.", "stays": true},
-				{"label": "왜 모르는 번호예요?", "answer": "놀라서 뛰어나오다 폰을 두고 왔어요. 기사님이 빌려주셨어요.", "stays": true},
+				{"choice_id": "c4_reply_opt_13", "label": "정말 어머니세요?", "answer": "네. 새봄이는 밤마다 온도만 보내요. 어제는 3도라고 왔어요. 폰에 있을 거예요.", "named": true, "stays": true},
+				{"choice_id": "c4_reply_opt_14", "label": "룸메이트는 잔다고 해요.", "answer": "수아가요? …직접 보셨어요? 새봄이 얼굴이요.", "stays": true},
+				{"choice_id": "c4_reply_opt_15", "label": "왜 모르는 번호예요?", "answer": "놀라서 뛰어나오다 폰을 두고 왔어요. 기사님이 빌려주셨어요.", "stays": true},
 			],
 		},
 	]
@@ -415,9 +454,9 @@ func threads() -> Array:
 
 func calls() -> Array:
 	return [
-		{"name": "수아", "kind": "부재중", "time": "1:25", "day": 22, "count": 3},
-		{"name": "엄마", "kind": "부재중", "time": "1:14", "day": 22, "count": 2},
-		{"name": "수아", "kind": "수신", "time": "00:41", "day": 22, "count": 1},
+		{"name": "수아", "person_id": "mate", "kind": "missed", "time": "1:25", "day": 22, "count": 3},
+		{"name": "엄마", "person_id": "minjae", "kind": "missed", "time": "1:14", "day": 22, "count": 2},
+		{"name": "수아", "person_id": "mate", "kind": "incoming", "time": "00:41", "day": 22, "count": 1},
 	]
 
 
@@ -447,11 +486,11 @@ func deleted_photos() -> Array:
 
 func notes() -> Array:
 	return [
-		{"id": "leave", "title": "수아에게", "when": "12월 21일 21:30", "locked": true,
+		{"id": "leave", "title": "수아에게", "when": "12월 21일 21:30", "month": 12, "day": 21, "locked": true,
 			"body": "말로 하면 또 화낼 것 같아서 먼저 적어 본다.\n\n점호 대신 올리는 거, 이제 못 하겠어. 네가 미워서가 아니라 무서워서. 네가 정말 없어진 날에도 나는 재실이라고 올릴 거잖아.\n\n운영팀에 늦는 날 미리 말할 수 있는지 같이 물어보자. 내가 같이 갈게.\n\n20일에 비가 많이 와서 관측을 하루 빼먹었어. 오늘 한 번만 더 올라갔다 올게. 내려오면 라면 먹자."},
-		{"id": "study", "title": "이어폰", "when": "12월 16일 08:10", "locked": false,
+		{"id": "study", "title": "이어폰", "when": "12월 16일 08:10", "month": 12, "day": 16, "locked": false,
 			"body": "수아 흰 이어폰 복도에서 또 주움. 세 번째.\n생일에 선 없는 걸로 사 주기. 4월."},
-		{"id": "observation_rules", "title": "관측 요령", "when": "12월 2일 00:40", "locked": false,
+		{"id": "observation_rules", "title": "관측 요령", "when": "12월 2일 00:40", "month": 12, "day": 2, "locked": false,
 			"body": "정각에 재기. 손으로 잡지 말기. 잡으면 온도가 올라간다.\n1시 전에 내려오기. 1시에는 문이 잠긴다."},
 	]
 
@@ -466,19 +505,19 @@ func places() -> Array:
 
 func mails() -> Array:
 	return [
-		{"id": "roof_permit", "locked": false, "from": "생활관 운영팀", "subject": "옥상 출입 허가", "time": "12월 1일 14:00",
+		{"id": "roof_permit", "locked": false, "from": "생활관 운영팀", "subject": "옥상 출입 허가", "time": "12월 1일 14:00", "sort_minutes": 555240,
 			"body": "윤새봄 님, 관측 과제를 위한 옥상 출입을 허가합니다.\n기간: 12월 1일부터 12월 22일까지.\n옥상 문은 매일 01:00에 당직실에서 잠급니다. 문은 저절로 닫히며, 그 뒤에는 문 밖의 비상 버튼을 누르면 열립니다.\n출입 명단은 당직실에도 전달하겠습니다."},
-		{"id": "roof_report", "locked": false, "from": "생활관 운영팀", "subject": "신고 접수", "time": "12월 8일 01:12",
+		{"id": "roof_report", "locked": false, "from": "생활관 운영팀", "subject": "신고 접수", "time": "12월 8일 01:12", "sort_minutes": 564552,
 			"body": "‘옥상 비상 버튼이 눌러도 불이 들어오지 않아요’ 접수되었습니다."},
-		{"id": "roof_done", "locked": false, "from": "생활관 운영팀", "subject": "조치 완료 안내", "time": "12월 21일 09:20", "attachment": "dorm_button_done",
+		{"id": "roof_done", "locked": false, "from": "생활관 운영팀", "subject": "조치 완료 안내", "time": "12월 21일 09:20", "sort_minutes": 583760, "attachment": "dorm_button_done",
 			"body": "신고하신 옥상 비상 버튼 건을 조치 완료하였습니다.\n조치 사진 1장 첨부. 담당 최경호.\n본 건은 12월 21일 마감인 동계 시설 안전 점검 결과에 포함되었습니다."},
-		{"id": "observation", "locked": false, "from": "대기관측실습 조교", "subject": "관측 과제 안내", "time": "12월 14일 10:00",
+		{"id": "observation", "locked": false, "from": "대기관측실습 조교", "subject": "관측 과제 안내", "time": "12월 14일 10:00", "sort_minutes": 573720,
 			"body": "마감은 12월 22일 정오입니다. 빠진 날이 있으면 빈칸으로 두고 이유를 적으세요. 채워 넣지 마세요."},
 		{
 			"id": "curfew",
 			"from": "생활관",
 			"subject": "점호 안내",
-			"time": "12월 21일 18:02",
+			"time": "12월 21일 18:02", "sort_minutes": 584282,
 			"locked": false,
 			"body": "윤새봄 님, 오늘 밤 입실 확인은 01:00 전까지입니다.\n확인 사진은 본인 휴대전화로 올려 주세요.\n다른 사람이 대신 올리면 결석으로 처리될 수 있습니다.",
 		},
@@ -486,7 +525,7 @@ func mails() -> Array:
 			"id": "store",
 			"from": "생활관 앞 편의점",
 			"subject": "구매 영수증",
-			"time": "12월 22일 01:12",
+			"time": "12월 22일 01:12", "sort_minutes": 584712,
 			"locked": false,
 			"body": "생수 1\n계산 시각 01:12\n카드 끝자리 518.",
 		},
@@ -494,7 +533,7 @@ func mails() -> Array:
 			"id": "class",
 			"from": "학과 사무실",
 			"subject": "내일 수업",
-			"time": "12월 21일 17:40",
+			"time": "12월 21일 17:40", "sort_minutes": 584260,
 			"locked": false,
 			"body": "12월 22일 10시 수업 자료입니다.\n오늘 밤 보충 수업은 없습니다.",
 		},
@@ -531,7 +570,7 @@ func morning_mail() -> Dictionary:
 		"id": "morning",
 		"from": "생활관",
 		"subject": "점호 재확인",
-		"time": "12월 22일 06:48",
+		"time": "12월 22일 06:48", "sort_minutes": 585048,
 		"locked": false,
 		"body": "윤새봄 님의 12월 22일 입실 확인은 00:54에 접수되었으나, 당직실에서 518호 상태를 확인 중으로 변경했습니다.\n01:12에 이 폰으로 편의점 결제가 접수되었습니다.\n확인 사진의 원본은 같은 방 송수아 님의 휴대전화 앨범에도 있습니다.\n\n새봄 님은 아침까지 518호에서 확인되지 않았습니다.\n아침 점검 때 옥상 문이 열려 있었고, 옥상은 비어 있었습니다.",
 	}
@@ -575,7 +614,7 @@ func _mother_reaction(item: String, run: DormRun) -> String:
 		"talk:minjae": "네, 그거예요. 우리 애는 온도만 써요.",
 		"mail:roof_permit": "과제로 온도를 잰다고는 들었어요. 옥상에서 재는 줄은 몰랐어요.",
 		"note:leave": "…수아한테 쓴 거네요. 이건 수아가 읽어야겠어요.",
-		"health:stairs": "숫자가 바뀌어요. 지금도 뛰고 있네요.",
+		"health:stairs": "계단을 오른 기록이네요. 몇 시에 찍힌 거예요?",
 		"observatory:anomaly": "온도가 올라가요? 저는 봐도 모르겠어요. 새봄이는 알 텐데.",
 		"mail:roof_done": "고쳤다는 거네요. 뭐가 고장 나 있었어요?",
 		"cam:dorm_duty_log": "…1시에 옥상을 잠갔다고 적혀 있네요.",
@@ -586,7 +625,7 @@ func _mother_reaction(item: String, run: DormRun) -> String:
 
 
 func _roommate_reaction(item: String, run: DormRun) -> String:
-	var confessed := run.watch_linked or run.morning or run.inquiry_moment == "night" and run.inquiry_step >= 2 and not run.confession_call_pending and run.inquiry_open
+	var confessed := run.watch_linked or run.morning or run.confession_delivered
 	match item:
 		"hall":
 			return "이어폰… 제 거예요. 찍고 나서 알았어요." if confessed else "점호 사진이에요. 새봄이가 올린 거예요."
@@ -600,7 +639,11 @@ func _roommate_reaction(item: String, run: DormRun) -> String:
 		"mail:roof_done":
 			return "버튼 고쳤대요? 그럼 밖에서 열 수 있잖아요. 왜 안 나와요." if confessed and not run.morning else "고쳤다는 안내는 저도 봤어요."
 		"cloud:facility_report":
-			return "안 고쳤네요. 그럼 걔는 절대 못 열어요." if not run.morning else "안 고쳤네요. 새봄이한테도 이 기록을 보여 주세요."
+			if run.morning:
+				return "안 고쳤네요. 새봄이한테도 이 기록을 보여 주세요."
+			if run.solved("night"):
+				return "안 고쳤네요. 그럼 새봄이가 안에서 열기 어려웠겠어요."
+			return "완료라고 해 놓고 아직 안 고친 거예요? 옥상 문 얘기죠?"
 		"cam:dorm_duty_log":
 			return "1시에 잠그셨네요." if confessed else "1시에 잠그셨네요. 네. 새봄이는 방에 있어요."
 	return "저 그건 봐도 몰라요. 걔 어디 있는지만요." if confessed and not run.morning else "그 기록은 지금 봐도 잘 모르겠어요."

@@ -57,7 +57,7 @@ func _submission_row(title: String, found: bool) -> Array:
 func inbox() -> Array:
 	var mails := super()
 	if correction_received:
-		mails.push_front({"id": "insurance_correction", "from": "다온손해보험", "subject": "운전자 정정 요청 접수", "time": "12월 23일 09:20", "locked": false,
+		mails.push_front({"id": "insurance_correction", "from": "다온손해보험", "subject": "운전자 정정 요청 접수", "time": "12월 23일 09:20", "sort_minutes": 586640, "locked": false,
 			"body": "9월 22일 사고의 운전자 정정 요청이 접수되었습니다.\n상태: 확인 중"})
 	return mails
 

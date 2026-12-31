@@ -1,21 +1,22 @@
 class_name MailApp
 extends AppView
 
-## The ad comes after this many mails, only in the free case and only once one is loaded.
+## Keep short inboxes together and place the ad below their last message.
 const AD_AFTER := 3
 
 var _list: Pan
+var _with_ad := false
 
 
 func build() -> void:
 	var made := list_page("받은 편지함")
 	_list = made["pan"]
 	push(made["page"])
-	refresh()
+	refresh(true)
 
 
 func opened(what: Dictionary) -> void:
-	refresh()
+	refresh(true)
 	if what.has("mail"):
 		pop_all()
 		for mail in os.run.inbox():
@@ -24,16 +25,20 @@ func opened(what: Dictionary) -> void:
 
 
 func page_popped() -> void:
-	refresh()
+	refresh(true)
 
 
-func refresh() -> void:
+func refresh(take_ad := false) -> void:
+	if take_ad:
+		_with_ad = AdSlot.wanted(os, self)
 	var content := _list.content
 	for child in content.get_children().slice(1):
 		child.queue_free()
 	var y := 150.0
+	var inbox := os.run.inbox()
+	var ad_after := mini(AD_AFTER, inbox.size())
 	var above := 0
-	for mail in os.run.inbox():
+	for mail in inbox:
 		var row := Ui.touch(content, Rect2(0, y, Ui.W, 90), _show.bind(mail), TouchArea.Feedback.SHADE)
 		if not os.run.read_mail.has(mail["id"]):
 			Ui.panel(row, Rect2(10, 18, 10, 10), Ui.BLUE, 5)
@@ -50,7 +55,7 @@ func refresh() -> void:
 		Ui.panel(row, Rect2(28, 89.3, Ui.W - 28, 0.7), Ui.LINE)
 		y += 90.0
 		above += 1
-		if above == AD_AFTER and AdSlot.wanted(os, self):
+		if above == ad_after and _with_ad:
 			AdSlot.make(content, os, self, Rect2(0, y, Ui.W, AdSlot.TALL - 0.7), BAR, 28.0, 0.0, Ui.BLUE)
 			Ui.panel(content, Rect2(28, y + AdSlot.TALL - 0.7, Ui.W - 28, 0.7), Ui.LINE)
 			y += AdSlot.TALL
@@ -93,4 +98,5 @@ func _mail_page(mail: Dictionary) -> TouchArea:
 	pan.set_extent(maxf(end + 46.0, pan.size.y + 1.0))
 	os.director.mail_seen(mail)
 	node.set_meta("letter", mail["locked"])
+	node.set_meta("reading_record", true)
 	return node

@@ -5,7 +5,7 @@ var _list: Pan
 
 
 func build() -> void:
-	var made := list_page("메모", "", Ui.PAPER, Ui.YELLOW)
+	var made := list_page(GamePreferences.ui("apps.names.notes"), "", Ui.PAPER, Ui.YELLOW)
 	_list = made["pan"]
 	push(made["page"])
 	refresh()
@@ -31,17 +31,21 @@ func refresh() -> void:
 		child.queue_free()
 	var week := []
 	var older := []
+	var today := Time.get_unix_time_from_datetime_dict({"year": 2026, "month": 12, "day": StoryClock.day})
 	for note in CaseFile.current.notes():
 		var sealed: bool = note["locked"] and not os.run.note_opened
+		var date: Dictionary = note.get("date_parts", {"year": 2026, "month": note.get("month", 0), "day": note.get("day", 0)})
+		var has_date := int(date.get("month", 0)) >= 1 and int(date.get("day", 0)) >= 1
+		var date_label := GamePreferences.format_date_parts(date) if has_date else str(note["when"])
 		var row := {
 			"title": note["title"],
-			"sub": " ".join(str(note["when"]).split(" ").slice(0, 2)) + "   잠김" if sealed else "%s   %s" % [note["when"], str(note["body"]).get_slice("\n", 0)],
+			"sub": date_label + "   " + GamePreferences.ui("common.locked") if sealed else "%s   %s" % [note["when"], str(note["body"]).get_slice("\n", 0)],
 			"action": _show.bind(note),
 		}
-		var day := str(note["when"]).get_slice(" ", 1).to_int()
-		(week if str(note["when"]).begins_with("12월") and StoryClock.day - day <= 7 else older).append(row)
+		var stamp := Time.get_unix_time_from_datetime_dict(date) if has_date else 0
+		(week if stamp >= today - 7 * 86400 and stamp <= today else older).append(row)
 	var y := 156.0
-	for part: Array in [["이전 7일", week], ["이전 30일", older]]:
+	for part: Array in [[GamePreferences.ui("apps.notes.groupRecent"), week], [GamePreferences.ui("apps.notes.groupOlder"), older]]:
 		if part[1].is_empty():
 			continue
 		Ui.label(content, part[0], Rect2(30, y, 200, 28), 17, Ui.INK, 700)
@@ -52,8 +56,8 @@ func refresh() -> void:
 func _show(note: Dictionary) -> void:
 	if note["locked"] and not os.run.note_opened:
 		var code := CaseFile.current.note_passcode if CaseFile.current.note_passcode != "" else CaseFile.current.passcode
-		var prompt := CaseFile.current.note_prompt if CaseFile.current.note_prompt != "" else "이 메모는 잠겨 있습니다.\n휴대폰 암호를 입력하세요."
-		var locked := lock_page(note["title"], prompt, code, "암호가 틀렸습니다.\n휴대폰 암호를 다시 입력하세요.", "메모", Ui.YELLOW, func() -> void:
+		var prompt := CaseFile.current.note_prompt if CaseFile.current.note_prompt != "" else GamePreferences.ui("apps.notes.unlockPrompt")
+		var locked := lock_page(note["title"], prompt, code, GamePreferences.ui("apps.notes.unlockWrong"), GamePreferences.ui("apps.names.notes"), Ui.YELLOW, func() -> void:
 			replace_top(_note_page(note)))
 		if CaseFile.current.note_decoy != "":
 			var pad: LockPad = locked.get_meta("pad")
@@ -67,7 +71,8 @@ func _show(note: Dictionary) -> void:
 
 func _note_page(note: Dictionary) -> TouchArea:
 	var node := page(Color.WHITE)
-	back_button(node, "메모", Ui.YELLOW)
+	node.set_meta("reading_record", true)
+	back_button(node, GamePreferences.ui("apps.names.notes"), Ui.YELLOW)
 	Ui.label(node, note["when"], Rect2(0, 102, Ui.W, 22), 13, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
 	Ui.label(node, note["title"], Rect2(20, 128, Ui.W - 40, 42), 27, Ui.INK, 700)
 	var pan := Pan.make(node, Rect2(0, 172, Ui.W, Ui.H - 172))

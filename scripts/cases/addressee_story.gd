@@ -8,6 +8,23 @@ const DARK_GAIN := {"gate": -16.0, "steps_up": -10.0, "lid": -5.0, "keypad": -3.
 var _guarded := false
 
 
+func _text(key: String, fallback: String) -> String:
+	return (CaseFile.current as AddresseeCase).pilot_text(key, fallback)
+
+
+func _flow() -> Dictionary:
+	return (CaseFile.current as AddresseeCase).japanese_flow
+
+
+func _heard(sound_id: String) -> String:
+	return _flow().get("heard", {}).get(sound_id, AddresseeCase.HEARD[sound_id])
+
+
+func _beat_line(section: String, beats: Array, index: int) -> String:
+	var lines: Array = _flow().get(section, [])
+	return lines[index] if not lines.is_empty() else beats[index][1]
+
+
 func story_waiting() -> bool:
 	if run.scene_waits():
 		return false
@@ -34,8 +51,10 @@ func minute_passed() -> void:
 	var now := StoryClock.total()
 	if run.mom_at > 0 and now >= run.mom_at:
 		run.mom_at = 0
-		run.suggest("mom", AddresseeCase.MOM_REPLIES)
-		message("mom", AddresseeCase.MOM_CALLED)
+		var replies: Array = AddresseeCase.MOM_REPLIES.duplicate(true)
+		replies[0].merge(_flow().get("mom_reply", {}), true)
+		run.suggest("mom", replies)
+		message("mom", _text("mom_called", AddresseeCase.MOM_CALLED))
 		return
 	if run.morning:
 		_wait_in_the_morning(now)
@@ -62,23 +81,23 @@ func minute_passed() -> void:
 			run.pressure_at = now + 7
 			if thread["unread"]:
 				if os.can_ring():
-					var lines: Array = AddresseeCase.SECOND_CALL.duplicate()
+					var lines: Array = _flow().get("second_call", AddresseeCase.SECOND_CALL).duplicate()
 					if run.dark_seen:
-						lines[1] = AddresseeCase.SECOND_NEAR
-					place_call("윤재", lines, _second_call_over)
+						lines[1] = _text("second_near", AddresseeCase.SECOND_NEAR)
+					place_call(CaseFile.current.caller, lines, _second_call_over, CaseFile.current.caller_id)
 				else:
 					run.pressure = 0
 					run.pressure_at = now + 1
 			else:
-				type_message("yunjae", AddresseeCase.READ_NO_ANSWER)
+				type_message("yunjae", _text("read_no_answer", AddresseeCase.READ_NO_ANSWER))
 		1:
 			run.pressure = 2
 			run.pressure_at = 0
-			type_message("unknown", AddresseeCase.STILL_OFF if run.room_dark else AddresseeCase.STILL_ON)
+			type_message("unknown", _text("still_off", AddresseeCase.STILL_OFF) if run.room_dark else _text("still_on", AddresseeCase.STILL_ON))
 
 
 func _second_call_over(accepted: bool) -> void:
-	later(3.0, message.bind("yunjae", AddresseeCase.SECOND_TAKEN if accepted else AddresseeCase.SECOND_DECLINED))
+	later(3.0, message.bind("yunjae", _text("second_taken", AddresseeCase.SECOND_TAKEN) if accepted else _text("second_declined", AddresseeCase.SECOND_DECLINED)))
 
 
 ## Someone who leaves the morning unread still gets one question from across the street.
@@ -89,7 +108,7 @@ func _wait_in_the_morning(now: int) -> void:
 		run.morning_at = now + 6
 	elif now >= run.morning_at:
 		run.morning_at = 0
-		type_message("unknown", AddresseeCase.MORNING_WAIT)
+		type_message("unknown", _text("morning_wait", AddresseeCase.MORNING_WAIT))
 
 
 func progressed() -> void:
@@ -110,15 +129,19 @@ func _watch(step: int) -> void:
 		later(2.0, _watch.bind(step))
 		return
 	if step == 0:
-		run.suggest("yunjae", AddresseeCase.WATCHED_REPLIES)
-	message(AddresseeCase.WATCHED[step][0], AddresseeCase.WATCHED[step][1])
+		var replies: Array = AddresseeCase.WATCHED_REPLIES.duplicate(true)
+		var localized: Array = _flow().get("watch_replies", [])
+		for i in localized.size():
+			replies[i].merge(localized[i], true)
+		run.suggest("yunjae", replies)
+	message(AddresseeCase.WATCHED[step][0], _beat_line("watched", AddresseeCase.WATCHED, step))
 	if step + 1 < AddresseeCase.WATCHED.size():
 		later(4.0 if step == 0 else 5.0, _watch.bind(step + 1))
 
 
 func _send_final() -> void:
 	run.final_sent = true
-	message("unknown", AddresseeCase.FINAL_READ if run.mail_opened else AddresseeCase.FINAL_TEXT)
+	message("unknown", _text("final_read", AddresseeCase.FINAL_READ) if run.mail_opened else _text("final_text", AddresseeCase.FINAL_TEXT), -1, "c1_line_final_contact")
 
 
 func thread_seen(tid: String) -> void:
@@ -146,6 +169,7 @@ func photo_seen(pid: String) -> void:
 
 
 func note_seen(note_id: String) -> void:
+	super(note_id)
 	run.pocket_read["note:" + note_id] = true
 	if note_id == "folder":
 		run.peeked = true
@@ -165,17 +189,17 @@ func inquiry_closed(moment: String) -> void:
 	if moment != "night":
 		return
 	var tid := run.inquiry_thread()
-	later(1.6, message.bind(tid, AddresseeCase.SLIP))
+	later(1.6, message.bind(tid, _text("slip", AddresseeCase.SLIP)))
 	later(3.4, take_back.bind(tid))
 	after(4.4, func() -> void: os.show_typing(tid, true))
-	later(6.0, message.bind(tid, AddresseeCase.SLIP_OVER))
+	later(6.0, message.bind(tid, _text("slip_over", AddresseeCase.SLIP_OVER)))
 
 
 func plugged_in() -> void:
 	if run.plugged_told or not run.call_handled or run.room_dark or run.morning or run.ending_id != "":
 		return
 	run.plugged_told = true
-	later(5.0, message.bind("yunjae", AddresseeCase.PLUGGED))
+	later(5.0, message.bind("yunjae", _text("plugged", AddresseeCase.PLUGGED)))
 
 
 # --- The dark room ----------------------------------------------------------
@@ -187,10 +211,9 @@ func room_light(on: bool) -> void:
 	if on:
 		run.at_the_door = false
 		if run.dark_seen:
-			os.sound.play("steps_down", -7.0)
-			os.hear(AddresseeCase.HEARD["steps_down"])
+			os.sound_cue("steps_down", _heard("steps_down"), -7.0)
 			run.dark_over = true
-			later(2.4, message.bind("yunjae", AddresseeCase.LIT_AGAIN))
+			later(2.4, message.bind("yunjae", _text("lit_again", AddresseeCase.LIT_AGAIN)))
 	elif not is_coming(_dark_beat):
 		later(4.0, _dark_beat.bind(0))
 
@@ -202,10 +225,8 @@ func _own_beat(beat: Array) -> bool:
 		return true
 	if not _guarded:
 		_guarded = true
-		os.sound.play("keypad", DARK_GAIN["keypad"])
-		os.hear(AddresseeCase.HEARD["keypad"])
-		Input.vibrate_handheld(300)
-		message("unknown", "켜. 지금.")
+		os.sound_cue("keypad", _heard("keypad"), DARK_GAIN["keypad"])
+		message("unknown", _text("guard", "켜. 지금."))
 	return false
 
 
@@ -216,37 +237,33 @@ func _dark_beat(step: int) -> void:
 	run.dark_seen = true
 	var beat: Array = AddresseeCase.DARK_BEATS[step]
 	if beat[2] != "":
-		os.sound.play(beat[2], DARK_GAIN[beat[2]])
-		os.hear(AddresseeCase.HEARD[beat[2]])
-		if beat[2] == "lid":
-			Input.vibrate_handheld(60)
+		os.sound_cue(beat[2], _heard(beat[2]), DARK_GAIN[beat[2]])
 	if beat[2] == "keypad" and not run.at_the_door:
 		## Three of the four digits, then nothing. The message comes after the silence.
 		run.at_the_door = true
-		Input.vibrate_handheld(300)
 		later(0.7, _buzz)
 		later(2.4, _last_warning.bind(step))
 		return
-	message(beat[0], beat[1])
+	message(beat[0], _beat_line("dark_beats", AddresseeCase.DARK_BEATS, step))
 	if step + 1 < AddresseeCase.DARK_BEATS.size():
 		later(6.0, _dark_beat.bind(step + 1))
 
 
 func _buzz() -> void:
 	if run.room_dark:
-		Input.vibrate_handheld(300)
+		os.sound.haptic("hap_alarm_flutter")
 
 
 func _last_warning(step: int) -> void:
 	if run.room_dark and not run.dark_over and run.ending_id == "":
-		message(AddresseeCase.DARK_BEATS[step][0], AddresseeCase.DARK_BEATS[step][1])
+		message(AddresseeCase.DARK_BEATS[step][0], _beat_line("dark_beats", AddresseeCase.DARK_BEATS, step))
 
 
 ## Before the last question of the night, 윤재 tells the one true thing that hurts 서윤.
 func _lead_in() -> void:
 	if run.inquiry_moment == "night" and run.inquiry_step == 3 and not run.accused:
 		run.accused = true
-		message("yunjae", AddresseeCase.ACCUSED)
+		message("yunjae", _text("accused", AddresseeCase.ACCUSED))
 		later(5.0, _lead_in)
 		return
 	super()

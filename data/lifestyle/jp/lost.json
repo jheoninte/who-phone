@@ -1,0 +1,729 @@
+{
+  "caseId": "lost",
+  "editionId": "jp",
+  "lifestyleApps": {
+    "transit": {
+      "appName": "交通IC",
+      "defaultTab": "history",
+      "toasts": {
+        "recharge": "本人確認後にチャージできます。",
+        "ticketRefund": "出発後の払戻不可"
+      },
+      "card": {
+        "cardName": "空見モバイルIC",
+        "themeColor": "#263550",
+        "balance": 2480
+      },
+      "note": "出場記録がない履歴は、駅の精算機または窓口で処理が必要です。",
+      "rides": [
+        {
+          "id": "rd-1211-night",
+          "date_parts": {
+            "month": 12,
+            "day": 11,
+            "weekday_id": "fri"
+          },
+          "mode": "subway",
+          "lineBadge": "東京メトロ 日比谷線",
+          "lineColor": "#899096",
+          "on_minutes": 1401,
+          "boardStation": "三ノ輪駅",
+          "fare": 0,
+          "status": "untagged",
+          "statusBadgeText": "出場記録なし"
+        },
+        {
+          "id": "rd-1211-pm",
+          "date_parts": {
+            "month": 12,
+            "day": 11,
+            "weekday_id": "fri"
+          },
+          "mode": "subway",
+          "lineBadge": "東西線 → 日比谷線 · 茅場町乗換",
+          "lineColor": "#009bbf",
+          "on_minutes": 1272,
+          "boardStation": "高田馬場駅",
+          "off_minutes": 1310,
+          "alightStation": "三ノ輪駅",
+          "fare": 252,
+          "status": "completed"
+        },
+        {
+          "id": "rd-1211-am",
+          "date_parts": {
+            "month": 12,
+            "day": 11,
+            "weekday_id": "fri"
+          },
+          "mode": "subway",
+          "lineBadge": "日比谷線 → 東西線 · 茅場町乗換",
+          "lineColor": "#899096",
+          "on_minutes": 478,
+          "boardStation": "三ノ輪駅",
+          "off_minutes": 517,
+          "alightStation": "高田馬場駅",
+          "fare": 252,
+          "status": "completed"
+        },
+        {
+          "id": "rd-1210-pm",
+          "date_parts": {
+            "month": 12,
+            "day": 10,
+            "weekday_id": "thu"
+          },
+          "mode": "subway",
+          "lineBadge": "東西線 → 日比谷線 · 茅場町乗換",
+          "lineColor": "#009bbf",
+          "on_minutes": 1113,
+          "boardStation": "高田馬場駅",
+          "off_minutes": 1151,
+          "alightStation": "三ノ輪駅",
+          "fare": 252,
+          "status": "completed"
+        },
+        {
+          "id": "rd-1210-am",
+          "date_parts": {
+            "month": 12,
+            "day": 10,
+            "weekday_id": "thu"
+          },
+          "mode": "subway",
+          "lineBadge": "日比谷線 → 東西線 · 茅場町乗換",
+          "lineColor": "#899096",
+          "on_minutes": 477,
+          "boardStation": "三ノ輪駅",
+          "off_minutes": 515,
+          "alightStation": "高田馬場駅",
+          "fare": 252,
+          "status": "completed"
+        },
+        {
+          "id": "rd-1208-pm",
+          "date_parts": {
+            "month": 12,
+            "day": 8,
+            "weekday_id": "tue"
+          },
+          "mode": "subway",
+          "lineBadge": "東西線 → 日比谷線 · 茅場町乗換",
+          "lineColor": "#009bbf",
+          "on_minutes": 1142,
+          "boardStation": "高田馬場駅",
+          "off_minutes": 1181,
+          "alightStation": "三ノ輪駅",
+          "fare": 252,
+          "status": "completed"
+        },
+        {
+          "id": "rd-1208-am",
+          "date_parts": {
+            "month": 12,
+            "day": 8,
+            "weekday_id": "tue"
+          },
+          "mode": "subway",
+          "lineBadge": "日比谷線 → 東西線 · 茅場町乗換",
+          "lineColor": "#899096",
+          "on_minutes": 479,
+          "boardStation": "三ノ輪駅",
+          "off_minutes": 518,
+          "alightStation": "高田馬場駅",
+          "fare": 252,
+          "status": "completed"
+        }
+      ],
+      "emptyDays": [
+        {
+          "month": 12,
+          "day": 9,
+          "weekday_id": "wed"
+        }
+      ],
+      "tickets": [
+        {
+          "id": "sokcho",
+          "departure": "東京駅八重洲",
+          "arrival": "仙台",
+          "departAt": {
+            "date_parts": {
+              "month": 12,
+              "day": 12,
+              "weekday_id": "sat"
+            },
+            "minutes": 40
+          },
+          "seat": "17番、大人1名",
+          "bookedAt": {
+            "date_parts": {
+              "month": 12,
+              "day": 10
+            },
+            "minutes": 1382
+          },
+          "status": "departed",
+          "statusLabel": "出発済",
+          "evidence": {
+            "evidenceId": "transit:ticket",
+            "shareLabel": "仙台行きモバイル乗車券",
+            "unlockOnView": true
+          }
+        }
+      ],
+      "favoriteStations": [
+        {
+          "name": "三ノ輪駅",
+          "lineBadge": "日比谷線",
+          "subtext": "自宅最寄り"
+        },
+        {
+          "name": "高田馬場駅",
+          "lineBadge": "東西線",
+          "subtext": "平日通勤"
+        }
+      ],
+      "currencyCode": "JPY",
+      "unsettledFareLabel": "未精算"
+    },
+    "feed": {
+      "title": "フィード",
+      "name": "佳奈",
+      "short": "佳奈",
+      "about": "三ノ輪",
+      "handle": "@kana_morita",
+      "avatar": "gy_blanket",
+      "followers": 17,
+      "following": 18,
+      "requests": [
+        {
+          "handle": "m_kn_0514",
+          "date_parts": {
+            "month": 12,
+            "day": 11,
+            "weekday_id": "fri"
+          }
+        },
+        {
+          "handle": "user_882104",
+          "date_parts": {
+            "month": 12,
+            "day": 9,
+            "weekday_id": "wed"
+          }
+        },
+        {
+          "handle": "rt_9403",
+          "date_parts": {
+            "month": 12,
+            "day": 7,
+            "weekday_id": "mon"
+          }
+        }
+      ],
+      "activity": [
+        {
+          "text": "アカウントを非公開に切り替えました。",
+          "date_parts": {
+            "month": 12,
+            "day": 4,
+            "weekday_id": "fri"
+          }
+        },
+        {
+          "text": "ryota_sato をフォロワーから削除しました。",
+          "date_parts": {
+            "month": 12,
+            "day": 3,
+            "weekday_id": "thu"
+          }
+        }
+      ],
+      "posts": [
+        {
+          "id": "post:path",
+          "title": "散歩の投稿",
+          "scene": "gy_walk",
+          "text": "散歩道。姉と二人で先を歩くから呼べない。",
+          "comments": [
+            {
+              "author": "森田 奈々",
+              "text": "あんたが歩くの遅すぎるからでしょ",
+              "date_parts": {
+                "year": 2024,
+                "month": 10,
+                "day": 27,
+                "weekday_id": "sun"
+              },
+              "minutes": 988
+            }
+          ],
+          "date_parts": {
+            "year": 2024,
+            "month": 10,
+            "day": 27,
+            "weekday_id": "sun"
+          },
+          "minutes": 972,
+          "place": "隅田川テラス"
+        },
+        {
+          "id": "post:blanket",
+          "title": "毛布の投稿へのコメント",
+          "scene": "gy_blanket",
+          "text": "毛布を敷くと、いつもそこが定位置。夜になると端に顎をのせて寝る。",
+          "comments": [
+            {
+              "author": "佐藤 亮太",
+              "text": "ワンちゃん可愛いですね。何歳ですか？",
+              "date_parts": {
+                "year": 2026,
+                "month": 11,
+                "day": 12,
+                "weekday_id": "thu"
+              },
+              "minutes": 1428
+            }
+          ],
+          "date_parts": {
+            "year": 2024,
+            "month": 10,
+            "day": 18,
+            "weekday_id": "fri"
+          },
+          "minutes": 1155,
+          "evidence": {
+            "evidenceId": "post:blanket",
+            "shareLabel": "毛布の投稿へのコメント",
+            "unlockOnView": true
+          }
+        },
+        {
+          "id": "post:first",
+          "title": "9月26日の投稿",
+          "scene": "lost_kongi",
+          "text": "おやつを一つ多めに。散歩から帰ってすぐ寝てしまった。",
+          "comments": [
+            {
+              "author": "森田 奈々",
+              "text": "今年も元気でいてくれてありがとう",
+              "date_parts": {
+                "year": 2024,
+                "month": 9,
+                "day": 26,
+                "weekday_id": "thu"
+              },
+              "minutes": 1084
+            }
+          ],
+          "date_parts": {
+            "year": 2024,
+            "month": 9,
+            "day": 26,
+            "weekday_id": "thu"
+          },
+          "minutes": 1050
+        }
+      ]
+    },
+    "delivery": {
+      "title": "デリバリー",
+      "address": "台東区三ノ輪（3階）",
+      "others": "配達メモ：置き配でお願いします。チャイム不要",
+      "note": "注文履歴は3か月間保存されます。",
+      "account": {
+        "name": "森田 佳奈",
+        "payment": "空見銀行デビットカード",
+        "relay": "常に利用",
+        "ask": "置き配でお願いします。チャイム不要"
+      },
+      "favorites": [
+        "麺処 三ノ輪",
+        "下町おにぎり屋",
+        "鳥重 荒川店"
+      ],
+      "days": [
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 10,
+            "weekday_id": "thu"
+          },
+          "entries": [
+            {
+              "time_minutes": 1188,
+              "delivered_minutes": 1223,
+              "state": "配達完了",
+              "to": "台東区三ノ輪（3階）",
+              "ask": "置き配でお願いします。チャイム不要",
+              "title": "麺処 三ノ輪",
+              "menu": "醤油ラーメン 1",
+              "items": [
+                [
+                  "醤油ラーメン",
+                  800
+                ],
+                [
+                  "配達料",
+                  150
+                ]
+              ],
+              "total": 950,
+              "tile": [
+                "letter",
+                "麺",
+                "#d8654f"
+              ],
+              "stars": 5,
+              "review": "寒い日に温かいラーメンがうれしいです。",
+              "answer": "いつもありがとうございます。"
+            }
+          ]
+        },
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 6,
+            "weekday_id": "sun"
+          },
+          "entries": [
+            {
+              "time_minutes": 1087,
+              "delivered_minutes": 1119,
+              "state": "配達完了",
+              "to": "台東区三ノ輪（3階）",
+              "ask": "玄関前に置いて、配達後にメッセージをお願いします。",
+              "title": "下町おにぎり屋",
+              "menu": "鮭おにぎり 1、豚汁 1",
+              "items": [
+                [
+                  "鮭おにぎり",
+                  330
+                ],
+                [
+                  "豚汁",
+                  440
+                ],
+                [
+                  "配達料",
+                  150
+                ]
+              ],
+              "total": 920,
+              "tile": [
+                "letter",
+                "米",
+                "#7fa88b"
+              ],
+              "shop_ask": "たくあん抜きで"
+            },
+            {
+              "time_minutes": 1085,
+              "cancelled_minutes": 1086,
+              "state": "キャンセル済み",
+              "to": "台東区三ノ輪（3階）",
+              "ask": "置き配でお願いします。チャイム不要",
+              "title": "三ノ輪おかゆ亭",
+              "menu": "鶏たまご粥 1",
+              "items": [
+                [
+                  "鶏たまご粥",
+                  830
+                ],
+                [
+                  "配達料",
+                  150
+                ]
+              ],
+              "total": 980,
+              "tile": [
+                "letter",
+                "粥",
+                "#85693f"
+              ],
+              "cancelled": "お客様のご希望によりキャンセルしました。\n調理開始前のため980円を全額返金しました。"
+            }
+          ]
+        },
+        {
+          "date_parts": {
+            "month": 11,
+            "day": 27,
+            "weekday_id": "fri"
+          },
+          "entries": [
+            {
+              "time_minutes": 1214,
+              "delivered_minutes": 1249,
+              "state": "配達完了",
+              "to": "台東区三ノ輪（3階）",
+              "ask": "置き配でお願いします。チャイム不要",
+              "title": "鳥重 荒川店",
+              "menu": "焼き鳥盛り合わせ 1",
+              "items": [
+                [
+                  "焼き鳥盛り合わせ",
+                  2180
+                ],
+                [
+                  "配達料",
+                  220
+                ]
+              ],
+              "total": 2400,
+              "tile": [
+                "letter",
+                "鳥",
+                "#e2641f"
+              ],
+              "shop_ask": "姉が来てます！お箸2膳お願いします",
+              "stars": 5,
+              "review": "姉がつくねばかり食べました。次はつくねをもう一本。"
+            }
+          ]
+        }
+      ],
+      "currencyCode": "JPY"
+    },
+    "smarthome": {
+      "title": "スマートホーム",
+      "home": "佳奈の家",
+      "place": "台東区三ノ輪",
+      "mode": "外出モード",
+      "things": [
+        [
+          "玄関ドア",
+          "閉",
+          "door"
+        ],
+        [
+          "遠隔解錠",
+          "オフ",
+          "remote"
+        ],
+        [
+          "通知先",
+          "佳奈、奈々",
+          "people"
+        ]
+      ],
+      "note": "玄関センサーとスマートロックの最近の履歴です。",
+      "told": {
+        "mode": [
+          "外出モード",
+          "玄関で暗証番号を入力すると解除できます。"
+        ],
+        "door": [
+          "玄関ドア",
+          "外出中にドアが開くと、通知先の全員に知らせます。"
+        ],
+        "remote": [
+          "遠隔解錠",
+          "遠隔解錠は自宅でのみ有効にできます。"
+        ],
+        "people": [
+          "通知先",
+          "佳奈（この端末）\n奈々"
+        ]
+      },
+      "logs": [
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 11,
+            "weekday_id": "fri",
+            "year": 2026
+          },
+          "minutes": 1388,
+          "title": "玄関ドア閉。外出モードに切り替わりました。",
+          "id": "sh-1211-away",
+          "eventType": "mode_away",
+          "severity": "normal",
+          "detail": ""
+        },
+        {
+          "id": "sh-1211-home",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 11,
+            "weekday_id": "fri"
+          },
+          "minutes": 1322,
+          "eventType": "door_unlock_pin",
+          "title": "玄関スマートロック解錠",
+          "detail": "暗証番号入力",
+          "severity": "normal"
+        },
+        {
+          "id": "sh-1211-am-away",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 11,
+            "weekday_id": "fri"
+          },
+          "minutes": 466,
+          "eventType": "mode_away",
+          "title": "外出モード切替",
+          "detail": "玄関ドア閉 · 自動施錠",
+          "severity": "normal"
+        },
+        {
+          "id": "sh-1210-home",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 10,
+            "weekday_id": "thu"
+          },
+          "minutes": 1163,
+          "eventType": "door_unlock_pin",
+          "title": "玄関スマートロック解錠",
+          "detail": "暗証番号入力",
+          "severity": "normal"
+        },
+        {
+          "id": "sh-1210-am-away",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 10,
+            "weekday_id": "thu"
+          },
+          "minutes": 465,
+          "eventType": "mode_away",
+          "title": "外出モード切替",
+          "detail": "玄関ドア閉 · 自動施錠",
+          "severity": "normal"
+        },
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 9,
+            "weekday_id": "wed",
+            "year": 2026
+          },
+          "minutes": 1411,
+          "title": "玄関の暗証番号を変更しました。",
+          "id": "sh-1209-pin-change",
+          "eventType": "pin_changed",
+          "severity": "normal",
+          "detail": ""
+        },
+        {
+          "id": "sh-1209-batt",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 9,
+            "weekday_id": "wed"
+          },
+          "minutes": 1398,
+          "eventType": "battery_replaced",
+          "title": "スマートロック電池交換検知",
+          "detail": "電池残量 100%",
+          "severity": "normal"
+        },
+        {
+          "id": "sh-1209-home",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 9,
+            "weekday_id": "wed"
+          },
+          "minutes": 1394,
+          "eventType": "door_unlock_pin",
+          "title": "玄関スマートロック解錠",
+          "detail": "暗証番号入力",
+          "severity": "normal"
+        },
+        {
+          "id": "sh-1209-out",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 9,
+            "weekday_id": "wed"
+          },
+          "minutes": 1377,
+          "eventType": "mode_away",
+          "title": "外出モード切替",
+          "detail": "玄関ドア閉 · 自動施錠",
+          "severity": "normal"
+        },
+        {
+          "id": "sh-1209-wifi",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 9,
+            "weekday_id": "wed"
+          },
+          "minutes": 1365,
+          "eventType": "wifi_reset",
+          "title": "自宅Wi-Fi再設定",
+          "detail": "新しいパスワードを適用済",
+          "severity": "normal"
+        },
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 9,
+            "weekday_id": "wed",
+            "year": 2026
+          },
+          "minutes": 1339,
+          "title": "暗証番号が複数回間違って入力されました。",
+          "id": "sh-1209-warn",
+          "eventType": "pin_error_lockout",
+          "severity": "warning",
+          "detail": ""
+        },
+        {
+          "id": "sh-1209-touch",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 9,
+            "weekday_id": "wed"
+          },
+          "minutes": 1335,
+          "eventType": "keypad_touch",
+          "title": "キーパッド操作検知",
+          "detail": "室外からの操作を検知",
+          "severity": "normal"
+        },
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 5,
+            "weekday_id": "sat",
+            "year": 2026
+          },
+          "minutes": 1300,
+          "title": "玄関の暗証番号を変更しました。",
+          "id": "sh-1205-pin-change",
+          "eventType": "pin_changed",
+          "severity": "normal",
+          "detail": ""
+        }
+      ],
+      "modeSince": {
+        "date_parts": {
+          "month": 12,
+          "day": 11,
+          "weekday_id": "fri"
+        },
+        "minutes": 1388
+      },
+      "logsEvidence": {
+        "evidenceId": "home:log",
+        "shareLabel": "スマートホーム · 玄関の履歴",
+        "unlockOnView": true
+      }
+    }
+  }
+}

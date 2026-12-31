@@ -52,7 +52,7 @@ class Scrubber:
 		_finger = (get_global_transform().affine_inverse() * (phone.get_global_transform() * pos)).x
 		held = true
 		_swell_to(1.0)
-		Input.vibrate_handheld(10)
+		GamePreferences.vibrate(10)
 
 	func drag(_total: Vector2, step: Vector2) -> void:
 		_finger += step.x
@@ -97,22 +97,24 @@ static func path_of(pocket: Dictionary, title: String) -> String:
 	return ""
 
 
-func build() -> void:
-	_pocket = CaseFile.current.pockets.get(kind, {})
-	if not _pocket.has("songs"):
-		super.build()
+func _music(pocket: Dictionary) -> void:
+	_pocket = pocket
+	if not pocket.has("songs"):
+		super._music(pocket)
 		return
-	os.director.pocket_seen(kind)
-	var made := list_page("음악", "", Ui.PAPER)
-	var content: Control = made["pan"].content
-	var card := Ui.touch(content, Rect2(16, 158, Ui.W - 32, 148), _open_current)
-	Ui.panel(card, Rect2(0, 0, Ui.W - 32, 148), Color("1c1c1e"), 18)
-	_now = _transport(card, 18.0, 116.0, Ui.W - 68.0, Color.WHITE, _seek_now)
-	_now["state"] = Ui.label(card, "", Rect2(18, 14, 200, 20), 13, PINK, 600)
-	_now["title"] = Ui.label(card, "", Rect2(18, 38, 250, 34), 24, Color.WHITE, 700)
-	_now["detail"] = Ui.label(card, "", Rect2(18, 74, 260, 22), 14, Color(1, 1, 1, 0.62))
-	_now["button"] = _round(card, Vector2(Ui.W - 90, 52), 44.0, Color(1, 1, 1, 0.14), Color.WHITE)
-	var y := 330.0
+	var made := list_page(GamePreferences.ui("apps.names.music"), "", Ui.PAPER)
+	var pan: Pan = made["pan"]
+	pan.size.y -= 132.0
+	var content := pan.content
+	var card := Ui.touch(made["page"], Rect2(16, Ui.H - 124, Ui.W - 32, 101), _open_current)
+	Ui.panel(card, Rect2(Vector2.ZERO, card.size), Color("25232d"), 16)
+	_now = _transport(card, 16.0, 73.0, Ui.W - 64.0, Color.WHITE, _seek_now)
+	_now["state"] = Ui.label(card, "", Rect2(16, 7, 235, 17), 12, PINK, 600)
+	_now["title"] = Ui.label(card, "", Rect2(16, 24, 253, 25), 17, Color.WHITE, 700)
+	_now["detail"] = Ui.label(card, "", Rect2(16, 47, 253, 16), 12, Color(1, 1, 1, 0.72))
+	_now["button"] = _round(card, Vector2(card.size.x - 54, 16), 39.0, Color(1, 1, 1, 0.14), Color.WHITE)
+	Ui.label(content, GamePreferences.ui("apps.polish.savedPlaylists"), Rect2(20, 150, Ui.W - 40, 24), 14, Ui.GRAY, 700)
+	var y := 181.0
 	for list: Array in _pocket["rows"]:
 		var row := Ui.touch(content, Rect2(16, y, Ui.W - 32, 84), _playlist.bind(list), TouchArea.Feedback.SHADE)
 		row.shade_radius = 14.0
@@ -123,7 +125,8 @@ func build() -> void:
 		Ui.symbol(row, "forward", Rect2(Ui.W - 62, 34, 16, 16), Color("c4c4c8"))
 		y += 94.0
 	y += Ui.para(content, str(_pocket["footer"]), Vector2(32, y + 4), Ui.W - 64, 13, Ui.GRAY).size.y
-	made["pan"].set_extent(maxf(y + 44.0, Ui.H + 1.0))
+	y = _list_ad(made["pan"], y + 12.0, PINK)
+	pan.set_extent(maxf(y + 24.0, pan.span()))
 	push(made["page"])
 	_refresh()
 
@@ -138,20 +141,26 @@ func page_popped() -> void:
 
 
 func _playlist(list: Array) -> void:
-	var made := list_page(str(list[0]), "음악", Ui.PAPER)
+	var made := list_page(str(list[0]), GamePreferences.ui("apps.names.music"), Ui.PAPER)
 	var content: Control = made["pan"].content
 	var titles := str(list[2]).split("\n")
-	var card := Ui.panel(content, Rect2(16, 160, Ui.W - 32, titles.size() * 56.0), Color.WHITE, 14)
+	var cover := PhotoScene.make(content, str(_pocket["covers"][list[0]]), Rect2(16, 158, 69, 69))
+	cover.radius = 10.0
+	Ui.label(content, str(list[1]), Rect2(98, 161, Ui.W - 114, 25), 15, Ui.INK, 700)
+	var last: String = _pocket.get("played_at", {}).get(list[0], "")
+	if not last.is_empty():
+		Ui.label(content, GamePreferences.ui("apps.polish.recentTrack") + " · " + last, Rect2(98, 189, Ui.W - 114, 27), 13, Ui.GRAY)
+	var card := Ui.panel(content, Rect2(16, 241, Ui.W - 32, titles.size() * 56.0), Color.WHITE, 14)
 	for i in titles.size():
 		var title := titles[i]
 		var kept := path_of(_pocket, title) != ""
 		var row := Ui.touch(card, Rect2(0, i * 56.0, card.size.x, 56), _play.bind(title, str(list[0])), TouchArea.Feedback.SHADE)
 		Ui.label(row, str(i + 1), Rect2(16, 0, 24, 56), 15, PINK if kept else Color("b4b4ba"), 600)
-		Ui.label(row, title, Rect2(48, 0, 200, 56), 17, Ui.INK if kept else Color("9a9aa0"), 500)
-		Ui.label(row, "저장됨" if kept else "", Rect2(card.size.x - 96, 0, 80, 56), 13, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
+		Ui.label(row, title, Rect2(48, 0, 189, 56), 16, Ui.INK if kept else Color("62626b"), 500)
+		Ui.label(row, "" if kept else GamePreferences.ui("apps.polish.offlineTrack"), Rect2(card.size.x - 107, 0, 94, 56), 12, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
 		if i > 0:
 			Ui.panel(card, Rect2(48, i * 56.0, card.size.x - 48, 0.7), Ui.LINE)
-	made["pan"].set_extent(maxf(card.size.y + 210.0, Ui.H + 1.0))
+	made["pan"].set_extent(maxf(card.size.y + 275.0, Ui.H))
 	push(made["page"])
 
 

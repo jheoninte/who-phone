@@ -22,6 +22,8 @@ var show_clock := true:
 		if show_clock != value:
 			show_clock = value
 			queue_redraw()
+var android_theme := false
+var _notice_states := Vector3i.ZERO
 var wifi_on := true
 var low_power := false
 
@@ -74,9 +76,35 @@ func _paint_note() -> void:
 	_note_icon.modulate = Color(tone, _note_icon.modulate.a)
 
 
+func set_notice_states(messages: bool, missed: bool, mail: bool) -> void:
+	var next := Vector3i(int(messages), int(missed), int(mail))
+	if next != _notice_states:
+		_notice_states = next
+		queue_redraw()
+
+
+func _draw_notice_icons(left: float) -> void:
+	for i in 3:
+		if not _notice_states[i]:
+			continue
+		var at := Vector2(left, 23)
+		match i:
+			0:
+				draw_style_box(Ui.box(ink, 3), Rect2(at, Vector2(12, 9)))
+				draw_colored_polygon(PackedVector2Array([at + Vector2(2, 8), at + Vector2(2, 12), at + Vector2(6, 8)]), ink)
+			1:
+				draw_texture_rect(preload("res://assets/symbols/missed.svg"), Rect2(at - Vector2(1, 1), Vector2(14, 14)), false, ink)
+			2:
+				draw_rect(Rect2(at, Vector2(12, 10)), ink, false, 1.3)
+				draw_polyline(PackedVector2Array([at + Vector2(1, 1), at + Vector2(6, 5), at + Vector2(11, 1)]), ink, 1.2, true)
+		left += 18
+
+
 func _draw() -> void:
 	if show_clock:
-		draw_string(Ui.font(600), Vector2(28, 35), StoryClock.clock_text(), HORIZONTAL_ALIGNMENT_CENTER, 76, 17, ink)
+		draw_string(Ui.font(600), Vector2(24, 35) if android_theme else Vector2(28, 35), StoryClock.clock_text(), HORIZONTAL_ALIGNMENT_LEFT if android_theme else HORIZONTAL_ALIGNMENT_CENTER, 76, 17, ink)
+	if android_theme:
+		_draw_notice_icons(83.0 if show_clock else 24.0)
 	if watch_bpm > 0 and show_clock and is_instance_valid(_note) and _note.modulate.a < 0.05:
 		draw_texture_rect(HEART, Rect2(111, 22, 14, 14), false, ink)
 		draw_string(Ui.font(600), Vector2(129, 34), str(watch_bpm), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)

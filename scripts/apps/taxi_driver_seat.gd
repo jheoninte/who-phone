@@ -62,16 +62,16 @@ func _rebuild() -> void:
 
 
 func _menu() -> void:
-	var made := list_page("기사석", "", PAPER, PEN)
+	var made := list_page(GamePreferences.ui("case5Special.driverSeatHandle"), "", PAPER, PEN)
 	var content: Control = made["pan"].content
-	Ui.text_button(made["page"], "폰으로", Rect2(Ui.W - 90, 54, 72, 42), PEN, hide, 16, 600)
+	Ui.text_button(made["page"], GamePreferences.ui("case5Special.phoneBack"), Rect2(Ui.W - 90, 54, 72, 42), PEN, hide, 16, 600)
 	var rows := [
-		{"title": "운행일지", "sub": "12월 22일과 23일 · 손으로 쓴 기록", "action": _log},
-		{"title": "블랙박스", "sub": "전방 사진 · 실내 녹화 중", "action": _front_image},
+		{"title": GamePreferences.ui("case5Special.tabLogbook"), "sub": "12월 22일과 23일 · 손으로 쓴 기록", "action": _log},
+		{"title": GamePreferences.ui("case5Special.tabDashcam"), "sub": "전방 사진 · 실내 녹화 중", "action": _front_image},
 	]
 	var run := os.run as TaxiRun
 	if run.morning and run.engine_off and run.morning_ending == "":
-		rows.append({"title": "뒷좌석", "sub": "지안 · 젖은 시트에 놓인 열쇠", "action": _rear_seat})
+		rows.append({"title": GamePreferences.ui("case5Special.tabBackseat"), "sub": "지안 · 젖은 시트에 놓인 열쇠", "action": _rear_seat})
 	group(content, 166, rows)
 	made["pan"].set_extent(Ui.H)
 	push(made["page"])
@@ -83,7 +83,7 @@ func _rear_seat() -> void:
 
 func _rear_seat_page() -> TouchArea:
 	var run := os.run as TaxiRun
-	var made := list_page("뒷좌석", "기사석", PAPER, PEN)
+	var made := list_page(GamePreferences.ui("case5Special.tabBackseat"), GamePreferences.ui("case5Special.driverSeatHandle"), PAPER, PEN)
 	var pan: Pan = made["pan"]
 	var content := pan.content
 	var key_photo := PhotoScene.make(content, "taxi_key", Rect2(18, 160, Ui.W - 36, 194))
@@ -126,7 +126,7 @@ func _log() -> void:
 	_previewing = false
 	os.director.pocket_seen("driver:log")
 	os.director.pocket_seen("driver:umbrella")
-	var made := list_page("운행일지", "기사석", PAPER, PEN)
+	var made := list_page(GamePreferences.ui("case5Special.tabLogbook"), GamePreferences.ui("case5Special.driverSeatHandle"), PAPER, PEN)
 	var content: Control = made["pan"].content
 	var y := _note(content, 158.0, "12월 22일 (화)", "01:20 어머니 한 분. 폰을 두고 나오셨다. 내 것 빌려드림.\n신호마다 다 왔다고 말해 드렸다. 요금 안 받음.", Color("fffaf0"))
 	y = _note(content, y + 12.0, "12월 23일 (수)", "02:18 상수동 골목. 한 사람. 목적지 망원.\n검은 코트, 다 젖음. 우산 없음.\n한 바퀴만 돌아 달라고 함. 라디오는 켜 두라고 함.\n02:40 합정역 뒷길에서 세움. 13,400원.", Color("fffaf0"))
@@ -141,7 +141,7 @@ func _log() -> void:
 		var row := {"title": text, "value": "✓" if index < run.driver_lines.size() else ""}
 		if index == run.driver_lines.size():
 			row["action"] = _question.bind(index)
-			row["value"] = "기록하기"
+			row["value"] = GamePreferences.ui("case5Special.writeLog")
 		rows.append(row)
 	y = group(content, y + 16.0, rows)
 	made["pan"].set_extent(maxf(y + 48.0, Ui.H))
@@ -150,9 +150,9 @@ func _log() -> void:
 
 func _question(index: int) -> void:
 	var step: Dictionary = LINES[index]
-	var made := list_page("기록하기", "운행일지", PAPER, PEN)
+	var made := list_page(GamePreferences.ui("case5Special.writeLog"), GamePreferences.ui("case5Special.tabLogbook"), PAPER, PEN)
 	var content: Control = made["pan"].content
-	var y := _note(content, 155.0, "운행일지", step["question"], Color("fffaf0"))
+	var y := _note(content, 155.0, GamePreferences.ui("case5Special.tabLogbook"), step["question"], Color("fffaf0"))
 	var rows: Array = []
 	for choice in step["answers"].size():
 		rows.append({"title": step["answers"][choice], "action": _select.bind(index, choice)})
@@ -164,15 +164,31 @@ func _question(index: int) -> void:
 func _select(index: int, choice: int) -> void:
 	var step: Dictionary = LINES[index]
 	if choice != step["right"]:
-		os.alert.present(step["answers"][choice], step["wrong"][choice], [["다시 고르기", Callable()]])
+		os.alert.present(step["answers"][choice], step["wrong"][choice], [[GamePreferences.ui("case5Special.tryAgain"), Callable()]])
 		return
-	var made := list_page("근거 붙이기", "기록하기", PAPER, PEN)
+	push(_driver_records(index, false))
+
+
+func _driver_records(index: int, driver_only: bool) -> TouchArea:
+	var made := list_page(GamePreferences.ui("case5Special.attachProof"), GamePreferences.ui("case5Special.writeLog"), PAPER, PEN)
+	var pan: Pan = made["pan"]
+	Ui.text_button(pan.content, GamePreferences.ui("case5Special.driverSeatHandle"), Rect2(16, 151, 82, 39), PEN if driver_only else Ui.GRAY,
+		func() -> void: replace_top(_driver_records(index, true)), 15, 600)
+	Ui.text_button(pan.content, GamePreferences.ui("evidenceDrawer.categories.all"), Rect2(108, 151, 68, 39), Ui.GRAY if driver_only else PEN,
+		func() -> void: replace_top(_driver_records(index, false)), 15, 600)
 	var rows: Array = []
 	for item in os.run.evidence():
-		rows.append({"title": item["title"], "sub": item["kind"], "action": _prove.bind(index, item["id"])})
-	var end := group(made["pan"].content, 156.0, rows)
-	made["pan"].set_extent(maxf(end + 40.0, Ui.H))
-	push(made["page"])
+		if driver_only and not str(item["id"]).begins_with("driver:"):
+			continue
+		rows.append({"title": item["title"], "sub": item["kind"], "action": _confirm_driver_record.bind(index, item)})
+	var end := group(pan.content, 198.0, rows)
+	pan.set_extent(maxf(end + 40.0, Ui.H))
+	return made["page"]
+
+
+func _confirm_driver_record(index: int, item: Dictionary) -> void:
+	os.alert.present(GamePreferences.ui("case5Special.proofForLog"), item["title"],
+		[[GamePreferences.ui("common.cancel"), Callable()], [GamePreferences.ui("case5Special.useProof"), _prove.bind(index, item["id"])]])
 
 
 func _prove(index: int, id: String) -> void:
@@ -181,7 +197,7 @@ func _prove(index: int, id: String) -> void:
 		return
 	var step: Dictionary = LINES[index]
 	if id not in step["proof"]:
-		os.alert.present("운행일지", "이 기록으로는 그 문장을 뒷받침할 수 없다.", [["근거 다시 고르기", Callable()]])
+		os.alert.present(GamePreferences.ui("case5Special.tabLogbook"), "이 기록으로는 그 문장을 뒷받침할 수 없다.", [["근거 다시 고르기", Callable()]])
 		return
 	run.driver_lines.append(step["line"])
 	os.sound.play("letter", -9.0)
@@ -195,25 +211,25 @@ func _prove(index: int, id: String) -> void:
 func _front_image() -> void:
 	_previewing = false
 	os.director.pocket_seen("driver:front")
-	var made := list_page("블랙박스", "기사석", PAPER, PEN)
+	var made := list_page(GamePreferences.ui("case5Special.tabDashcam"), GamePreferences.ui("case5Special.driverSeatHandle"), PAPER, PEN)
 	var content: Control = made["pan"].content
 	var run := os.run as TaxiRun
 	var screen := Ui.panel(content, Rect2(16, 157, Ui.W - 32, 258), Color("111317"), 14)
 	PhotoScene.make(screen, "taxi_street", Rect2(10, 10, screen.size.x - 20, 194)).radius = 8.0
-	Ui.label(screen, "전방 · 내린 손님", Rect2(14, 211, 190, 28), 16, Color.WHITE, 600)
+	Ui.label(screen, GamePreferences.ui("case5Special.frontImage"), Rect2(14, 211, 190, 28), 16, Color.WHITE, 600)
 	Ui.label(screen, "2020년", Rect2(223, 211, 104, 28), 14, Color("bac4d0"), 400, HORIZONTAL_ALIGNMENT_RIGHT)
 	if run.morning and run.engine_off:
-		group(content, 432, [{"title": "실내 영상", "sub": "시동 꺼짐 · 저장된 녹화", "action": _interior}])
+		group(content, 432, [{"title": GamePreferences.ui("case5Special.interior"), "sub": "시동 꺼짐 · 저장된 녹화", "action": _interior}])
 	else:
-		Ui.label(content, "●  실내 녹화 중", Rect2(22, 435, Ui.W - 44, 26), 15, Color("a34339"), 600)
-		Ui.label(content, "실내 영상은 시동을 끈 뒤 확인할 수 있다.", Rect2(22, 464, Ui.W - 44, 26), 14, INK)
+		Ui.label(content, GamePreferences.ui("case5Special.recordingInterior"), Rect2(22, 435, Ui.W - 44, 26), 15, Color("a34339"), 600)
+		Ui.label(content, GamePreferences.ui("case5Special.interiorAfterStop"), Rect2(22, 464, Ui.W - 44, 26), 14, INK)
 	made["pan"].set_extent(Ui.H)
 	push(made["page"])
 
 
 func _interior() -> void:
 	os.director.pocket_seen("driver:cabin_raw")
-	var made := list_page("실내 영상", "블랙박스", PAPER, PEN)
+	var made := list_page(GamePreferences.ui("case5Special.interior"), GamePreferences.ui("case5Special.tabDashcam"), PAPER, PEN)
 	var content: Control = made["pan"].content
 	PhotoScene.make(content, "taxi_cabin_lit", Rect2(16, 156, Ui.W - 32, 201)).radius = 10.0
 	Ui.label(content, "2020년 1월 4일 21:05", Rect2(20, 367, Ui.W - 40, 29), 16, PEN, 700)
@@ -234,11 +250,11 @@ func _open_screen_log() -> void:
 
 func show_overwritten() -> void:
 	opened({})
-	var made := list_page("실내 영상", "기사석", PAPER, PEN)
+	var made := list_page(GamePreferences.ui("case5Special.interior"), GamePreferences.ui("case5Special.driverSeatHandle"), PAPER, PEN)
 	var content: Control = made["pan"].content
 	PhotoScene.make(content, "taxi_cabin_empty", Rect2(16, 156, Ui.W - 32, 201)).radius = 10.0
 	Ui.label(content, "보존된 첫 화면 · 03:40", Rect2(20, 370, Ui.W - 40, 26), 16, PEN, 700)
-	Ui.label(content, "이전 영상은 덮어썼습니다.", Rect2(20, 404, Ui.W - 40, 24), 14, INK)
+	Ui.label(content, GamePreferences.ui("case5Special.overwritten"), Rect2(20, 404, Ui.W - 40, 24), 14, INK)
 	made["pan"].set_extent(Ui.H)
 	push(made["page"])
 
@@ -254,7 +270,7 @@ func _match() -> void:
 	var alignment := TaxiLightMatch.new()
 	node.add_child(alignment)
 	alignment.setup(os)
-	back_button(node, "실내 영상", PEN)
+	back_button(node, GamePreferences.ui("case5Special.interior"), PEN)
 	push(node)
 
 

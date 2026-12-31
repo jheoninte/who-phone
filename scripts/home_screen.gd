@@ -12,6 +12,7 @@ const NAMES := {
 const POCKET_ICONS := {"lighting": "clock", "voicemail": "voice", "residence": "home", "observatory": "weather", "shared_wallet": "transit", "lodging": "market", "private_chat": "feed", "securities": "calculator", "navigation": "transit", "property": "home"}
 const GRID := ["photos", "map", "notes", "cloud", "settings", "weather", "calculator"]
 const DOCK := ["phone", "messages", "mail", "camera"]
+const CATALOG_NAMES := {"voice": "voice_memo", "home": "smarthome", "market": "fleamarket"}
 
 var os: PhoneShell
 var pan: Pan
@@ -20,6 +21,7 @@ var badges := {}
 var _icons := {}
 var _dots: Control
 var _day: Label
+var _glance: Label
 var _weekday: Label
 var _battery: Label
 var _sky: TextureRect
@@ -54,25 +56,37 @@ func setup(shell: PhoneShell) -> void:
 		_pages = pages.size()
 		pan.set_extent(Ui.W * _pages)
 		pan.moved.connect(func(_offset: float) -> void: _dots.queue_redraw())
-		_first_page()
+		if os.android_theme:
+			var widget := _widget(Vector2(27, 86), Vector2(336, 42), "weather")
+			_glance = Ui.label(widget, "", Rect2(30, 0, 306, 42), 19, Color.WHITE, 600)
+			_sky = Ui.symbol(widget, "cloud", Rect2(0, 10, 22, 22))
+		else:
+			_first_page()
 		for page in pages.size():
-			var top := 268.0 if page == 0 else 112.0
+			var top := (182.0 if os.android_theme else 268.0) if page == 0 else 112.0
 			for i in pages[page].size():
 				_icon(pan.content, pages[page][i], Vector2(Ui.W * page + 27 + (i % 4) * 92, top + (i / 4) * 98), true)
-	_dots = Ui.blank(self, Rect2(0, 704, Ui.W, 12))
+	_dots = Ui.blank(self, Rect2(0, 625 if os.android_theme else 704, Ui.W, 12))
 	_dots.draw.connect(func() -> void:
 		for i in _pages:
 			var near := clampf(1.0 - absf(pan.offset / Ui.W - i), 0.0, 1.0)
 			_dots.draw_circle(Vector2(Ui.W * 0.5 - (_pages - 1) * 8 + i * 16, 6), 3.6, Color(1, 1, 1, lerpf(0.4, 1.0, near)), true, -1.0, true))
-	_dock.append(Ui.panel(self, Rect2(13, 728, Ui.W - 26, 90), Color(1, 1, 1, 0.24), 32))
+	if os.android_theme:
+		var search := Ui.touch(self, Rect2(27, 736, Ui.W - 54, 48), os.open_app.bind("browser"))
+		Ui.panel(search, Rect2(Vector2.ZERO, search.size), OsThemeManager.CONTAINER, 24)
+		Ui.symbol(search, "search", Rect2(19, 13, 22, 22), OsThemeManager.ON_PRIMARY)
+	else:
+		_dock.append(Ui.panel(self, Rect2(13, 728, Ui.W - 26, 90), Color(1, 1, 1, 0.24), 32))
 	for i in DOCK.size():
-		_icon(self, DOCK[i], Vector2(27 + i * 92, 743), false)
+		_icon(self, DOCK[i], Vector2(27 + i * 92, 655 if os.android_theme else 743), false)
 		_dock.append(_icons[DOCK[i]])
 	StoryClock.minute_changed.connect(func(_h: int, _m: int) -> void: refresh())
 	refresh()
 
 
 func refresh() -> void:
+	if _glance:
+		_glance.text = OsThemeManager.at_a_glance()
 	_badge("messages", os.run.unread_count())
 	_badge("phone", os.run.missed)
 	_badge("mail", os.run.unread_mail())
@@ -80,9 +94,10 @@ func refresh() -> void:
 		_badge("news", NewsApp.fresh(os.run))
 	if _day != null:
 		_day.text = str(StoryClock.day)
-		_weekday.text = StoryClock.weekday() + "요일"
+		_weekday.text = StoryClock.weekday()
 		_battery.text = "%d%%" % StoryClock.battery
-	_sky.texture = load("res://assets/symbols/%s.svg" % WeatherApp.icon_at(StoryClock.hour))
+	if _sky:
+		_sky.texture = load("res://assets/symbols/%s.svg" % WeatherApp.icon_at(StoryClock.hour))
 
 
 ## Where the icon sits on screen, or an empty rect when it is on the other page.
@@ -152,15 +167,28 @@ static func icon_asset(app_id: String) -> String:
 	return "icons/" + str(POCKET_ICONS.get(app_id, app_id))
 
 
+static func app_name(app_id: String, fallback: String) -> String:
+	return GamePreferences.ui("apps.names." + str(CATALOG_NAMES.get(app_id, app_id)), {}, fallback)
+
+
 func _icon(parent: Control, app_id: String, pos: Vector2, named: bool) -> void:
 	var node := Ui.touch(parent, Rect2(pos, Vector2(60, 60)), func() -> void: os.open_app(app_id), TouchArea.Feedback.SHADE)
-	node.shade_radius = 14.0
+	node.shade_radius = 30.0 if os.android_theme else 14.0
 	node.shade_color = Color(0, 0, 0, 0.42)
-	Ui.image(node, icon_asset(app_id), Rect2(0, 0, 60, 60)).show_behind_parent = true
+	var image_host: Control = node
+	if os.android_theme:
+		image_host = Ui.panel(node, Rect2(0, 0, 60, 60), OsThemeManager.SURFACE, 30)
+		image_host.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+		image_host.show_behind_parent = true
+	Ui.image(image_host, icon_asset(app_id), Rect2(0, 0, 60, 60)).show_behind_parent = not os.android_theme
 	if named:
 		var under := Ui.touch(parent, Rect2(pos + Vector2(-14, 60), Vector2(88, 24)), func() -> void: os.open_app(app_id), TouchArea.Feedback.NONE)
-		var title: String = CaseFile.current.pockets.get(app_id, {}).get("title", NAMES[app_id]) if CaseFile.current.id == "taxi" else NAMES[app_id]
-		var name_label := Ui.label(under, title, Rect2(0, 2, 88, 20), 12, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)
+		var title: String = CaseFile.current.pockets.get(app_id, {}).get("title", NAMES[app_id]) if CaseFile.current.id == "taxi" or CaseFile.current.edition_id == "jp" else NAMES[app_id]
+		if GamePreferences.language == "ja" and title == NAMES[app_id]:
+			title = app_name(app_id, title)
+		var name_label := Ui.label(under, title, Rect2(0, 0, 88, 24), 12, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)
+		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		name_label.max_lines_visible = 2
 		name_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.35))
 	var badge := Ui.panel(node, Rect2(43, -9, 25, 25), Ui.RED, 13)
 	Ui.label(badge, "", Rect2(0, 0, 25, 24), 14, Color.WHITE, 500, HORIZONTAL_ALIGNMENT_CENTER)

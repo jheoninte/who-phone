@@ -4,9 +4,10 @@ extends AppView
 const THREAD_TOP := 106.0
 const BUBBLE_WIDTH := 252.0
 ## Shown while someone waits for the record behind an answer.
-const RECORD_APPS := {"대화": "messages", "문자": "messages", "방문 기록": "browser"}
 const RECORD_TONE := Color("c96a00")
-const RECORD_CHIP := "근거가 되는 기록 고르기"
+const RECORD_CATEGORIES := {"": "all", "photos": "photo", "messages": "chat", "mail": "mail",
+	"notes": "note", "map": "map", "driver": "driver_seat", "cloud": "cloud", "audio": "audio",
+	"life": "life", "other": "other"}
 
 var open_thread := ""
 
@@ -36,7 +37,7 @@ var _picked := ""
 
 
 func build() -> void:
-	var made := list_page("메시지")
+	var made := list_page(GamePreferences.ui("apps.names.messages"))
 	_list = made["pan"]
 	push(made["page"])
 	refresh()
@@ -130,7 +131,7 @@ func _fill_list() -> void:
 		var row := Ui.touch(content, Rect2(0, y, Ui.W, 80), _open.bind(tid), TouchArea.Feedback.SHADE)
 		if thread["unread"]:
 			Ui.panel(row, Rect2(10, 34, 11, 11), Ui.BLUE, 6)
-		Ui.avatar(row, thread["name"], Vector2(54, 40), 50)
+		Ui.avatar(row, thread["name"], Vector2(54, 40), 50, thread["id"])
 		Ui.label(row, thread["name"], Rect2(92, 10, 180, 24), 17, Ui.INK, 600)
 		var day: int = CaseRuntime.day_of(thread)
 		var stamp: String = thread["time"] if day == StoryClock.day else StoryClock.day_name(day)
@@ -203,7 +204,7 @@ func _open(tid: String) -> void:
 	node.add_child(_keys)
 	var head := Ui.panel(node, Rect2(0, 0, Ui.W, THREAD_TOP), Color("f7f7f9"))
 	Ui.panel(head, Rect2(0, THREAD_TOP - 0.7, Ui.W, 0.7), Ui.LINE)
-	Ui.avatar(head, thread["name"], Vector2(Ui.W * 0.5, 66), 36)
+	Ui.avatar(head, thread["name"], Vector2(Ui.W * 0.5, 66), 36, thread["id"])
 	Ui.label(head, thread["name"], Rect2(80, 84, Ui.W - 160, 20), 12, Ui.INK, 500, HORIZONTAL_ALIGNMENT_CENTER)
 	_watch_reading = null
 	if tid == DormCase.WATCH_THREAD and os.run is DormRun:
@@ -214,14 +215,14 @@ func _open(tid: String) -> void:
 	Ui.panel(_bar, Rect2(0, 0, Ui.W, 112), Color.WHITE)
 	if thread.has("service") or os.run.thread_blocked(tid):
 		## A company's number: nothing to write back to, and nobody to ring.
-		var unavailable := "차단한 연락처입니다. 설정에서 해제할 수 있습니다." if os.run.thread_blocked(tid) else "이 번호로는 답장할 수 없습니다."
+		var unavailable := GamePreferences.ui("apps.messages.blockedNotice") if os.run.thread_blocked(tid) else GamePreferences.ui("apps.messages.readOnly")
 		Ui.label(_bar, unavailable, Rect2(0, 8, Ui.W, 38), 14, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
 		_bar.position.y = Ui.H - 82.0
 		## The writing field still exists for the rest of this page, out of sight.
 		_bar = Ui.blank(Ui.blank(node, Rect2(Ui.W * 2.0, 0, 10, 10)), Rect2(0, 0, Ui.W, 60))
 	else:
 		if _watch_reading == null:
-			var dial := Ui.touch(node, Rect2(Ui.W - 54, 54, 44, 40), func() -> void: os.call_out(thread["name"]))
+			var dial := Ui.touch(node, Rect2(Ui.W - 54, 54, 44, 40), func() -> void: os.call_out(thread["name"], "", "no_answer", thread["id"]))
 			Ui.symbol(dial, "phone", Rect2(9, 8, 24, 24), Ui.BLUE)
 	var plus := Ui.touch(_bar, Rect2(8, 8, 36, 38), _open_records)
 	Ui.panel(plus, Rect2(2, 3, 32, 32), Color("e9e9eb"), 16)
@@ -263,7 +264,7 @@ func _set_field(text: String) -> void:
 	var draft := os.run.draft(open_thread)
 	if text == "" and draft != "":
 		text = draft
-	var rest := "메시지" if os.run.scene != "" or os.run.has_sent_record() or os.run.evidence().is_empty() else "＋ 를 눌러 본 기록 보내기"
+	var rest := GamePreferences.ui("apps.names.messages") if os.run.scene != "" or os.run.has_sent_record() or os.run.evidence().is_empty() else GamePreferences.ui("apps.messages.openRecords")
 	_field.text = text if text != "" else rest
 	_field.add_theme_color_override("font_color", Ui.INK if text != "" else Color("b9b9bf"))
 	var left := text != "" and text == draft
@@ -296,22 +297,27 @@ func _fill_tray() -> void:
 	var y := 4.0
 	for reply in replies:
 		var text: String = reply["label"]
-		var wide := Ui.measure(text, 16).x + 32.0
-		var chip := Ui.touch(_tray, Rect2(Ui.W - 14 - wide, y, wide, 38), _choose.bind(reply))
-		var chosen: bool = _draft.get("label", "") == text
+		var single_line := Ui.measure(text, 16).x + 32.0
+		var wide := minf(single_line, Ui.W - 28.0)
+		var high := 38.0 if single_line <= wide else 54.0
+		var chip := Ui.touch(_tray, Rect2(Ui.W - 14 - wide, y, wide, high), _choose.bind(reply))
+		var chosen := CaseRuntime.same_reply(_draft, reply)
 		var style := Ui.box(Color(Ui.BLUE, 0.12 if chosen else 0.0), 19)
 		style.border_color = Ui.BLUE
 		style.set_border_width_all(1)
-		Ui.panel(chip, Rect2(0, 0, wide, 38), Color.WHITE, 19).add_theme_stylebox_override("panel", style)
-		Ui.label(chip, text, Rect2(0, 0, wide, 38), 16, Ui.BLUE, 400, HORIZONTAL_ALIGNMENT_CENTER)
-		y += 44.0
+		Ui.panel(chip, Rect2(0, 0, wide, high), Color.WHITE, 19).add_theme_stylebox_override("panel", style)
+		var words := Ui.label(chip, text, Rect2(12, 0, wide - 24, high), 16, Ui.BLUE, 400, HORIZONTAL_ALIGNMENT_CENTER)
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.max_lines_visible = 2
+		y += high + 6.0
 	if os.run.awaits_record(open_thread):
 		## Not a bubble of the player's own, so it is not blue.
-		var wide := Ui.measure(RECORD_CHIP, 16, 600).x + 58.0
+		var record_chip := GamePreferences.ui("evidenceDrawer.chooseProof")
+		var wide := Ui.measure(record_chip, 16, 600).x + 58.0
 		var chip := Ui.touch(_tray, Rect2(Ui.W - 14 - wide, y, wide, 38), _open_records)
 		Ui.panel(chip, Rect2(0, 0, wide, 38), RECORD_TONE, 19)
 		Ui.symbol(chip, "search", Rect2(15, 10, 18, 18))
-		Ui.label(chip, RECORD_CHIP, Rect2(40, 0, wide - 56, 38), 16, Color.WHITE, 600)
+		Ui.label(chip, record_chip, Rect2(40, 0, wide - 56, 38), 16, Color.WHITE, 600)
 		y += 44.0
 	_tray.size.y = y
 	_layout(_raise)
@@ -321,8 +327,8 @@ func _fill_tray() -> void:
 func _fill_name() -> void:
 	var field := LineEdit.new()
 	field.max_length = 8
-	field.text = EndingRecord.plate_name()
-	field.placeholder_text = "이름 또는 별명"
+	field.text = EndingRecord.plate_name(CaseFile.current.edition_id)
+	field.placeholder_text = "名前・ニックネーム" if CaseFile.current.edition_id == "jp" else "이름 또는 별명"
 	field.context_menu_enabled = false
 	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	field.add_theme_font_override("font", Ui.font(400))
@@ -349,9 +355,9 @@ func _fill_name() -> void:
 	## The device's own keyboard comes up over the lower part of the screen.
 	field.focus_entered.connect(func() -> void: _lift_name(300.0))
 	field.focus_exited.connect(func() -> void: _lift_name(0.0))
-	Ui.fill_button(_tray, "보내기", Rect2(Ui.W - 80, 6, 66, 42), Ui.BLUE, send)
+	Ui.fill_button(_tray, GamePreferences.ui("common.send"), Rect2(Ui.W - 80, 6, 66, 42), Ui.BLUE, send)
 	Ui.text_button(_tray, "나중에 말할게요", Rect2(16, 54, 150, 32), Ui.BLUE, func() -> void: _name_done(""), 15)
-	Ui.label(_tray, "이름은 이 기기에만 저장됩니다.", Rect2(166, 54, Ui.W - 184, 32), 12, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
+	Ui.label(_tray, GamePreferences.ui("keyboard.doorplateLocalNotice"), Rect2(166, 54, Ui.W - 184, 32), 12, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_RIGHT)
 	_tray.size.y = 96.0
 	_name_lift = 0.0
 	_layout(0.0)
@@ -400,7 +406,7 @@ func _darken(on: bool) -> void:
 		part.modulate.a = 0.0
 		part.create_tween().tween_property(part, "modulate:a", 1.0, 0.7)
 	os.sound.play("guide", -10.0)
-	Input.vibrate_handheld(70)
+	GamePreferences.vibrate(70)
 
 
 ## The question again, large, and one wide card for every answer.
@@ -417,7 +423,7 @@ func _fill_fork(replies: Array) -> void:
 	y += Ui.para(sheet, asked, Vector2(30, y), Ui.W - 60, 21, Color.WHITE, 600, HORIZONTAL_ALIGNMENT_CENTER, 4).size.y + 20.0
 	for reply in replies:
 		var text: String = reply["label"]
-		var picked := _picked == text
+		var picked := _picked == CaseRuntime.reply_id(reply)
 		var card := Ui.touch(sheet, Rect2(20, y, Ui.W - 40, 62), _touch_card.bind(reply), TouchArea.Feedback.SHADE)
 		card.shade_radius = 18.0
 		card.shade_color = Color(1, 1, 1, 0.12)
@@ -427,14 +433,16 @@ func _fill_fork(replies: Array) -> void:
 		var face := Ui.panel(card, Rect2(Vector2.ZERO, card.size), Color.WHITE, 18)
 		face.add_theme_stylebox_override("panel", style)
 		face.show_behind_parent = true
-		Ui.label(card, text, Rect2(20, 0, card.size.x - 40, 62), 18, Color.WHITE, 600)
+		var words := Ui.label(card, text, Rect2(20, 0, card.size.x - (116 if picked else 40), 62), 18, Color.WHITE, 600)
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.max_lines_visible = 2
 		if picked:
 			Ui.panel(card, Rect2(card.size.x - 88, 14, 74, 34), gold, 17)
-			Ui.label(card, "보내기", Rect2(card.size.x - 88, 14, 74, 34), 15, Color("241a08"), 700, HORIZONTAL_ALIGNMENT_CENTER)
+			Ui.label(card, GamePreferences.ui("common.send"), Rect2(card.size.x - 88, 14, 74, 34), 15, Color("241a08"), 700, HORIZONTAL_ALIGNMENT_CENTER)
 		elif _picked != "":
 			card.modulate.a = 0.42
 		y += 72.0
-	Ui.label(sheet, "보낸 답은 취소할 수 없습니다.", Rect2(0, y + 2, Ui.W, 22), 13, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_CENTER)
+	Ui.label(sheet, GamePreferences.ui("apps.messages.noUndo"), Rect2(0, y + 2, Ui.W, 22), 13, Color(1, 1, 1, 0.45), 400, HORIZONTAL_ALIGNMENT_CENTER)
 	y += 60.0
 	sheet.size.y = y + 30.0
 	_tray.size.y = y
@@ -442,13 +450,14 @@ func _fill_fork(replies: Array) -> void:
 
 
 func _touch_card(reply: Dictionary) -> void:
-	if _picked != reply["label"]:
-		_picked = reply["label"]
+	var id := CaseRuntime.reply_id(reply)
+	if _picked != id:
+		_picked = id
 		os.sound.key()
-		Input.vibrate_handheld(25)
+		GamePreferences.vibrate(25)
 		_fill_tray()
 		return
-	Input.vibrate_handheld(90)
+	GamePreferences.vibrate(90)
 	_picked = ""
 	os.director.reply_sent(open_thread, reply)
 
@@ -464,7 +473,7 @@ func _choose(reply: Dictionary) -> void:
 ## A half-typed reply goes away when the conversation has moved past it.
 func _drop_stale_draft() -> void:
 	var replies := os.run.open_replies(open_thread)
-	if _draft.is_empty() or replies.any(func(reply: Dictionary) -> bool: return reply["label"] == _draft["label"]):
+	if _draft.is_empty() or replies.any(func(reply: Dictionary) -> bool: return CaseRuntime.same_reply(reply, _draft)):
 		return
 	_draft = {}
 	_keys.stop()
@@ -481,34 +490,141 @@ func _open_records() -> void:
 	_set_field("")
 	_send.visible = false
 	_lift_keys(0.0)
-	var node := page(Ui.PAPER)
-	var pan := Pan.make(node, Rect2(0, 98, Ui.W, Ui.H - 98))
-	back_button(node, "메시지")
-	Ui.label(node, "기록 보내기", Rect2(90, 58, Ui.W - 180, 32), 17, Ui.INK, 600, HORIZONTAL_ALIGNMENT_CENTER)
+	push(_record_page(""))
+	_finish_slide()
+
+
+func _record_page(filter: String) -> TouchArea:
+	var node := page(Color.TRANSPARENT)
+	node.set_meta("evidence_drawer", true)
+	var top := roundf(Ui.H * 0.28)
+	var bottom := Ui.H - 94.0
+	var outside := Ui.touch(node, Rect2(0, 0, Ui.W, top), pop, TouchArea.Feedback.NONE)
+	Ui.panel(outside, Rect2(Vector2.ZERO, outside.size), Color(0.04, 0.05, 0.08, 0.46))
+	Ui.panel(node, Rect2(0, top, Ui.W, Ui.H - top), Ui.PAPER, 24)
+	Ui.panel(node, Rect2(Ui.W * 0.5 - 18, top + 10, 36, 3), Color("a3a5ad"), 2)
+	Ui.label(node, GamePreferences.ui("evidenceDrawer.title"), Rect2(16, top + 19, 220, 36), 20, Ui.INK, 700)
+	Ui.text_button(node, GamePreferences.ui("apps.names.messages"), Rect2(Ui.W - 92, top + 18, 76, 38), Ui.BLUE, pop, 14, 600)
 	var items := os.run.evidence()
-	var y := 12.0
+	var filters := Pan.make(node, Rect2(0, top + 59, Ui.W, 40), true)
+	_record_filters(filters, filter, items)
+	var pan := Pan.make(node, Rect2(0, top + 103, Ui.W, bottom - top - 103))
+	var y := 6.0
+	var selection := {}
+	var highlights := {}
+	var footer := Ui.panel(node, Rect2(0, bottom, Ui.W, Ui.H - bottom), Color.WHITE)
+	Ui.panel(footer, Rect2(0, 0, Ui.W, 1), Ui.LINE)
+	var chosen := Ui.label(footer, GamePreferences.ui("evidenceDrawer.selectPrompt"), Rect2(16, 4, Ui.W - 32, 25), 14, Ui.GRAY)
+	var preview := Ui.text_button(footer, GamePreferences.ui("common.preview"), Rect2(16, 31, 100, 43), Ui.BLUE,
+		func() -> void: _preview_record(selection["item"]), 15, 600)
+	var send := Ui.fill_button(footer, GamePreferences.ui("common.send"), Rect2(128, 31, Ui.W - 144, 43), Ui.BLUE,
+		func() -> void: _send_record(selection["item"]["id"]))
+	for action in [preview, send]:
+		action.tappable = false
+		action.modulate.a = 0.35
+	var recent: Array = []
+	if not filter.is_empty():
+		items = items.filter(func(item: Dictionary) -> bool: return _record_category(item) == filter)
+	else:
+		for id in os.run.recent_records:
+			var index := items.find_custom(func(item: Dictionary) -> bool: return item["id"] == id)
+			if index >= 0:
+				recent.append(items.pop_at(index))
+			if recent.size() == 3:
+				break
+		items = recent + items
+	var sent := {}
+	for entry in os.run.thread_by_id(open_thread)["messages"]:
+		if entry.has("evidence"):
+			sent[entry["evidence"]] = true
 	if items.is_empty():
-		Ui.para(pan.content, "아직 열어 본 기록이 없습니다.", Vector2(28, 24), Ui.W - 56, 16, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
-		y = 80.0
+		Ui.para(pan.content, GamePreferences.ui("evidenceDrawer.empty"), Vector2(28, y + 12), Ui.W - 56, 16, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
+		y += 68.0
 	for item in items:
-		var row := Ui.touch(pan.content, Rect2(16, y, Ui.W - 32, 72), _send_record.bind(str(item["id"])), TouchArea.Feedback.SHADE)
-		Ui.panel(row, Rect2(0, 0, Ui.W - 32, 72), Color.WHITE, 14)
+		var was_sent := sent.has(item["id"])
+		var row := Ui.touch(pan.content, Rect2(16, y, Ui.W - 32, 72), func() -> void:
+			if selection.has("item"):
+				highlights[selection["item"]["id"]].hide()
+			selection["item"] = item
+			highlights[item["id"]].show()
+			chosen.text = item["title"]
+			chosen.add_theme_color_override("font_color", Ui.INK)
+			for action in [preview, send]:
+				action.tappable = true
+				action.modulate.a = 1.0, TouchArea.Feedback.SHADE)
+		var card := Ui.panel(row, Rect2(Vector2.ZERO, row.size), Color("eeeeef") if was_sent else Color.WHITE, 14)
 		if item.has("scene") and str(item["scene"]) != "":
 			PhotoScene.make(row, item["scene"], Rect2(10, 10, 52, 52)).radius = 8.0
 		else:
 			Ui.image(row, HomeScreen.icon_asset(_app_of(item)), Rect2(12, 12, 48, 48))
-		Ui.label(row, item["title"], Rect2(74, 12, Ui.W - 120, 26), 16, Ui.INK, 600)
-		Ui.label(row, item["kind"], Rect2(74, 38, Ui.W - 120, 22), 13, Ui.GRAY)
-		y += 80.0
+		var title := Ui.para(row, item["title"], Vector2(74, 12), row.size.x - 90, 16, Ui.INK, 600)
+		var detail := GamePreferences.ui("evidenceDrawer.categories." + str(RECORD_CATEGORIES[_record_category(item)])) if GamePreferences.language == "ja" else str(item["kind"])
+		if item in recent:
+			detail = GamePreferences.ui("evidenceDrawer.recentHeader") + " · " + detail
+		if was_sent:
+			detail += " · " + GamePreferences.ui("evidenceDrawer.alreadySent")
+		var label := Ui.para(row, detail, Vector2(74, title.position.y + title.size.y + 4), row.size.x - 90, 13, Ui.GRAY)
+		row.size.y = maxf(72.0, label.position.y + label.size.y + 10.0)
+		card.size.y = row.size.y
+		var outline := Ui.panel(row, Rect2(Vector2.ZERO, row.size), Color.TRANSPARENT, 14)
+		var style := Ui.box(Color.TRANSPARENT, 14)
+		style.border_color = Ui.BLUE
+		style.set_border_width_all(2)
+		outline.add_theme_stylebox_override("panel", style)
+		outline.hide()
+		highlights[item["id"]] = outline
+		y += row.size.y + 8.0
 	pan.set_extent(maxf(y + 24.0, pan.size.y + 1.0))
-	push(node)
+	return node
+
+
+func _record_filters(pan: Pan, active: String, items: Array) -> void:
+	var x := 16.0
+	for id in RECORD_CATEGORIES:
+		if id != "" and not items.any(func(item: Dictionary) -> bool: return _record_category(item) == id):
+			continue
+		var title := GamePreferences.ui("evidenceDrawer.categories." + str(RECORD_CATEGORIES[id]))
+		var width := clampf(Ui.measure(title, 14, 600).x + 24.0, 50.0, Ui.W - 32)
+		var chip := Ui.touch(pan.content, Rect2(x, 0, width, 34), func() -> void: replace_top(_record_page(id)))
+		chip.set_meta("record_filter", id)
+		Ui.panel(chip, Rect2(Vector2.ZERO, chip.size), Ui.BLUE if active == id else Color.WHITE, 17)
+		Ui.label(chip, title, Rect2(6, 0, width - 12, 34), 14, Color.WHITE if active == id else Ui.INK, 600, HORIZONTAL_ALIGNMENT_CENTER)
+		x += width + 6.0
+	pan.set_extent(maxf(x + 10.0, Ui.W))
+
+
+func _preview_record(item: Dictionary) -> void:
+	var made := list_page(GamePreferences.ui("common.preview"), GamePreferences.ui("evidenceDrawer.title"), Ui.PAPER)
+	var pan: Pan = made["pan"]
+	var y := 150.0
+	if not str(item.get("scene", "")).is_empty():
+		var photo := PhotoScene.make(pan.content, item["scene"], Rect2(20, y, Ui.W - 40, 220))
+		photo.whole = true
+		y += 236.0
+	y += Ui.para(pan.content, item["title"], Vector2(20, y), Ui.W - 40, 20, Ui.INK, 650).size.y + 12.0
+	var body := str(item.get("body", ""))
+	if not body.is_empty():
+		y += Ui.para(pan.content, body, Vector2(20, y), Ui.W - 40, 16, Ui.INK).size.y + 16.0
+	pan.set_extent(maxf(y + 30.0, pan.size.y + 1.0))
+	push(made["page"])
+
+
+static func _record_category(item: Dictionary) -> String:
+	if str(item["id"]).begins_with("driver:"):
+		return "driver"
+	var app: String = item.get("app_id", "")
+	if app in ["photos", "messages", "mail", "map", "notes", "cloud"]:
+		return app
+	if app in ["voice", "voicemail"]:
+		return "audio"
+	if app in ["feed", "delivery", "transit", "home", "market", "lighting"]:
+		return "life"
+	return "other"
 
 
 ## The app a record comes from, so each kind wears the icon it has on the home screen.
 static func _app_of(item: Dictionary) -> String:
-	var app := str(item["id"]).get_slice(":", 1) if str(item["id"]).begins_with("app:") else str(RECORD_APPS.get(item["kind"], HomeScreen.NAMES.find_key(item["kind"])))
-	if app == "calls":
-		app = "phone"
+	var app: String = item.get("app_id", "")
 	return app if HomeScreen.NAMES.has(app) else "notes"
 
 
@@ -570,7 +686,7 @@ func _fill_thread(animated: bool) -> void:
 			Ui.label(content, "%s %s" % [StoryClock.day_name(CaseRuntime.day_of(message)), message["time"]], Rect2(0, y + 4, Ui.W, 22), 12, Ui.GRAY, 500, HORIZONTAL_ALIGNMENT_CENTER)
 			y += 32.0
 		if message.has("synced_deleted"):
-			Ui.label(content, "메시지가 삭제되었습니다.", Rect2(0, y + 2, Ui.W, 22), 12, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
+			Ui.label(content, GamePreferences.ui("apps.messages.messageDeleted"), Rect2(0, y + 2, Ui.W, 22), 12, Ui.GRAY, 400, HORIZONTAL_ALIGNMENT_CENTER)
 			y += 32.0
 			continue
 		if message.has("unsent"):
@@ -604,7 +720,7 @@ func _fill_thread(animated: bool) -> void:
 			y += 16.0
 		elif i == last_mine:
 			var answered: bool = i < messages.size() - 1 or _typing.get(open_thread, false)
-			Ui.label(content, "읽음" if answered else "전송됨", Rect2(0, y - 7, Ui.W - 18, 18), 11, Ui.GRAY, 500, HORIZONTAL_ALIGNMENT_RIGHT)
+			Ui.label(content, GamePreferences.ui("common.readLabel" if answered else "apps.messages.sent"), Rect2(0, y - 7, Ui.W - 18, 18), 11, Ui.GRAY, 500, HORIZONTAL_ALIGNMENT_RIGHT)
 			y += 16.0
 	if _typing.get(open_thread, false):
 		_dots = TypingBubble.make(content, Vector2(16, y))

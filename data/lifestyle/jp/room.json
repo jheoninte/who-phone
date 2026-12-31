@@ -1,0 +1,292 @@
+{
+  "caseId": "room",
+  "editionId": "jp",
+  "lifestyleApps": {
+    "transit": {
+      "appName": "交通IC",
+      "defaultTab": "history",
+      "toasts": {
+        "recharge": "本人確認後にチャージできます。"
+      },
+      "card": {
+        "cardName": "空見モバイルIC",
+        "themeColor": "#2b3544",
+        "balance": 3120
+      },
+      "note": "出場記録がない履歴は、駅の精算機または窓口で処理が必要です。",
+      "rides": [
+        {
+          "id": "rd-1218-am",
+          "date_parts": {
+            "month": 12,
+            "day": 18,
+            "weekday_id": "fri",
+            "year": 2026
+          },
+          "mode": "subway",
+          "lineBadge": "東西線",
+          "lineColor": "#009bbf",
+          "on_minutes": 506,
+          "boardStation": "門前仲町駅",
+          "off_minutes": 514,
+          "alightStation": "大手町駅",
+          "fare": 178,
+          "status": "completed"
+        },
+        {
+          "id": "rd-1215-pm",
+          "date_parts": {
+            "month": 12,
+            "day": 15,
+            "weekday_id": "tue",
+            "year": 2026
+          },
+          "mode": "subway",
+          "lineBadge": "都営浅草線",
+          "lineColor": "#e85298",
+          "on_minutes": 1265,
+          "boardStation": "日本橋駅",
+          "off_minutes": 1277,
+          "alightStation": "蔵前駅",
+          "fare": 178,
+          "status": "completed"
+        }
+      ],
+      "emptyDays": [],
+      "favoriteStations": [
+        {
+          "name": "門前仲町駅",
+          "lineBadge": "東西線・大江戸線",
+          "subtext": "自宅最寄り"
+        },
+        {
+          "name": "大手町駅",
+          "lineBadge": "東西線",
+          "subtext": "平日通勤"
+        }
+      ],
+      "currencyCode": "JPY",
+      "unsettledFareLabel": "未精算"
+    },
+    "delivery": {
+      "title": "デリバリー",
+      "address": "江東区門前仲町（マンション8階）",
+      "others": "配達メモ：オートロックで部屋番号を呼んでください",
+      "note": "注文履歴は3か月間保存されます。",
+      "account": {
+        "name": "馬場 雅人",
+        "payment": "空見銀行クレジットカード",
+        "relay": "利用しない",
+        "ask": "玄関前に置き配"
+      },
+      "favorites": [
+        "蔵前とんかつ まる一",
+        "門前仲町 そば処",
+        "深川 寿司処"
+      ],
+      "days": [
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 15,
+            "weekday_id": "tue",
+            "year": 2026
+          },
+          "entries": [
+            {
+              "id": "ord-1215-hotel",
+              "time_minutes": 1270,
+              "delivered_minutes": 1298,
+              "state": "配達完了",
+              "to": "蔵前ホテル（614号室・受取は1階）",
+              "ask": "フロント横の受け渡し棚に置いてください",
+              "title": "蔵前とんかつ まる一",
+              "menu": "蔵前ロースカツ弁当 1",
+              "items": [
+                [
+                  "蔵前ロースカツ弁当",
+                  1130
+                ],
+                [
+                  "配達料",
+                  150
+                ]
+              ],
+              "total": 1280,
+              "tile": [
+                "letter",
+                "豚",
+                "#b86b35"
+              ],
+              "shop_ask": "お箸は1膳お願いします。",
+              "evidence": {
+                "evidenceId": "delivery:kuramae_1215",
+                "shareLabel": "デリバリー · 12月15日 蔵前ホテル注文",
+                "unlockOnView": true
+              }
+            }
+          ]
+        },
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 13,
+            "weekday_id": "sun",
+            "year": 2026
+          },
+          "entries": [
+            {
+              "id": "ord-1213-home",
+              "time_minutes": 755,
+              "delivered_minutes": 788,
+              "state": "配達完了",
+              "to": "江東区門前仲町（マンション8階）",
+              "ask": "玄関前に置き配",
+              "title": "門前仲町 そば処",
+              "menu": "天ぷらそば 2",
+              "items": [
+                [
+                  "天ぷらそば（2人前）",
+                  2100
+                ],
+                [
+                  "配達料",
+                  180
+                ]
+              ],
+              "total": 2280,
+              "tile": [
+                "letter",
+                "蕎",
+                "#5f7058"
+              ]
+            }
+          ]
+        },
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 6,
+            "weekday_id": "sun",
+            "year": 2026
+          },
+          "entries": [
+            {
+              "id": "ord-1206-home",
+              "time_minutes": 1140,
+              "delivered_minutes": 1175,
+              "state": "配達完了",
+              "to": "江東区門前仲町（マンション8階）",
+              "ask": "玄関前に置き配",
+              "title": "深川 寿司処",
+              "menu": "特上握り2人前 1",
+              "items": [
+                [
+                  "特上握り2人前",
+                  3600
+                ],
+                [
+                  "配達料",
+                  200
+                ]
+              ],
+              "total": 3800,
+              "tile": [
+                "letter",
+                "寿",
+                "#3b5978"
+              ]
+            }
+          ]
+        }
+      ],
+      "currencyCode": "JPY"
+    },
+    "smarthome": {
+      "title": "スマートホーム",
+      "home": "門前仲町の自宅",
+      "place": "江東区門前仲町",
+      "mode": "通知オン",
+      "things": [
+        [
+          "玄関ドア",
+          "閉",
+          "door"
+        ],
+        [
+          "遠隔解錠",
+          "オフ",
+          "remote"
+        ],
+        [
+          "通知先",
+          "雅人、沙耶香",
+          "people"
+        ]
+      ],
+      "note": "自宅玄関の最近の解錠履歴です。",
+      "logs": [
+        {
+          "id": "sh-1218-wife-out",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 18,
+            "weekday_id": "fri"
+          },
+          "minutes": 1335,
+          "eventType": "door_lock",
+          "title": "玄関ドア施錠",
+          "detail": "室内から施錠",
+          "severity": "normal"
+        },
+        {
+          "id": "sh-1218-husband-am",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 18,
+            "weekday_id": "fri"
+          },
+          "minutes": 500,
+          "eventType": "door_close",
+          "title": "玄関ドア閉",
+          "detail": "センサーで閉扉を確認",
+          "severity": "normal"
+        }
+      ],
+      "logsEvidence": {
+        "evidenceId": "home:log_room",
+        "shareLabel": "スマートホーム · 門前仲町の玄関履歴",
+        "unlockOnView": true
+      },
+      "modeSince": {
+        "date_parts": {
+          "year": 2026,
+          "month": 12,
+          "day": 18,
+          "weekday_id": "fri"
+        },
+        "minutes": 500
+      },
+      "told": {
+        "mode": [
+          "在宅設定",
+          "在宅設定は手動で変更できます。"
+        ],
+        "door": [
+          "玄関ドア",
+          "履歴にはセンサーで確認した開閉・施錠が表示されます。"
+        ],
+        "remote": [
+          "遠隔解錠",
+          "この端末からの遠隔解錠は無効です。"
+        ],
+        "people": [
+          "通知先",
+          "雅人、沙耶香"
+        ]
+      }
+    }
+  }
+}

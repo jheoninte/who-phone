@@ -1,0 +1,728 @@
+{
+  "caseId": "lost",
+  "lifestyleApps": {
+    "transit": {
+      "appName": "교통",
+      "defaultTab": "history",
+      "toasts": {
+        "recharge": "본인 인증 후 충전할 수 있습니다.",
+        "ticketRefund": "출발 후 환불 불가"
+      },
+      "card": {
+        "cardName": "온담 모바일 교통카드",
+        "themeColor": "#263550",
+        "balance": 13650
+      },
+      "note": "내릴 때 찍지 않은 기록은 다음 날 정리됩니다.",
+      "rides": [
+        {
+          "id": "rd-1211-night",
+          "date_parts": {
+            "month": 12,
+            "day": 11,
+            "weekday_id": "fri"
+          },
+          "mode": "subway",
+          "lineBadge": "지하철 7호선",
+          "lineColor": "#747f00",
+          "on_minutes": 1401,
+          "boardStation": "중화역",
+          "fare": 1550,
+          "status": "untagged",
+          "statusBadgeText": "하차 기록 없음"
+        },
+        {
+          "id": "rd-1211-pm",
+          "date_parts": {
+            "month": 12,
+            "day": 11,
+            "weekday_id": "fri"
+          },
+          "mode": "subway",
+          "lineBadge": "2호선 → 7호선 · 건대입구 환승",
+          "lineColor": "#2f9e58",
+          "on_minutes": 1272,
+          "boardStation": "을지로4가역",
+          "off_minutes": 1310,
+          "alightStation": "중화역",
+          "fare": 1550,
+          "status": "completed"
+        },
+        {
+          "id": "rd-1211-am",
+          "date_parts": {
+            "month": 12,
+            "day": 11,
+            "weekday_id": "fri"
+          },
+          "mode": "subway",
+          "lineBadge": "7호선 → 2호선 · 건대입구 환승",
+          "lineColor": "#747f00",
+          "on_minutes": 478,
+          "boardStation": "중화역",
+          "off_minutes": 517,
+          "alightStation": "을지로4가역",
+          "fare": 1550,
+          "status": "completed"
+        },
+        {
+          "id": "rd-1210-pm",
+          "date_parts": {
+            "month": 12,
+            "day": 10,
+            "weekday_id": "thu"
+          },
+          "mode": "subway",
+          "lineBadge": "2호선 → 7호선 · 건대입구 환승",
+          "lineColor": "#2f9e58",
+          "on_minutes": 1113,
+          "boardStation": "을지로4가역",
+          "off_minutes": 1151,
+          "alightStation": "중화역",
+          "fare": 1550,
+          "status": "completed"
+        },
+        {
+          "id": "rd-1210-am",
+          "date_parts": {
+            "month": 12,
+            "day": 10,
+            "weekday_id": "thu"
+          },
+          "mode": "subway",
+          "lineBadge": "7호선 → 2호선 · 건대입구 환승",
+          "lineColor": "#747f00",
+          "on_minutes": 477,
+          "boardStation": "중화역",
+          "off_minutes": 515,
+          "alightStation": "을지로4가역",
+          "fare": 1550,
+          "status": "completed"
+        },
+        {
+          "id": "rd-1208-pm",
+          "date_parts": {
+            "month": 12,
+            "day": 8,
+            "weekday_id": "tue"
+          },
+          "mode": "subway",
+          "lineBadge": "2호선 → 7호선 · 건대입구 환승",
+          "lineColor": "#2f9e58",
+          "on_minutes": 1142,
+          "boardStation": "을지로4가역",
+          "off_minutes": 1181,
+          "alightStation": "중화역",
+          "fare": 1550,
+          "status": "completed"
+        },
+        {
+          "id": "rd-1208-am",
+          "date_parts": {
+            "month": 12,
+            "day": 8,
+            "weekday_id": "tue"
+          },
+          "mode": "subway",
+          "lineBadge": "7호선 → 2호선 · 건대입구 환승",
+          "lineColor": "#747f00",
+          "on_minutes": 479,
+          "boardStation": "중화역",
+          "off_minutes": 518,
+          "alightStation": "을지로4가역",
+          "fare": 1550,
+          "status": "completed"
+        }
+      ],
+      "emptyDays": [
+        {
+          "month": 12,
+          "day": 9,
+          "weekday_id": "wed"
+        }
+      ],
+      "tickets": [
+        {
+          "id": "sokcho",
+          "departure": "서울",
+          "arrival": "속초",
+          "departAt": {
+            "date_parts": {
+              "month": 12,
+              "day": 12,
+              "weekday_id": "sat"
+            },
+            "minutes": 40
+          },
+          "seat": "17번, 일반 1명",
+          "bookedAt": {
+            "date_parts": {
+              "month": 12,
+              "day": 10
+            },
+            "minutes": 1382
+          },
+          "status": "departed",
+          "statusLabel": "출발함",
+          "evidence": {
+            "evidenceId": "transit:ticket",
+            "shareLabel": "속초행 모바일 승차권",
+            "unlockOnView": true
+          }
+        }
+      ],
+      "favoriteStations": [
+        {
+          "name": "중화역",
+          "lineBadge": "7호선",
+          "subtext": "집 근처"
+        },
+        {
+          "name": "을지로4가역",
+          "lineBadge": "2호선",
+          "subtext": "평일 출퇴근"
+        }
+      ]
+    },
+    "feed": {
+      "title": "모멘트",
+      "name": "가영",
+      "short": "가영",
+      "about": "중화동",
+      "handle": "@gayoung_m",
+      "avatar": "gy_blanket",
+      "followers": 17,
+      "following": 18,
+      "requests": [
+        {
+          "handle": "m_gy_0514",
+          "date_parts": {
+            "month": 12,
+            "day": 11,
+            "weekday_id": "fri"
+          }
+        },
+        {
+          "handle": "user_882104",
+          "date_parts": {
+            "month": 12,
+            "day": 9,
+            "weekday_id": "wed"
+          }
+        },
+        {
+          "handle": "jh_9403",
+          "date_parts": {
+            "month": 12,
+            "day": 7,
+            "weekday_id": "mon"
+          }
+        }
+      ],
+      "activity": [
+        {
+          "text": "계정을 비공개로 전환했습니다.",
+          "date_parts": {
+            "month": 12,
+            "day": 4,
+            "weekday_id": "fri"
+          }
+        },
+        {
+          "text": "서재현 님을 팔로워에서 삭제했습니다.",
+          "date_parts": {
+            "month": 12,
+            "day": 3,
+            "weekday_id": "thu"
+          }
+        }
+      ],
+      "posts": [
+        {
+          "id": "post:path",
+          "title": "산책길 게시물",
+          "scene": "gy_walk",
+          "place": "중랑천 산책로",
+          "text": "산책길. 언니랑 둘이 앞서가서 부를 수가 없다.",
+          "comments": [
+            {
+              "author": "문나영",
+              "text": "네가 너무 천천히 걸어서 그래.",
+              "date_parts": {
+                "year": 2024,
+                "month": 10,
+                "day": 27,
+                "weekday_id": "sun"
+              },
+              "minutes": 988
+            }
+          ],
+          "date_parts": {
+            "year": 2024,
+            "month": 10,
+            "day": 27,
+            "weekday_id": "sun"
+          },
+          "minutes": 972
+        },
+        {
+          "id": "post:blanket",
+          "title": "콩이 게시물의 댓글",
+          "scene": "gy_blanket",
+          "text": "담요 한 장이면 어디든 자기 자리다. 저녁이면 그 끝에 턱을 얹고 잔다.",
+          "comments": [
+            {
+              "author": "서재현",
+              "text": "강아지 귀엽네요. 몇 살이에요?",
+              "date_parts": {
+                "year": 2026,
+                "month": 11,
+                "day": 12,
+                "weekday_id": "thu"
+              },
+              "minutes": 1428
+            }
+          ],
+          "date_parts": {
+            "year": 2024,
+            "month": 10,
+            "day": 18,
+            "weekday_id": "fri"
+          },
+          "minutes": 1155,
+          "evidence": {
+            "evidenceId": "post:blanket",
+            "shareLabel": "콩이 게시물의 댓글",
+            "unlockOnView": true
+          }
+        },
+        {
+          "id": "post:first",
+          "title": "9월 26일 게시물",
+          "scene": "lost_kongi",
+          "text": "간식 하나 더. 산책하고 들어와서 바로 뻗었다.",
+          "comments": [
+            {
+              "author": "문나영",
+              "text": "발 털 좀 깎아 줘야겠네. 주말에 갈게.",
+              "date_parts": {
+                "year": 2024,
+                "month": 9,
+                "day": 26,
+                "weekday_id": "thu"
+              },
+              "minutes": 1084
+            }
+          ],
+          "date_parts": {
+            "year": 2024,
+            "month": 9,
+            "day": 26,
+            "weekday_id": "thu"
+          },
+          "minutes": 1050
+        }
+      ]
+    },
+    "delivery": {
+      "title": "배달",
+      "address": "중랑구 중화동",
+      "others": "요청사항: 문 앞에 두고 벨 누르지 마세요",
+      "note": "주문 내역은 석 달 동안 보관됩니다.",
+      "account": {
+        "name": "문가영",
+        "payment": "온담은행 체크카드",
+        "relay": "항상 사용",
+        "ask": "문 앞에 두고 벨 누르지 마세요."
+      },
+      "favorites": [
+        "김치찌개 끓는 집",
+        "초록그릇",
+        "골목떡볶이"
+      ],
+      "days": [
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 10,
+            "weekday_id": "thu"
+          },
+          "entries": [
+            {
+              "time_minutes": 1188,
+              "delivered_minutes": 1223,
+              "title": "김치찌개 끓는 집",
+              "menu": "김치찌개 1",
+              "state": "배달 완료",
+              "tile": [
+                "letter",
+                "찌",
+                "#d8654f"
+              ],
+              "items": [
+                [
+                  "김치찌개 1",
+                  9500
+                ],
+                [
+                  "공깃밥",
+                  1000
+                ],
+                [
+                  "배달비",
+                  2500
+                ]
+              ],
+              "total": 13000,
+              "to": "중랑구 중화동",
+              "ask": "문 앞에 두고 벨 누르지 마세요.",
+              "stars": 5,
+              "review": "이사 가도 생각날 것 같아요.",
+              "answer": "이사 가세요? 가시는 동네에도 배달되면 좋겠네요."
+            }
+          ]
+        },
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 6,
+            "weekday_id": "sun"
+          },
+          "entries": [
+            {
+              "time_minutes": 1087,
+              "delivered_minutes": 1119,
+              "title": "초록그릇",
+              "menu": "닭가슴살 샐러드 1",
+              "state": "배달 완료",
+              "tile": [
+                "letter",
+                "샐",
+                "#7fa88b"
+              ],
+              "items": [
+                [
+                  "닭가슴살 샐러드 1",
+                  10900
+                ],
+                [
+                  "배달비",
+                  2500
+                ]
+              ],
+              "total": 13400,
+              "to": "중랑구 중화동",
+              "ask": "문 앞에 두고 벨 누르지 마세요. 가신 뒤에 문자 주세요."
+            },
+            {
+              "time_minutes": 1085,
+              "title": "새날죽집",
+              "menu": "야채죽 1",
+              "state": "취소됨",
+              "tile": [
+                "letter",
+                "죽",
+                "#b9b2a4"
+              ],
+              "items": [
+                [
+                  "야채죽 1",
+                  9000
+                ],
+                [
+                  "배달비",
+                  2500
+                ]
+              ],
+              "total": 11500,
+              "to": "중랑구 중화동",
+              "ask": "문 앞에 두고 벨 누르지 마세요.",
+              "cancelled": "고객 요청으로 취소했습니다.\n조리 전이라 11,500원이 전액 환불되었습니다.",
+              "cancelled_minutes": 1086
+            }
+          ]
+        },
+        {
+          "date_parts": {
+            "month": 11,
+            "day": 27,
+            "weekday_id": "fri"
+          },
+          "entries": [
+            {
+              "time_minutes": 1214,
+              "delivered_minutes": 1249,
+              "title": "골목떡볶이",
+              "menu": "떡볶이 2, 순대 1",
+              "state": "배달 완료",
+              "tile": [
+                "letter",
+                "떡",
+                "#e2641f"
+              ],
+              "items": [
+                [
+                  "떡볶이 2",
+                  11000
+                ],
+                [
+                  "순대 1",
+                  5000
+                ],
+                [
+                  "배달비",
+                  2500
+                ]
+              ],
+              "total": 18500,
+              "to": "중랑구 중화동",
+              "shop_ask": "수저 두 벌 주세요. 언니가 왔어요!",
+              "ask": "문 앞에 두고 벨 누르지 마세요.",
+              "stars": 5,
+              "review": "언니가 순대만 골라 먹었어요. 다음엔 순대 2로 할게요."
+            }
+          ]
+        }
+      ]
+    },
+    "smarthome": {
+      "title": "스마트홈",
+      "home": "가영이네",
+      "place": "중랑구 중화동",
+      "mode": "외출 모드",
+      "things": [
+        [
+          "현관문",
+          "닫힘",
+          "door"
+        ],
+        [
+          "원격 열기",
+          "꺼짐",
+          "remote"
+        ],
+        [
+          "알림 받는 사람",
+          "가영, 나영 언니",
+          "people"
+        ]
+      ],
+      "note": "현관 센서와 도어락의 최근 활동입니다.",
+      "told": {
+        "mode": [
+          "외출 모드",
+          "외출 모드는 현관에서 번호를 눌러야 꺼집니다."
+        ],
+        "door": [
+          "현관문",
+          "외출 중에 문이 열리면 알림 받는 사람 모두에게 바로 알려 드립니다."
+        ],
+        "remote": [
+          "원격 열기",
+          "원격 열기는 집 안에서만 켤 수 있습니다."
+        ],
+        "people": [
+          "알림 받는 사람",
+          "가영 (이 휴대폰)\n나영 언니"
+        ]
+      },
+      "logs": [
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 11,
+            "weekday_id": "fri",
+            "year": 2026
+          },
+          "minutes": 1388,
+          "title": "문 닫힘. 외출 모드로 바뀜",
+          "id": "sh-1211-away",
+          "eventType": "mode_away",
+          "severity": "normal",
+          "detail": ""
+        },
+        {
+          "id": "sh-1211-home",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 11,
+            "weekday_id": "fri"
+          },
+          "minutes": 1322,
+          "eventType": "door_unlock_pin",
+          "title": "현관 도어락 해제",
+          "detail": "비밀번호 입력",
+          "severity": "normal"
+        },
+        {
+          "id": "sh-1211-am-away",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 11,
+            "weekday_id": "fri"
+          },
+          "minutes": 466,
+          "eventType": "mode_away",
+          "title": "외출 모드 전환",
+          "detail": "현관문 닫힘 · 자동 잠금",
+          "severity": "normal"
+        },
+        {
+          "id": "sh-1210-home",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 10,
+            "weekday_id": "thu"
+          },
+          "minutes": 1163,
+          "eventType": "door_unlock_pin",
+          "title": "현관 도어락 해제",
+          "detail": "비밀번호 입력",
+          "severity": "normal"
+        },
+        {
+          "id": "sh-1210-am-away",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 10,
+            "weekday_id": "thu"
+          },
+          "minutes": 465,
+          "eventType": "mode_away",
+          "title": "외출 모드 전환",
+          "detail": "현관문 닫힘 · 자동 잠금",
+          "severity": "normal"
+        },
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 9,
+            "weekday_id": "wed",
+            "year": 2026
+          },
+          "minutes": 1411,
+          "title": "현관 번호를 바꿈",
+          "id": "sh-1209-pin-change",
+          "eventType": "pin_changed",
+          "severity": "normal",
+          "detail": ""
+        },
+        {
+          "id": "sh-1209-batt",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 9,
+            "weekday_id": "wed"
+          },
+          "minutes": 1398,
+          "eventType": "battery_replaced",
+          "title": "도어락 배터리 교체 감지",
+          "detail": "배터리 잔량 100%",
+          "severity": "normal"
+        },
+        {
+          "id": "sh-1209-home",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 9,
+            "weekday_id": "wed"
+          },
+          "minutes": 1394,
+          "eventType": "door_unlock_pin",
+          "title": "현관 도어락 해제",
+          "detail": "비밀번호 입력",
+          "severity": "normal"
+        },
+        {
+          "id": "sh-1209-out",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 9,
+            "weekday_id": "wed"
+          },
+          "minutes": 1377,
+          "eventType": "mode_away",
+          "title": "외출 모드 전환",
+          "detail": "현관문 닫힘 · 자동 잠금",
+          "severity": "normal"
+        },
+        {
+          "id": "sh-1209-wifi",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 9,
+            "weekday_id": "wed"
+          },
+          "minutes": 1365,
+          "eventType": "wifi_reset",
+          "title": "홈 Wi-Fi 연결 재설정",
+          "detail": "새 비밀번호 적용 완료",
+          "severity": "normal"
+        },
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 9,
+            "weekday_id": "wed",
+            "year": 2026
+          },
+          "minutes": 1339,
+          "title": "번호를 여러 번 틀림",
+          "id": "sh-1209-warn",
+          "eventType": "pin_error_lockout",
+          "severity": "warning",
+          "detail": ""
+        },
+        {
+          "id": "sh-1209-touch",
+          "date_parts": {
+            "year": 2026,
+            "month": 12,
+            "day": 9,
+            "weekday_id": "wed"
+          },
+          "minutes": 1335,
+          "eventType": "keypad_touch",
+          "title": "도어락 키패드 터치 감지",
+          "detail": "실외 조작 감지",
+          "severity": "normal"
+        },
+        {
+          "date_parts": {
+            "month": 12,
+            "day": 5,
+            "weekday_id": "sat",
+            "year": 2026
+          },
+          "minutes": 1300,
+          "title": "현관 번호를 바꿈",
+          "id": "sh-1205-pin-change",
+          "eventType": "pin_changed",
+          "severity": "normal",
+          "detail": ""
+        }
+      ],
+      "modeSince": {
+        "date_parts": {
+          "month": 12,
+          "day": 11,
+          "weekday_id": "fri"
+        },
+        "minutes": 1388
+      },
+      "logsEvidence": {
+        "evidenceId": "home:log",
+        "shareLabel": "현관 알림 기록",
+        "unlockOnView": true
+      }
+    }
+  }
+}
